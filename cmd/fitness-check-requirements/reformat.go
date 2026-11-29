@@ -25,10 +25,9 @@ type unchanged struct {
 	reworded, acceptances map[string]bool
 }
 
-// reformats returns the changed docs whose wording, or whose acceptances, did
-// not change since base, so a formatter's rewrite, such as `biome format`,
-// needs no test change. It is empty when there is no base, and one git call
-// reads every doc's two versions.
+// reformats returns the changed docs whose wording, or acceptances, did not
+// change since base, so a formatter's rewrite needs no test change. It is
+// empty with no base, and one git call reads every doc's two versions.
 func reformats(root string, roots []string, base string, changed []string) (unchanged, error) {
 	found := unchanged{map[string]bool{}, map[string]bool{}}
 	docs := slices.DeleteFunc(slices.Clone(changed), func(f string) bool { return docNumber(roots, f) == "" })
@@ -49,8 +48,8 @@ func reformats(root string, roots []string, base string, changed []string) (unch
 	return found, err
 }
 
-// acceptanceWording is the wording of a doc's Requirements section alone, so
-// a line outside it, such as filler in the Why, changes nothing a test proves.
+// acceptanceWording is the wording of a doc's Requirements section alone.
+// Filler elsewhere, such as in the Why, changes nothing a test proves.
 func acceptanceWording(doc string, dropSource, moved bool) string {
 	lines := strings.SplitAfter(comments.WithoutHTMLComments(mdx.StripFrontMatter(doc)), "\n")
 	from, to := span(lines)

@@ -286,7 +286,12 @@ func Test0006_1(t *testing.T) {
 		renamedPairs(t)
 		commentedPairs(t)
 	})
-	t.Run("0006.1.8 a doc change outside its acceptances pairs with no test", func(t *testing.T) {
+}
+
+func Test0006_2(t *testing.T) {
+	t.Parallel()
+	unpairedDoc := pairedTest + " changed without its requirement doc " + acceptance.PairedDoc + "; change both together"
+	t.Run("a doc change outside its acceptances pairs with no test", func(t *testing.T) {
 		t.Parallel()
 		test := map[string]string{pairedTest: edited(acceptance.TestFile("reqs", "Test0001_1"))}
 		doc := acceptance.RequirementDoc("0001.1")
