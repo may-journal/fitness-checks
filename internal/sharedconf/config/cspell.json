@@ -125,6 +125,7 @@
     "Appfile",
     "Fastfile",
     "Gymfile",
-    "nojekyll"
+    "nojekyll",
+    "totalist"
   ]
 }
