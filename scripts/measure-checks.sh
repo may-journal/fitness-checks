@@ -15,7 +15,7 @@ mkdir -p "$out/plain" "$out/stripped" "$out/bundle"
 # ms prints the milliseconds a command takes to run. Its output goes to a file, and when the command fails the exit code and the end of that output go to stderr, so a failure is never silent.
 ms() {
   perl -MTime::HiRes=time -e '$log = "$ENV{MEASURE_TMP}/ms.log"; $t = time(); open($o, ">&", \*STDOUT); open($e, ">&", \*STDERR); open(STDOUT, ">", $log); open(STDERR, ">&", \*STDOUT);
-    $code = system(@ARGV) >> 8; printf $o "%d\n", (time() - $t) * 1000;
+    $st = system(@ARGV); $code = $st == -1 ? 127 : $st & 127 ? 128 + ($st & 127) : $st >> 8; printf $o "%d\n", (time() - $t) * 1000;
     if ($code) { open(L, "<", $log); @l = <L>; @l = @l[-20 .. -1] if @l > 20; print $e "measure-checks: @ARGV exited $code\n", @l }
     exit($code ? 1 : 0)' -- "$@" < /dev/null
 }
