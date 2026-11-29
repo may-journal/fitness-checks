@@ -29,9 +29,9 @@ Checks
          1. THEN it tests only checks the change can alter
       2. WHEN CI splits the suite into jobs
          1. THEN each root test runs once
-         2. THEN only a changed check's own folder runs once in six shares
+         2. THEN a changed check's own folder runs once in six shares
 3. Releases follow commits
-   1. GIVEN Developer has commits with release tags or without them
+   1. GIVEN Developer has commits
       1. WHEN the release workflow plans the releases
          1. THEN each changed check gets the bump its commits call for
          2. THEN no other check releases
@@ -40,7 +40,7 @@ Checks
       1. WHEN the release workflow builds that check
          1. THEN it writes a stripped archive plus checksum per platform
 5. Major tags follow releases
-   1. GIVEN Developer has releases at several majors with moved or missing major tags
+   1. GIVEN Developer has releases with moved or missing tags
       1. WHEN the release workflow moves the major tags
          1. THEN each points at its newest release
          2. THEN a refused move fails
@@ -55,6 +55,7 @@ Checks
       1. WHEN the size check runs
          1. THEN a program over its limit fails by name
          2. THEN the sizes are recorded
+         3. THEN a failed run names its command
 8. READMEs name checks
    1. GIVEN Developer has each check's README
       1. WHEN the README test reads it
