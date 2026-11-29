@@ -26,9 +26,15 @@ func withComment(body string) string {
 	return body + "\n// One more line.\n"
 }
 
-// reworded is a requirement doc with one more word in its Why, changing what
-// it says, not only its formatting.
+// reworded is a requirement doc with one more word in its first THEN,
+// changing what it promises, not only its formatting.
 func reworded(doc string) string {
+	return strings.Replace(doc, "THEN I get", "THEN I always get", 1)
+}
+
+// filler is a requirement doc with one more word in its Why, which changes
+// no acceptance.
+func filler(doc string) string {
 	return strings.Replace(doc, "by hand.", "by hand at all.", 1)
 }
 
@@ -258,7 +264,7 @@ func Test0006_1(t *testing.T) {
 		out, code = prRun(t, given, formatted, "style(docs): format requirement docs with Biome")
 		acceptance.Sees(t, out, code, 0)
 		out, code = stagedRun(t, given, acceptance.With(formatted, map[string]string{pairedTest: edited(acceptance.TestFile("reqs", "Test0001_1"))}))
-		acceptance.Sees(t, out, code, 0)
+		acceptance.Sees(t, out, code, 1, pairedTest+" changed without its requirement doc "+acceptance.PairedDoc+"; change both together")
 		// A rename in place changes no wording, but a changed GIVEN does.
 		renamed := map[string]string{acceptance.PairedDoc: strings.Replace(acceptance.RequirementDoc("0001.1"), "Adds pair 1", "Sums a pair", 1)}
 		out, code = stagedRun(t, acceptance.PairedRepo(), renamed)
@@ -279,5 +285,19 @@ func Test0006_1(t *testing.T) {
 		acceptance.Sees(t, out, code, 1, acceptance.PairedDoc+" changed without its requirement test")
 		renamedPairs(t)
 		commentedPairs(t)
+	})
+	t.Run("0006.1.8 a doc change outside its acceptances pairs with no test", func(t *testing.T) {
+		t.Parallel()
+		test := map[string]string{pairedTest: edited(acceptance.TestFile("reqs", "Test0001_1"))}
+		doc := acceptance.RequirementDoc("0001.1")
+		proved := strings.Replace(doc, "by hand.", "by hand. `reqs/0001_test.go` proves 0001.1 with Go's testing package.", 1)
+		for _, padded := range []string{filler(doc), proved, doc + "\n## Tests\n\n`reqs/0001_test.go` proves 0001.1.\n"} {
+			out, code := stagedRun(t, acceptance.PairedRepo(), acceptance.With(test, map[string]string{acceptance.PairedDoc: padded}))
+			acceptance.Sees(t, out, code, 1, unpairedDoc)
+			out, code = prRun(t, acceptance.PairedRepo(), acceptance.With(test, map[string]string{acceptance.PairedDoc: padded}), "test(reqs): check sums twice")
+			acceptance.Sees(t, out, code, 1, unpairedDoc)
+		}
+		out, code := stagedRun(t, acceptance.PairedRepo(), acceptance.With(test, map[string]string{acceptance.PairedDoc: reworded(doc)}))
+		acceptance.Sees(t, out, code, 0)
 	})
 }
