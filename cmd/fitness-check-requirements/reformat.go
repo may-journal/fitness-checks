@@ -19,12 +19,17 @@ var listMarker = regexp.MustCompile(`(?m)^(\s*)(?:[-*+]|\d+[.)])(\s)`)
 // Nothing reads it, so deleting it changes no wording.
 var sourceLine = regexp.MustCompile(`(?m)^Source:.*$`)
 
-// reformats returns the changed docs whose wording did not change since
-// base, so a formatter's rewrite, such as `biome format`, needs no test
-// change. It is empty when there is no base, and one git call reads every
-// doc's two versions.
-func reformats(root string, roots []string, base string, changed []string) (map[string]bool, error) {
-	found := map[string]bool{}
+// unchanged lists the changed docs whose wording is the same as at base, and
+// those whose acceptances are.
+type unchanged struct {
+	reworded, acceptances map[string]bool
+}
+
+// reformats returns the changed docs whose wording, or acceptances, did not
+// change since base, so a formatter's rewrite needs no test change. It is
+// empty with no base, and one git call reads every doc's two versions.
+func reformats(root string, roots []string, base string, changed []string) (unchanged, error) {
+	found := unchanged{map[string]bool{}, map[string]bool{}}
 	docs := slices.DeleteFunc(slices.Clone(changed), func(f string) bool { return docNumber(roots, f) == "" })
 	if base == "" || len(docs) == 0 {
 		return found, nil
@@ -36,14 +41,27 @@ func reformats(root string, roots []string, base string, changed []string) (map[
 	}
 	text, err := gitx.ShowAll(root, objects)
 	for _, f := range docs {
-		found[f] = sameWording(text, f, base+":"+from[f], gitx.JudgedObject(f))
+		before, after := base+":"+from[f], gitx.JudgedObject(f)
+		found.reworded[f] = sameWording(text, f, before, after, wording)
+		found.acceptances[f] = sameWording(text, f, before, after, acceptanceWording)
 	}
 	return found, err
 }
 
+// acceptanceWording is the wording of a doc's Requirements section alone.
+// Filler elsewhere, such as in the Why, changes nothing a test proves.
+func acceptanceWording(doc string, dropSource, moved bool) string {
+	lines := strings.SplitAfter(comments.WithoutHTMLComments(mdx.StripFrontMatter(doc)), "\n")
+	from, to := span(lines)
+	if from < 0 {
+		return ""
+	}
+	return wording(strings.Join(lines[from:to], ""), dropSource, moved)
+}
+
 // sameWording reports whether text holds both versions of doc f with the same
-// wording. Only a move from bullets reads numbered items as bullets.
-func sameWording(text map[string]string, f, before, after string) bool {
+// wording, as the given function reads it. Only a move from bullets reads numbered items as bullets.
+func sameWording(text map[string]string, f, before, after string, wording func(string, bool, bool) string) bool {
 	was, ok := text[before]
 	if !ok {
 		return false

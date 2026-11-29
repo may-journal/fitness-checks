@@ -98,16 +98,17 @@ func docNumber(roots []string, f string) string {
 	return ""
 }
 
-// judge flags each changed test whose docs stayed unchanged, unless it failed at base, and each changed doc whose tests stayed unchanged.
-func (p pairs) judge(changed []string, reformatted map[string]bool, fixed func(string) bool) []string {
-	isChanged := map[string]bool{}
+// judge flags each changed test whose docs changed no acceptance, unless it failed at base, and each changed doc whose tests stayed unchanged.
+func (p pairs) judge(changed []string, same unchanged, fixed func(string) bool) []string {
+	isChanged, acceptanceChanged := map[string]bool{}, map[string]bool{}
 	for _, f := range changed {
 		isChanged[f] = true
+		acceptanceChanged[f] = !same.acceptances[f]
 	}
 	var errs []string
 	for _, f := range changed {
-		errs = append(errs, p.unpairedTest(f, isChanged, fixed)...)
-		if n := docNumber(p.roots, f); n != "" && !reformatted[f] {
+		errs = append(errs, p.unpairedTest(f, acceptanceChanged, fixed)...)
+		if n := docNumber(p.roots, f); n != "" && !same.reworded[f] {
 			errs = append(errs, unpaired(f, []string{n}, p.tests, "requirement test", isChanged)...)
 		}
 	}
@@ -157,8 +158,8 @@ func pairErrors(root string, roots, docPaths, testFiles []string, tests []reqTes
 	base := gitx.ScopeBase(root)
 	p := newPairs(roots, docPaths, testFiles, tests, changed)
 	changed, err := p.withoutCommentOnly(root, base, changed)
-	reformatted, reformatErr := reformats(root, roots, base, changed)
-	errs := p.judge(changed, reformatted, fixedAtBase(root, base))
+	same, reformatErr := reformats(root, roots, base, changed)
+	errs := p.judge(changed, same, fixedAtBase(root, base))
 	sort.Strings(errs)
 	return errs, errors.Join(err, reformatErr)
 }

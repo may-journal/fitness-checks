@@ -422,10 +422,10 @@ func edited(body string) string {
 	return body + "\nfunc oneMore() {}\n"
 }
 
-// reworded is a requirement doc with one more word in its Why, changing what
-// it says, not only its formatting.
+// reworded is a requirement doc with one more word in its first THEN,
+// changing what it promises, not only its formatting.
 func reworded(doc string) string {
-	return strings.Replace(doc, "by hand.", "by hand at all.", 1)
+	return strings.Replace(doc, "THEN I get", "THEN I always get", 1)
 }
 
 // pairedDoc is the path of requirement 0001 in goRepo.
