@@ -32,3 +32,16 @@ func KilledGo(t *testing.T, sub string) string {
 	MustDo(t, err)
 	return BrokenTool(t, "go", "[ \"$1\" = "+sub+" ] && kill -9 $$\nexec \""+real+"\" \"$@\"\n")
 }
+
+// CrashingGit returns a PATH whose git exits 128 printing message when its
+// arguments, after any -C directory, start with args. Any other call runs the
+// real git.
+func CrashingGit(t *testing.T, args, message string) string {
+	t.Helper()
+	real, err := exec.LookPath("git")
+	MustDo(t, err)
+	script := "[ \"$1\" = -C ] && shift 2\n" +
+		"case \"$*\" in\n\"" + args + "\"*) echo '" + message + "' >&2; exit 128;;\nesac\n" +
+		"exec \"" + real + "\" \"$@\"\n"
+	return BrokenTool(t, "git", script)
+}

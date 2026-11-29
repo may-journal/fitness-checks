@@ -30,3 +30,7 @@ repos with a Release Please manifest
          1. THEN it fails naming the version it must match
       6. WHEN the versions match
          1. THEN it passes with or without a `CHANGELOG.md`
+2. Release versions need a readable version file
+   1. GIVEN Developer has a `version.txt` that cannot be read
+      1. WHEN `release-changelog` runs
+         1. THEN it reports info instead of failing

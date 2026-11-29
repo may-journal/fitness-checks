@@ -32,3 +32,7 @@ commit messages in repos that use the trailers
          1. THEN it fails for the proposed message instead of the last commit
       2. WHEN the proposed message is empty
          1. THEN it fails asking for both trailers
+3. Commit attribution needs readable history
+   1. GIVEN Developer has a repo whose git cannot read the history
+      1. WHEN `commit-attribution` runs
+         1. THEN it reports info instead of failing

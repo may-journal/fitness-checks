@@ -6,10 +6,10 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/may-journal/fitness-checks/internal/git"
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
-	"github.com/may-journal/fitness-runner/go/pkg/gitx"
 )
 
 // requiredTrailers are the AI-disclosure trailers, in error-report order.
@@ -39,21 +39,33 @@ func run(root string, _ []string) (checkkit.Result, error) {
 	if inline && anyTrailer(message) {
 		return judge(message), nil
 	}
-	message, ok := adopted(root, message, inline)
-	if !ok {
-		return checkkit.Pass(0), nil
+	message, ok, err := adopted(root, message, inline)
+	if err != nil || !ok {
+		return checkkit.Pass(0), noHistory(err)
 	}
 	return judge(message), nil
 }
 
+// noHistory is err, or nil for a folder that is no repo, which has no history
+// to judge.
+func noHistory(err error) error {
+	if err != nil && strings.Contains(err.Error(), "not a git repository") {
+		return nil
+	}
+	return err
+}
+
 // adopted reads recent history once and returns the message to judge, HEAD's
 // unless inline, and whether it or that history carries a trailer.
-func adopted(root, message string, inline bool) (string, bool) {
-	history := gitx.RecentMessages(root, historyDepth)
+func adopted(root, message string, inline bool) (string, bool, error) {
+	history, err := git.Messages(root, historyDepth)
+	if err != nil {
+		return "", false, err
+	}
 	if !inline {
 		message = head(history)
 	}
-	return message, anyTrailer(message) || slices.ContainsFunc(history, anyTrailer)
+	return message, anyTrailer(message) || slices.ContainsFunc(history, anyTrailer), nil
 }
 
 // historyDepth is how many recent commits run inspects for a trailer.

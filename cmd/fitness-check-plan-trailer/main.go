@@ -38,7 +38,10 @@ const planTrailerFix = `must read exactly "Plan #<number>", "Plan <owner>/<repo>
 func run(root string, _ []string) (checkkit.Result, error) {
 	msg, provided := checkkit.CtxMessage()
 	if !provided {
-		msg = gitx.HeadMessage(root)
+		var err error
+		if msg, err = gitx.Repo(root).Message("HEAD"); err != nil {
+			return checkkit.Result{}, err
+		}
 	}
 	return judge(msg), nil
 }

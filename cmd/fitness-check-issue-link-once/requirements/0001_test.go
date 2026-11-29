@@ -100,6 +100,17 @@ func Test0001_3(t *testing.T) {
 	})
 }
 
+func Test0001_4(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.4 a git that cannot read the branch reports info, not a failure", func(t *testing.T) {
+		t.Parallel()
+		repo := onGitHub(t, "topic")
+		env := acceptance.CrashingGit(t, "rev-parse --show-toplevel", "fatal: unable to read the branch")
+		out, code := acceptance.Fitness(t, repo, []string{env}, "issue-link-once", "--message", "fix(app): more\n\nPlan #12")
+		acceptance.ShowsInfo(t, out, code, "issue-link-once", "unable to read the branch")
+	})
+}
+
 // ghRepo is the repo on GitHub that origin points at, so a bare `#NN`
 // belongs to it.
 const ghRepo = "may-journal/example"

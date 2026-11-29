@@ -31,6 +31,7 @@ Checks
 3. Unreadable inputs are skipped
    1. GIVEN Developer has files a check cannot read
    2. GIVEN it has unreadable history
+   3. GIVEN it has a git that cannot answer
       1. WHEN fitness runs that check
          1. THEN it skips them
          2. THEN it names them as info
