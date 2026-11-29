@@ -12,7 +12,8 @@ repo="${MEASURE_REPO:-$(pwd)}"
 rm -rf "$out"
 mkdir -p "$out/plain" "$out/stripped" "$out/bundle"
 
-# ms prints the milliseconds a command takes to run. Its output goes to a file, and when the command fails the exit code and the end of that output go to stderr, so a failure is never silent.
+# ms prints the milliseconds a command takes to run.
+# A failing command gets its exit code and last output on stderr.
 ms() {
   perl -MTime::HiRes=time -e '$log = "$ENV{MEASURE_TMP}/ms.log"; $t = time(); open($o, ">&", \*STDOUT); open($e, ">&", \*STDERR); open(STDOUT, ">", $log); open(STDERR, ">&", \*STDOUT);
     $st = system(@ARGV); $code = $st == -1 ? 127 : $st & 127 ? 128 + ($st & 127) : $st >> 8; printf $o "%d\n", (time() - $t) * 1000;

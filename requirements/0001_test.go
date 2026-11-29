@@ -477,7 +477,7 @@ func Test0001_7(t *testing.T) {
 				t.Errorf("sizes has %d rows and timing %q, want %d rows with sizes, and one timed run\n%s", len(rows), timing, want, sizes)
 			}
 		}},
-		{"measure script reports a failing suite run and still times it", func(t *testing.T) {
+		{"a failed run names its command", func(t *testing.T) {
 			t.Parallel()
 			repo := filepath.Join(t.TempDir(), "repo")
 			mustDo(t, os.CopyFS(repo, os.DirFS(filepath.Join("..", "tests", "examples", "happyRepo"))))
