@@ -477,6 +477,24 @@ func Test0001_7(t *testing.T) {
 				t.Errorf("sizes has %d rows and timing %q, want %d rows with sizes, and one timed run\n%s", len(rows), timing, want, sizes)
 			}
 		}},
+		{"measure script failed run names its command", func(t *testing.T) {
+			t.Parallel()
+			repo := filepath.Join(t.TempDir(), "repo")
+			mustDo(t, os.CopyFS(repo, os.DirFS(filepath.Join("..", "tests", "examples", "happyRepo"))))
+			git(t, repo, "init", "-q")
+			git(t, repo, "add", "-A")
+			git(t, repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "wip")
+			out := filepath.Join(t.TempDir(), "measure")
+			got, code := runSize(t, []string{"MEASURE_REPO=" + repo, "MEASURE_RUNS=1"}, "measure-checks.sh", out)
+			if code != 0 || !strings.Contains(got, "measure-checks: ") || !strings.Contains(got, " exited ") {
+				t.Errorf("measure-checks.sh exited %d with %q, want 0 and a line saying which run exited and why", code, got)
+			}
+			timing, err := os.ReadFile(filepath.Join(out, "timing.tsv"))
+			mustDo(t, err)
+			if strings.Count(string(timing), "\n") != 2 {
+				t.Errorf("timing %q, want one timed run", timing)
+			}
+		}},
 	})
 }
 

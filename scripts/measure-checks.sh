@@ -12,10 +12,17 @@ repo="${MEASURE_REPO:-$(pwd)}"
 rm -rf "$out"
 mkdir -p "$out/plain" "$out/stripped" "$out/bundle"
 
-# ms prints the milliseconds a command takes to run, with its own output dropped.
+# ms prints the milliseconds a command takes to run.
+# A failing command gets its exit code and last output on stderr.
 ms() {
-  perl -MTime::HiRes=time -e '$t = time(); open($o, ">&", \*STDOUT); open(STDOUT, ">", "/dev/null"); open(STDERR, ">", "/dev/null"); $ok = system(@ARGV) == 0; printf $o "%d\n", (time() - $t) * 1000; exit($ok ? 0 : 1)' -- "$@" < /dev/null
+  perl -MTime::HiRes=time -e '$log = "$ENV{MEASURE_TMP}/ms.log"; $t = time(); open($o, ">&", \*STDOUT); open($e, ">&", \*STDERR); open(STDOUT, ">", $log); open(STDERR, ">&", \*STDOUT);
+    $st = system(@ARGV); $code = $st == -1 ? 127 : $st & 127 ? 128 + ($st & 127) : $st >> 8; printf $o "%d\n", (time() - $t) * 1000;
+    if ($code) { open(L, "<", $log); @l = <L>; @l = @l[-20 .. -1] if @l > 20; print $e "measure-checks: @ARGV exited $code\n", @l }
+    exit($code ? 1 : 0)' -- "$@" < /dev/null
 }
+MEASURE_TMP="$(mktemp -d)"
+export MEASURE_TMP
+trap 'rm -rf "$MEASURE_TMP"' EXIT
 
 # The old bundle is the engine with every check built in, and the checks before were built unstripped.
 go build -trimpath -buildvcs=false -ldflags="-s -w" -o "$out/bundle/" github.com/may-journal/fitness-runner/go/cmd/fitness
@@ -35,11 +42,12 @@ for program in "$out"/stripped/fitness-check-*; do
 done
 
 # The suite runs each way, with the bundle alone and with the programs beside the engine, after one run that warms the tools.
-(cd "$repo" && "$out/bundle/fitness" --all > /dev/null 2>&1 < /dev/null) 
+# A suite that fails on the repo still has a time worth recording, so a failed run is reported and measured, not fatal.
+(cd "$repo" && ms "$out/bundle/fitness" --all > /dev/null) || echo "measure-checks: the warm-up run failed, timing goes on" >&2
 printf 'run\tbundle_ms\tprograms_ms\n' > "$out/timing.tsv"
 for run in $(seq "${MEASURE_RUNS:-3}"); do
-  bundle="$(cd "$repo" && ms "$out/bundle/fitness" --all)"
-  programs="$(cd "$repo" && ms "$out/stripped/fitness" --all)"
+  bundle="$(cd "$repo" && ms "$out/bundle/fitness" --all)" || true
+  programs="$(cd "$repo" && ms "$out/stripped/fitness" --all)" || true
   printf '%s\t%s\t%s\n' "$run" "$bundle" "$programs" >> "$out/timing.tsv"
 done
 
