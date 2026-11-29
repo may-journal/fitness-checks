@@ -18,7 +18,8 @@ acceptances
    1. GIVEN Developer has a repo written in Swift or JavaScript or Java
       1. WHEN a test is declared the way its language runs it
          1. THEN it owns its acceptance
-         2. THEN a name in a comment or a string or a helper owns nothing
+         2. THEN a Node test owns it only inside its doc's describe
+         3. THEN a name in a comment or a string or a helper owns nothing
       2. WHEN an acceptance has no such test
          1. THEN it fails naming the test form to write
       3. WHEN an acceptance chains steps

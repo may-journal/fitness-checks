@@ -21,7 +21,6 @@ func Test0007_1(t *testing.T) {
 		swiftOwnsNothing(t, xcTestFile()+"\nstruct Helper {\n  func test0001_1() {}\n}\n")
 		for _, owner := range []string{
 			`test("0001.1 adds two numbers", () => {});`,
-			`describe("adder", () => { it.each([1, 2])("0001.1 adds %i", (n) => { expect(n).toBeTruthy(); }); });`,
 			"test.skip(`0001.1 adds two numbers`, () => {});",
 			`test("0001.1 adds two numbers", () => { test.skip(process.env.CI === undefined, "0001.1 runs in CI"); });`,
 		} {
