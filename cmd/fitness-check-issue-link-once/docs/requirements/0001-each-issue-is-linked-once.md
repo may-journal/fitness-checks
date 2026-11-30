@@ -44,3 +44,7 @@ branches and pull requests that link issues
          1. THEN it fails naming the pull request
       3. WHEN one early link is judged with main merged in
          1. THEN it passes counting the files scanned
+4. Issue links need a readable branch
+   1. GIVEN Developer has a repo whose git cannot read the branch
+      1. WHEN a new message links an issue
+         1. THEN it reports info instead of failing

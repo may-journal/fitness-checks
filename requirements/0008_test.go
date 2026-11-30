@@ -125,7 +125,9 @@ func readText(t *testing.T, folder, file string) string {
 var movedChecks = []string{
 	"adr-as-issue", "adr-checks", "architecture-actors", "architecture-code",
 	"architecture-components", "architecture-containers", "architecture-contract",
-	"architecture-journey", "build-output-untracked",
+	"architecture-journey",
+	"architecture-model-go", "architecture-model-java", "architecture-model-node", "architecture-model-swift",
+	"build-output-untracked",
 	"changelog", "changelog-bullets", "changelog-updated", "checkstyle", "comment-structure",
 	"commit-attribution", "cspell", "dependency-currency", "doc-template", "duplicate-code",
 	"epic-structure", "eslint", "gitignore-why", "go-complexity", "go-test",
@@ -139,7 +141,7 @@ var movedChecks = []string{
 	"pr-closes-issue", "pr-structure", "prettier", "prose-budget", "read-repo-first", "readme-behavior",
 	"release-changelog", "repeated-string-literals", "requirements", "requirements-changed",
 	"semantic-commit", "spotless", "swift-storybook-requirements", "swiftlint",
-	"text-readability", "vitest-coverage-exclude", "vitest-coverage-full",
+	"text-readability", "toggle-owned-variants", "vitest-coverage-exclude", "vitest-coverage-full",
 	"workflow-ref-exists", "workflow-reporting", "workflow-scripts",
 }
 

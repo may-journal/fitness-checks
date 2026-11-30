@@ -98,6 +98,19 @@ func Test0001_1(t *testing.T) {
 	})
 }
 
+func Test0001_2(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.2 a git that cannot answer reports info while exit 1 still means not ignored", func(t *testing.T) {
+		t.Parallel()
+		repo := acceptance.Example(t, "happyRepo", map[string]string{"dist/out.js": "x\n"})
+		env := acceptance.CrashingGit(t, "check-ignore -q dist", "fatal: unable to read the ignore rules")
+		out, code := acceptance.Fitness(t, repo, []string{env}, buildOutputCheck)
+		acceptance.ShowsInfo(t, out, code, buildOutputCheck, "unable to read the ignore rules")
+		out, code = buildOutputRun(t, repo)
+		acceptance.Sees(t, out, code, 1, "Add dist/ to .gitignore")
+	})
+}
+
 // buildOutputCheck is the check these tests run.
 const buildOutputCheck = "build-output-untracked"
 

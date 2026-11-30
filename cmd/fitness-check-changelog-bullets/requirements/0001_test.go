@@ -4,6 +4,8 @@
 package requirements
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -84,6 +86,17 @@ func Test0001_1(t *testing.T) {
 		out, code := fitness(t, repo, nil, "changelog-bullets")
 		sees(t, out, code, 0, "All 1 checks passed")
 		passedWithNoFiles(t, out, "changelog-bullets")
+	})
+}
+
+func Test0001_2(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.2 an unreadable entry file reports info, not a failure", func(t *testing.T) {
+		t.Parallel()
+		repo := example(t, "happyRepo", withEntries(map[string]string{"2026-10-08-1400-entry": changelogBulletsDoc("Feat: one.", "Fix: two.", "Docs: three.")}))
+		acceptance.MustDo(t, os.Chmod(filepath.Join(repo, bulletsFile), 0))
+		out, code := fitness(t, repo, nil, "changelog-bullets")
+		acceptance.ShowsInfo(t, out, code, "changelog-bullets", "permission denied")
 	})
 }
 
