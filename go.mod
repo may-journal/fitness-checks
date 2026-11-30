@@ -1,3 +1,5 @@
+// cspell:ignore bmatcuk hujson
+
 module github.com/may-journal/fitness-checks
 
 go 1.26.0

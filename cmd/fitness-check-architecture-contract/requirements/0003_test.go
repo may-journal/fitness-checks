@@ -6,10 +6,8 @@ import (
 	"testing"
 )
 
-// nodeRepo is the architecture fixture with a Node workspace: a server
-// service imports the store package by name, the shared package by a
-// tsconfig.json alias, and express from the registry. The store exports
-// from the shared package by relative path and requires a Node builtin.
+// nodeRepo is the architecture fixture plus a Node workspace whose
+// packages import by name, alias, relative path and registry.
 func nodeRepo() map[string]string {
 	return with(acFixture(acRoot), map[string]string{
 		"go.mod":                           "module example.com/app\n\ngo 1.26\n",

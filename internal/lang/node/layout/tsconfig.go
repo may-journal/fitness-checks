@@ -50,7 +50,7 @@ func (d *doc) at(pointer string) units.Location {
 }
 
 // tsconfig is the part of tsconfig.json that names source folders, import
-// aliases and the configs it extends, a path or a list of them.
+// aliases and the configs it extends. Extends is a path or a list.
 type tsconfig struct {
 	Extends         json.RawMessage `json:"extends"`
 	Include         []string        `json:"include"`

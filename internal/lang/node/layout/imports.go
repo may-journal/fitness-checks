@@ -54,12 +54,15 @@ func lex(file, src string) []javascript.Token {
 func specifiers(tokens []javascript.Token) []javascript.Token {
 	var out []javascript.Token
 	for i, t := range tokens {
-		if t.Kind == javascript.String && t.Lit && (follows(tokens, i, "from", "import") || called(tokens, i)) {
+		if literal(t) && (follows(tokens, i, "from", "import") || called(tokens, i)) {
 			out = append(out, t)
 		}
 	}
 	return out
 }
+
+// literal reports a string with no template expression.
+func literal(t javascript.Token) bool { return t.Kind == javascript.String && t.Lit }
 
 // follows reports whether the token before i is one of the keywords.
 func follows(tokens []javascript.Token, i int, keywords ...string) bool {
@@ -72,9 +75,9 @@ func called(tokens []javascript.Token, i int) bool {
 	return i > 1 && i+1 < len(tokens) && tokens[i-1].Text == "(" && tokens[i+1].Text == ")" && follows(tokens, i-1, "require", "import")
 }
 
-// resolve is the repo path a module path in file reaches: a relative
-// path, a tsconfig.json paths alias, or a package of the repo; "" for
-// any other package.
+// resolve is the repo path a module path in file reaches. It reads a
+// relative path, a tsconfig.json alias or a repo package, and "" for any
+// other package.
 func (r *reader) resolve(file, spec string) string {
 	if relative(spec) {
 		return path.Join(path.Dir(file), spec)
@@ -90,8 +93,8 @@ func relative(spec string) bool {
 }
 
 // alias resolves spec through the paths of the nearest tsconfig.json
-// above file, as TypeScript does: the pattern with the longest text
-// before its star first, and of its targets the first the repo holds.
+// above file, as TypeScript does. The pattern with the longest text
+// before its star wins, and of its targets the first the repo holds.
 func (r *reader) alias(file, spec string) string {
 	p := r.nearestTSConfig(path.Dir(file))
 	if p == nil {
@@ -105,9 +108,8 @@ func (r *reader) alias(file, spec string) string {
 	return ""
 }
 
-// byPrefix sorts paths patterns by the length of their text before the
-// star, longest first, then by pattern, so ties resolve the same way
-// every run.
+// byPrefix sorts paths patterns by the text before the star, longest
+// first. Ties sort by pattern, so they resolve the same way every run.
 func byPrefix(patterns []string) []string {
 	slices.SortFunc(patterns, func(a, b string) int {
 		before := func(p string) int { prefix, _, _ := strings.Cut(p, "*"); return len(prefix) }
@@ -117,7 +119,7 @@ func byPrefix(patterns []string) []string {
 }
 
 // firstHeld is the first target, with star put in, that names a tracked
-// file or folder, or a file by its name without extension; "" for none.
+// file or folder. A file may be named without its extension.
 func (r *reader) firstHeld(base string, targets []string, star string) string {
 	for _, target := range targets {
 		to := path.Join(base, strings.Replace(target, "*", star, 1))
@@ -179,14 +181,9 @@ func (r *reader) packageUnit(dir string) string {
 	if dir == "" || units.Owner(r.Units, dir) != "" {
 		return dir
 	}
-	var own []string
-	for _, u := range r.Units {
-		if u.Module == dir {
-			own = append(own, u.Path)
-		}
-	}
+	own := slices.DeleteFunc(slices.Clone(r.Units), func(u units.Unit) bool { return u.Module != dir })
 	if len(own) == 1 {
-		return own[0]
+		return own[0].Path
 	}
 	return dir
 }

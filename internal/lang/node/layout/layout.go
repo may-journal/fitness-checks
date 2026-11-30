@@ -1,11 +1,14 @@
 // Package layout reads a Node repo's layout from its own files. Each named
-// package.json is a module. A package.json's workspaces are units, one per
-// workspace package. A package with no workspaces gives one unit per
-// source folder its tsconfig.json include names, or src without one.
+// package.json is a module, and each workspace package one unit. A package
+// with no workspaces gives one unit per source folder its tsconfig.json
+// includes name, or src without them.
+//
 // Edges come from the import, export from and require paths in product
-// sources, resolved by relative path, tsconfig.json paths aliases and
-// repo package names.
+// sources. They resolve by relative path, tsconfig.json alias or repo
+// package name.
 package layout
+
+// cspell:ignore bmatcuk Unvalidated
 
 import (
 	"encoding/json"
@@ -90,17 +93,23 @@ func (r *reader) module(file string) {
 // pattern matching none at its line.
 func (r *reader) workspaces(file string) {
 	list, pointer := patterns(r.packages[file].Workspaces)
-	var excluded []string
-	for _, p := range list {
-		if rest, ok := strings.CutPrefix(p, "!"); ok {
-			excluded = append(excluded, path.Join(path.Dir(file), rest))
-		}
-	}
+	excluded := exclusions(path.Dir(file), list)
 	for i, p := range list {
 		if !strings.HasPrefix(p, "!") && !r.workspace(file, path.Join(path.Dir(file), p), excluded) {
 			r.Errors = append(r.Errors, r.packages[file].doc.at(pointer+strconv.Itoa(i)).String()+": workspaces names "+p+", which matches no package.json")
 		}
 	}
+}
+
+// exclusions are the folder globs, beside dir, of the ! patterns.
+func exclusions(dir string, list []string) []string {
+	var out []string
+	for _, p := range list {
+		if rest, ok := strings.CutPrefix(p, "!"); ok {
+			out = append(out, path.Join(dir, rest))
+		}
+	}
+	return out
 }
 
 // workspace adds every package whose folder glob matches and no excluded
@@ -130,9 +139,8 @@ func (r *reader) member(file string, m manifest) {
 	slices.SortFunc(r.members, func(a, b units.Unit) int { return strings.Compare(a.Path, b.Path) })
 }
 
-// patterns lists the workspace folder patterns, whether workspaces is a
-// list or an object with a packages list, with the JSON pointer prefix of
-// their items.
+// patterns lists the workspace folder patterns, from a list or an object's
+// packages list. It also gives the JSON pointer prefix of their items.
 func patterns(raw json.RawMessage) ([]string, string) {
 	var list []string
 	if json.Unmarshal(raw, &list) == nil {

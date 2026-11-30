@@ -2,7 +2,7 @@
 
 ## Why
 
-I get my Node repo's packages, source folders and their import edges read from its `package.json` and `tsconfig.json` files, so its components view gets edges as a Go repo's does.
+I get my Node repo's packages, source folders and import edges read from its own manifests. Its components view then gets edges as a Go repo's does.
 
 ## Measurement
 
@@ -15,12 +15,12 @@ Node repos
 ## Requirements
 
 1. A Node repo prints its model
-   1. GIVEN Developer has a Node workspace with a service and two packages
-   2. GIVEN the service imports one package by name and one by a `tsconfig.json` alias
+   1. GIVEN Developer has a Node workspace of a service plus two packages
+   2. GIVEN the service imports one package through a `tsconfig.json` alias
    3. GIVEN it also imports an installed package
       1. WHEN the check runs with `--model`
          1. THEN each workspace package prints as one unit at its name line
-         2. THEN each import by name, alias or relative path prints as an edge at its line
+         2. THEN each import of a repo package prints as an edge at its line
          3. THEN the import of an installed package prints no edge
          4. THEN the service prints as one container
       2. WHEN a package declares no workspaces
