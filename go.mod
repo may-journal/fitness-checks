@@ -10,6 +10,7 @@ require (
 	github.com/cucumber/messages/go/v30 v30.1.0
 	github.com/may-journal/fitness-runner/go v1.80.0
 	github.com/tailscale/hujson v0.0.0-20261128205455-cb690bbf4833
+	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/mod v0.42.0
 )
 
