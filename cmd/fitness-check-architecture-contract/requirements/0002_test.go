@@ -61,7 +61,11 @@ func Test0002_1(t *testing.T) {
 	t.Run("0002.1.2 components sit in the container reaching them, or the shared group", func(t *testing.T) {
 		t.Parallel()
 		m := modelOf(t, goRepo("{}\n"))
-		wantIn(t, "component", m.componentLines(), "src/formats/csv service", "src/lib/text/wrap worker", "src/store Shared service,worker", "src/formats/json  ")
+		wantIn(t, "component", m.componentLines(), "src/formats/csv service", "src/lib/text/wrap worker", "src/store Shared service,worker", "src/formats/json  ")		// A command at the root reaches only what it imports.
+		files := goRepo("{}\n")
+		files["main.go"] = "package main\n\nimport \"example.com/app/src/store\"\n\nfunc main() { store.Save() }\n"
+		m = modelOf(t, files)
+		wantIn(t, "component", m.componentLines(), ". app", "src/formats/csv service", "src/store Shared app,service,worker")
 	})
 	t.Run("0002.1.3 groups and component folders regroup units", func(t *testing.T) {
 		t.Parallel()
@@ -79,7 +83,7 @@ func Test0002_1(t *testing.T) {
 		files := goRepo(`{"architecture": {"groups": {"Plugins": ["src/plugins/*"]}}}` + "\n")
 		files["go.work"] = "go 1.26\n\nuse (\n\t.\n\t./tools\n)\n"
 		m := modelOf(t, files)
-		wantIn(t, "error", m.Errors, ".fitnessrc.json: architecture.groups.Plugins names src/plugins/*, which matches no tracked path", "go.work:5: go.work uses ./tools, which holds no go.mod")
+		wantIn(t, "error", m.Errors, ".fitnessrc.json: architecture.groups.Plugins names src/plugins/*, which matches no package or product folder", "go.work:5: go.work uses ./tools, which holds no go.mod")
 		if len(m.Errors) != 2 {
 			t.Errorf("errors = %q, want only the two", m.Errors)
 		}

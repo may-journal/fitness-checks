@@ -76,10 +76,8 @@ func Derive(root string, g Grouping) Derived {
 	d.components(g)
 	d.place(report.Products, g)
 	d.componentEdges(g)
-	d.unmatched(g, m.repo)
-	if d.Errors == nil {
-		d.Errors = []string{}
-	}
+	d.unmatched(g, report.Products)
+	d.nonNil()
 	return d
 }
 
@@ -121,13 +119,25 @@ func componentOf(unit string, g Grouping) string {
 		return group
 	}
 	for _, folder := range g.ComponentFolders {
-		folder = path.Clean(folder)
-		if rest, ok := strings.CutPrefix(unit, folder+"/"); ok {
-			child, _, _ := strings.Cut(rest, "/")
-			return folder + "/" + child
+		if child := childOf(path.Clean(folder), unit); child != "" {
+			return child
 		}
 	}
 	return unit
+}
+
+// childOf is the child folder of folder holding unit, or "" when folder
+// does not hold it; the root "." holds every top-level folder.
+func childOf(folder, unit string) string {
+	rest, ok := strings.CutPrefix(unit, folder+"/")
+	if folder == "." {
+		rest, ok = unit, unit != "."
+	}
+	if !ok {
+		return ""
+	}
+	child, _, _ := strings.Cut(rest, "/")
+	return path.Join(folder, child)
 }
 
 // groupOf is the first group, by name, one of whose patterns covers p.
@@ -198,12 +208,13 @@ func (d *Derived) reached(products []runtimes.Product, g Grouping) map[string][]
 	return reached
 }
 
-// entries lists the units inside a product's folders.
+// entries lists the unit each product folder is built from: the unit at
+// that folder, or the one most closely holding it.
 func (d *Derived) entries(folders []string) []string {
 	var found []string
-	for _, u := range d.Units {
-		if slices.ContainsFunc(folders, func(f string) bool { return units.Holds(f, u.Path) }) {
-			found = append(found, u.Path)
+	for _, f := range folders {
+		if unit := units.Owner(d.Units, f); unit != "" {
+			found = append(found, unit)
 		}
 	}
 	return found
@@ -240,22 +251,52 @@ func (d *Derived) componentEdges(g Grouping) {
 	}
 }
 
-// unmatched reports each component folder and group pattern that names no
-// tracked path, since it then regroups nothing.
-func (d *Derived) unmatched(g Grouping, r repository) {
-	d.missing(r, "componentFolders", g.ComponentFolders)
+// unmatched reports each component folder and group pattern that covers
+// no unit or product folder, since it then regroups nothing.
+func (d *Derived) unmatched(g Grouping, products []runtimes.Product) {
+	var folders []string
+	for _, u := range d.Units {
+		folders = append(folders, u.Path)
+	}
+	for _, p := range products {
+		folders = append(folders, p.Paths...)
+	}
+	d.missing(folders, "componentFolders", g.ComponentFolders)
 	for _, name := range sortedKeys(g.Groups) {
-		d.missing(r, "groups."+name, g.Groups[name])
+		d.missing(folders, "groups."+name, g.Groups[name])
 	}
 }
 
-// missing reports each path of the key that matches no tracked path.
-func (d *Derived) missing(r repository, key string, paths []string) {
-	for _, p := range paths {
-		if !r.exists(path.Clean(p)) {
-			d.Errors = append(d.Errors, configFile+": architecture."+key+" names "+p+", which matches no tracked path")
+// missing reports each pattern of the key that covers none of folders.
+func (d *Derived) missing(folders []string, key string, patterns []string) {
+	for _, p := range patterns {
+		if !slices.ContainsFunc(folders, func(f string) bool { return covers(path.Clean(p), f) || p == "." }) {
+			d.Errors = append(d.Errors, configFile+": architecture."+key+" names "+p+", which matches no package or product folder")
 		}
 	}
+}
+
+// nonNil makes every list empty rather than null, so the JSON holds one
+// shape.
+func (d *Derived) nonNil() {
+	d.Errors = orEmpty(d.Errors)
+	d.Modules = orEmpty(d.Modules)
+	d.Units = orEmpty(d.Units)
+	d.Edges = orEmpty(d.Edges)
+	d.Containers = orEmpty(d.Containers)
+	d.Components = orEmpty(d.Components)
+	d.ComponentEdges = orEmpty(d.ComponentEdges)
+	for i := range d.Components {
+		d.Components[i].ReachedBy = orEmpty(d.Components[i].ReachedBy)
+	}
+}
+
+// orEmpty is list, or an empty list for nil.
+func orEmpty[T any](list []T) []T {
+	if list == nil {
+		return []T{}
+	}
+	return list
 }
 
 // configFile is where a repo sets its Grouping.

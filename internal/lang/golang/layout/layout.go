@@ -26,11 +26,14 @@ const Work = "go.work"
 // Reader reads Go modules and package folders.
 var Reader = units.Reader{Language: golang.Technology, Read: read}
 
-var packageLine = regexp.MustCompile(`^package\s+\w+`)
+var (
+	packageLine = regexp.MustCompile(`^package\s+\w+`)
+	buildIgnore = regexp.MustCompile(`^//\s*(go:build|\+build)\s+ignore\b`)
+)
 
 func read(repo codemodel.Repo) units.Layout {
 	r := reader{repo: repo, modules: map[string]units.Module{}, seen: map[string]bool{}}
-	for _, file := range repo.Files {
+	for _, file := range slices.DeleteFunc(slices.Clone(repo.Files), ignored) {
 		switch path.Base(file) {
 		case golang.Manifest:
 			r.module(file)
@@ -47,6 +50,17 @@ func read(repo codemodel.Repo) units.Layout {
 	return r.Layout
 }
 
+// ignored reports a file under a testdata or vendor folder, which the go
+// command builds no module from.
+func ignored(file string) bool {
+	for _, segment := range strings.Split(path.Dir(file), "/") {
+		if segment == "testdata" || segment == "vendor" {
+			return true
+		}
+	}
+	return false
+}
+
 type reader struct {
 	units.Layout
 	repo    codemodel.Repo
@@ -57,7 +71,11 @@ type reader struct {
 // module records a go.mod's module path at the line that declares it.
 func (r *reader) module(file string) {
 	parsed, err := modfile.ParseLax(file, r.body(file), nil)
-	if err != nil || parsed.Module == nil {
+	if err != nil {
+		r.Errors = append(r.Errors, err.Error())
+		return
+	}
+	if parsed.Module == nil {
 		r.Errors = append(r.Errors, units.Location{Path: file, Line: 1}.String()+": go.mod declares no module path")
 		return
 	}
@@ -70,7 +88,7 @@ func (r *reader) module(file string) {
 func (r *reader) work(file string) {
 	parsed, err := modfile.ParseWork(file, r.body(file), nil)
 	if err != nil {
-		r.Errors = append(r.Errors, units.Location{Path: file, Line: 1}.String()+": cannot parse "+err.Error())
+		r.Errors = append(r.Errors, err.Error())
 		return
 	}
 	for _, use := range parsed.Use {
@@ -128,9 +146,13 @@ func importPath(mod units.Module, dir string) string {
 	return mod.Name + "/" + strings.TrimPrefix(dir, mod.Path+"/")
 }
 
-// packageAt is the line of a file's package clause, or 0 without one.
+// packageAt is the line of a file's package clause, or 0 without one or
+// under a go:build ignore constraint, which marks a generator.
 func packageAt(lines []string) int {
 	for i, line := range lines {
+		if buildIgnore.MatchString(line) {
+			return 0
+		}
 		if packageLine.MatchString(line) {
 			return i + 1
 		}
