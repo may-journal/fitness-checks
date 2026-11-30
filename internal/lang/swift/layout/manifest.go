@@ -35,8 +35,8 @@ type dependency struct {
 }
 
 var (
-	packageName = regexp.MustCompile(`Package\s*\(\s*name\s*:\s*"([^"]+)"`)
-	targetCall  = regexp.MustCompile(`\.(target|executableTarget|testTarget|macro|plugin|systemLibrary|binaryTarget)\s*\(`)
+	packageName = regexp.MustCompile(`Package\s*(\()\s*name\s*:\s*"([^"]+)"`)
+	targetCall  = regexp.MustCompile(`^\.(target|executableTarget|testTarget|macro|plugin|systemLibrary|binaryTarget)\s*\(`)
 	byName      = regexp.MustCompile(`^\.(?:target|byName)\s*\(\s*name\s*:\s*"([^"]+)"`)
 	labeled     = regexp.MustCompile(`^(\w+)\s*:\s*`)
 	quoted      = regexp.MustCompile(`^"([^"]*)"$`)
@@ -59,19 +59,35 @@ func parsePackage(file string, lines []string) (pkgManifest, string) {
 	if name == nil {
 		return pkgManifest{}, units.Location{Path: file, Line: 1}.String() + ": Package.swift names no package"
 	}
-	p := pkgManifest{name: src.text[name[2]:name[3]], at: src.at(name[2])}
-	end := 0
-	for _, call := range targetCall.FindAllStringSubmatchIndex(src.text, -1) {
-		if call[0] < end {
-			continue // a dependency such as .target(name:) inside the last target
-		}
-		var t target
-		t, end = src.target(src.text[call[2]:call[3]], call[1]-1)
-		if t.name != "" && sourceRoots[t.kind] != "" {
-			p.targets = append(p.targets, t)
+	p := pkgManifest{name: src.text[name[4]:name[5]], at: src.at(name[4])}
+	args, _ := src.split(name[2])
+	for _, arg := range args {
+		if label, _, at := src.label(arg); label == "targets" {
+			p.targets = src.targets(at)
 		}
 	}
 	return p, ""
+}
+
+// targets reads the targets: list whose bracket opens at open; the kinds
+// with no source root build no Swift sources and are left out.
+func (s source) targets(open int) []target {
+	if open >= len(s.text) || s.text[open] != '[' {
+		return nil
+	}
+	items, _ := s.split(open)
+	var targets []target
+	for _, item := range items {
+		call := targetCall.FindStringSubmatchIndex(s.text[item[0]:item[1]])
+		if call == nil {
+			continue
+		}
+		kind := s.text[item[0]+call[2] : item[0]+call[3]]
+		if t := s.target(kind, item[0]+call[1]-1); t.name != "" && sourceRoots[kind] != "" {
+			targets = append(targets, t)
+		}
+	}
+	return targets
 }
 
 // source is a manifest's text with the offset each line starts at.
@@ -86,10 +102,9 @@ func (s source) at(offset int) units.Location {
 	return units.Location{Path: s.file, Line: sort.SearchInts(s.starts, offset+1)}
 }
 
-// target reads the call of kind whose parenthesis opens at open, and
-// returns where the call ends.
-func (s source) target(kind string, open int) (target, int) {
-	args, end := s.split(open)
+// target reads the call of kind whose parenthesis opens at open.
+func (s source) target(kind string, open int) target {
+	args, _ := s.split(open)
 	t := target{kind: kind, test: kind == "testTarget"}
 	folder := ""
 	for _, a := range args {
@@ -107,7 +122,7 @@ func (s source) target(kind string, open int) (target, int) {
 		folder = path.Join(sourceRoots[kind], t.name)
 	}
 	t.folder = runtimes.Beside(s.file, folder)
-	return t, end
+	return t
 }
 
 // dependencies reads a list of target names, given as strings or as

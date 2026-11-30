@@ -2,6 +2,7 @@ package requirements
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -12,6 +13,7 @@ import PackageDescription
 
 let package = Package(
     name: "App",
+    products: [.executable(name: "tool", targets: ["Tool"]), .plugin(name: "Lint", targets: ["Lint"])],
     targets: [
         .target(name: "Core"),
         .executableTarget(
@@ -36,6 +38,13 @@ targets:
     platform: iOS
     sources:
       - path: ViewerTests
+  ViewerUITests:
+    templates: [UITests]
+targetTemplates:
+  UITests:
+    type: bundle.ui-testing
+    sources:
+      - ${target_name}
 `
 
 // xcodeProject is an Xcode project with an app target and its unit tests.
@@ -73,6 +82,7 @@ func swiftRepo() map[string]string {
 		"project.yml":                        xcodeGenProject,
 		"Viewer/ViewerApp.swift":             "import SwiftUI\n\n@main\nstruct ViewerApp: App {\n    var body: some Scene { WindowGroup { Text(Greeter().greet()) } }\n}\n",
 		"ViewerTests/ViewerTests.swift":      "import XCTest\n\nfinal class ViewerTests: XCTestCase {\n    func testLaunch() { XCTAssertTrue(true) }\n}\n",
+		"ViewerUITests/ViewerUITests.swift":  "import XCTest\n\nfinal class ViewerUITests: XCTestCase {\n    func testOpen() { XCTAssertTrue(true) }\n}\n",
 		"Mac/Mac.xcodeproj/project.pbxproj":  xcodeProject,
 		"Mac/MacApp/MacApp.swift":            "import SwiftUI\n\n@main\nstruct MacApp: App {\n    var body: some Scene { WindowGroup { Text(\"Mac\") } }\n}\n",
 		"Mac/MacAppTests/MacAppTests.swift":  "import XCTest\n\nfinal class MacAppTests: XCTestCase {\n    func testLaunch() { XCTAssertTrue(true) }\n}\n",
@@ -84,22 +94,27 @@ func Test0004_1(t *testing.T) {
 	t.Run("0004.1.1 package, XcodeGen and Xcode targets print as units, test targets do not", func(t *testing.T) {
 		t.Parallel()
 		m := modelOf(t, swiftRepo())
-		wantIn(t, "unit", m.unitLines(), "Core Sources/Core Package.swift:7", "Tool Sources/Tool Package.swift:9", "Format Lib/Format Package.swift:12", "Viewer Viewer project.yml:3", "MacApp Mac/MacApp Mac/Mac.xcodeproj/project.pbxproj:6")
+		wantIn(t, "unit", m.unitLines(), "Core Sources/Core Package.swift:8", "Tool Sources/Tool Package.swift:10", "Format Lib/Format Package.swift:13", "Viewer Viewer project.yml:3", "MacApp Mac/MacApp Mac/Mac.xcodeproj/project.pbxproj:6")
 		for _, u := range m.Units {
-			if slices.Contains([]string{"Tests/CoreTests", "ViewerTests", "Mac/MacAppTests"}, u.Path) {
+			if slices.Contains([]string{"Tests/CoreTests", "ViewerTests", "ViewerUITests", "Mac/MacAppTests"}, u.Path) {
 				t.Errorf("test target %s prints as a unit", u.Path)
+			}
+		}
+		for _, e := range m.Errors {
+			if strings.Contains(e, "target") || strings.Contains(e, "project.yml") {
+				t.Errorf("error %q, want none, since products and test targets are no units", e)
 			}
 		}
 	})
 	t.Run("0004.1.2 dependencies and uses print as edges at their lines", func(t *testing.T) {
 		t.Parallel()
 		m := modelOf(t, swiftRepo())
-		wantIn(t, "edge", m.edgeLines(), "Sources/Tool Sources/Core Package.swift:10", "Sources/Tool Lib/Format Sources/Tool/main.swift:5", "Viewer Sources/Core Viewer/ViewerApp.swift:5")
+		wantIn(t, "edge", m.edgeLines(), "Sources/Tool Sources/Core Package.swift:11", "Sources/Tool Lib/Format Sources/Tool/main.swift:5", "Viewer Sources/Core Viewer/ViewerApp.swift:5")
 	})
 	t.Run("0004.1.3 an executableTarget is a container and a shared library sits in the shared group", func(t *testing.T) {
 		t.Parallel()
 		m := modelOf(t, swiftRepo())
-		wantIn(t, "container", m.containerLines(), "Tool executable target Package.swift:9", "Viewer app target project.yml:3")
+		wantIn(t, "container", m.containerLines(), "Tool executable target Package.swift:10", "Viewer app target project.yml:3")
 		wantIn(t, "component", m.componentLines(), "Sources/Core Shared Tool,Viewer", "Lib/Format Tool", "Viewer Viewer")
 	})
 	t.Run("0004.1.4 a target whose folder holds no Swift source is listed", func(t *testing.T) {
@@ -109,6 +124,6 @@ func Test0004_1(t *testing.T) {
 		files["Lib/Format/README.md"] = "# Format\n"
 		files["Sources/Tool/main.swift"] = "import Core\n\nprint(Greeter().greet())\n"
 		m := modelOf(t, files)
-		wantIn(t, "error", m.Errors, "Package.swift:12: target Format builds from Lib/Format, which holds no product Swift file")
+		wantIn(t, "error", m.Errors, "Package.swift:13: target Format builds from Lib/Format, which holds no product Swift file")
 	})
 }

@@ -9,6 +9,7 @@ package layout
 import (
 	"path"
 	"slices"
+	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/units"
 	"github.com/may-journal/fitness-runner/go/pkg/codemodel"
@@ -29,10 +30,12 @@ const executableKind = "executable target"
 
 func read(repo codemodel.Repo) units.Layout {
 	r := reader{repo: repo, seen: map[string]bool{}}
-	for _, file := range repo.Files {
+	for _, file := range slices.DeleteFunc(slices.Clone(repo.Files), ignored) {
 		switch path.Base(file) {
 		case Manifest:
-			r.pkg(file)
+			if slices.Contains(repo.Product, file) {
+				r.pkg(file)
+			}
 		case xcodeGenProject:
 			r.xcodegen(file)
 		case pbxproj:
@@ -47,16 +50,31 @@ func read(repo codemodel.Repo) units.Layout {
 	return r.Layout
 }
 
+// ignoredFolders hold fixtures and checkouts of other code, which build
+// nothing of the repo's own.
+var ignoredFolders = []string{"testdata", "vendor", "Fixtures", "Pods", "Carthage", ".build"}
+
+// ignored reports a file under one of the ignored folders. A Package.swift
+// is read only as product code, so one among tests is skipped too.
+func ignored(file string) bool {
+	return slices.ContainsFunc(strings.Split(path.Dir(file), "/"), func(s string) bool { return slices.Contains(ignoredFolders, s) })
+}
+
 type reader struct {
 	units.Layout
 	repo codemodel.Repo
 	seen map[string]bool
 }
 
-// unit records folder as one unit, unless a unit already sits there or
-// the folder holds no product Swift file, since then it builds nothing.
-func (r *reader) unit(name, folder, module string, at units.Location) bool {
-	if r.seen[folder] || !r.holdsSwift(folder) {
+// claim makes folder a unit of the target name, and reports whether it
+// is one. A folder another target claimed first stays that target's, and
+// a folder holding no product Swift file builds nothing, which is listed.
+func (r *reader) claim(name, folder, module string, at units.Location) bool {
+	if r.seen[folder] {
+		return true
+	}
+	if !r.holdsSwift(folder) {
+		r.Errors = append(r.Errors, at.String()+": target "+name+" builds from "+folder+", which holds no product Swift file")
 		return false
 	}
 	r.seen[folder] = true
@@ -78,7 +96,12 @@ func (r *reader) edge(e units.Edge) {
 // pkg records a Package.swift as a module, each product target as a unit,
 // and each dependency on a sibling target as an edge at its line.
 func (r *reader) pkg(file string) {
-	p, err := parsePackage(file, r.repo.Read(file))
+	lines := r.repo.Read(file)
+	if lines == nil {
+		r.Errors = append(r.Errors, units.Location{Path: file, Line: 1}.String()+": cannot read")
+		return
+	}
+	p, err := parsePackage(file, lines)
 	if err != "" {
 		r.Errors = append(r.Errors, err)
 		return
@@ -90,10 +113,8 @@ func (r *reader) pkg(file string) {
 		if t.test {
 			continue
 		}
-		if r.unit(t.name, t.folder, dir, t.at) {
+		if r.claim(t.name, t.folder, dir, t.at) {
 			folders[t.name] = t.folder
-		} else if !r.seen[t.folder] {
-			r.Errors = append(r.Errors, t.at.String()+": target "+t.name+" builds from "+t.folder+", which holds no product Swift file")
 		}
 	}
 	for _, t := range p.targets {

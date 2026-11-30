@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"cmp"
 	"path"
 	"regexp"
 	"slices"
@@ -39,7 +40,7 @@ func testType(t string) bool {
 func (r *reader) xcodegen(file string) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal([]byte(strings.Join(r.repo.Read(file), "\n")), &doc); err != nil {
-		r.Errors = append(r.Errors, units.Location{Path: file, Line: 1}.String()+": "+err.Error())
+		r.Errors = append(r.Errors, file+": "+err.Error())
 		return
 	}
 	if len(doc.Content) == 0 {
@@ -50,17 +51,19 @@ func (r *reader) xcodegen(file string) {
 	r.Modules = append(r.Modules, units.Module{Name: scalar(name, path.Base(dir)), Path: dir, At: units.Location{Path: file, Line: line(name, root)}})
 	templates := field(root, "targetTemplates")
 	each(field(root, "targets"), func(key, t *yaml.Node) {
-		if testType(scalar(field(t, "type"), "")) {
-			return
-		}
-		sources := sourcesOf(t)
+		kind, sources := scalar(field(t, "type"), ""), sourcesOf(t)
 		for _, tmpl := range listOf(field(t, "templates")) {
-			for _, s := range sourcesOf(field(templates, tmpl.Value)) {
+			used := field(templates, tmpl.Value)
+			kind = cmp.Or(kind, scalar(field(used, "type"), ""))
+			for _, s := range sourcesOf(used) {
 				sources = append(sources, strings.ReplaceAll(s, targetName, key.Value))
 			}
 		}
+		if testType(kind) {
+			return
+		}
 		for _, s := range sources {
-			r.unit(key.Value, runtimes.Beside(file, s), dir, units.Location{Path: file, Line: key.Line})
+			r.claim(key.Value, runtimes.Beside(file, s), dir, units.Location{Path: file, Line: key.Line})
 		}
 	})
 }
@@ -145,7 +148,7 @@ func (r *reader) pbxproj(file string) {
 		case t == nil:
 		case strings.TrimSpace(text) == "};":
 			if t.name != "" && !t.test {
-				r.unit(t.name, path.Join(dir, t.name), dir, t.at)
+				r.claim(t.name, path.Join(dir, t.name), dir, t.at)
 			}
 			t = nil
 		default:
