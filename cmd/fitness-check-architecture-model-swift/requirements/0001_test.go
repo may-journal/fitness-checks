@@ -151,4 +151,34 @@ func Test0001_1(t *testing.T) {
 		m := modelOf(t, files)
 		acceptance.WantIn(t, "error", m.Errors, "Package.swift:13: target Format builds from Lib/Format, which holds no product Swift file")
 	})
+	t.Run("0001.1.5 an XcodeGen target's resource entries list no error but a code folder with no Swift does", func(t *testing.T) {
+		t.Parallel()
+		files := swiftRepo()
+		files["project.yml"] = strings.Replace(xcodeGenProject, "    sources: [Viewer]\n", `    sources:
+      - Viewer
+      - Settings.bundle
+      - Assets.xcassets
+      - AppIcon.icon
+      - Strings.xcstrings
+      - Viewer/PrivacyInfo.xcprivacy
+      - Viewer/ViewerApp.swift
+      - path: Guides
+        buildPhase: resources
+      - path: Fixtures
+        type: file
+      - path: Reference
+        type: folder
+      - Empty
+`, 1)
+		for _, f := range []string{"Settings.bundle/Root.plist", "Assets.xcassets/Contents.json", "AppIcon.icon/icon.json", "Strings.xcstrings", "Viewer/PrivacyInfo.xcprivacy", "Guides/guide.json", "Fixtures/data.json", "Reference/notes.json", "Empty/README.md"} {
+			files[f] = "x\n"
+		}
+		m := modelOf(t, files)
+		acceptance.WantIn(t, "error", m.Errors, "project.yml:3: target Viewer builds from Empty, which holds no product Swift file")
+		if len(m.Errors) != 1 {
+			t.Errorf("errors %q, want only the Empty folder", m.Errors)
+		}
+	})
 }
+
+// cspell:ignore xcassets xcprivacy

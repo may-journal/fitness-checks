@@ -122,7 +122,7 @@ func Test0002_1(t *testing.T) {
 func Test0002_2(t *testing.T) {
 	t.Parallel()
 	runCases(t, []edgeCase{
-		{"repo with nothing to judge passes", func(t *testing.T) {
+		{"0002.2.1 repo with nothing to judge passes", func(t *testing.T) {
 			t.Parallel()
 			repo := example(t, "happyRepo", nil)
 			out, _ := fitness(t, repo, nil)
@@ -133,7 +133,20 @@ func Test0002_2(t *testing.T) {
 			out, _ = fitness(t, fixtures, nil, "gofmt")
 			passedWithNoFiles(t, out, "gofmt")
 		}},
-		{"result rows list every check once", func(t *testing.T) {
+		{"0002.2.2 an XcodeGen resource entry is no code to judge", func(t *testing.T) {
+			t.Parallel()
+			m := acceptance.ModelOf(t, "architecture-model-swift", acceptance.With(acceptance.AcFixture(acceptance.AcRoot), map[string]string{
+				".fitnessrc.json":            "{}\n",
+				"project.yml":                "name: App\ntargets:\n  App:\n    type: application\n    platform: iOS\n    sources: [App, Settings.bundle, Info.plist]\n",
+				"App/App.swift":              "import SwiftUI\n\n@main\nstruct App: SwiftUI.App {\n    var body: some Scene { WindowGroup { Text(\"hi\") } }\n}\n",
+				"Settings.bundle/Root.plist": "{}\n",
+				"Info.plist":                 "x\n",
+			}))
+			if len(m.Errors) != 0 {
+				t.Errorf("errors %q, want none for the resource entries", m.Errors)
+			}
+		}},
+		{"0002.2.1 result rows list every check once", func(t *testing.T) {
 			t.Parallel()
 			repo := example(t, "happyRepo", nil)
 			out, _ := fitness(t, repo, nil)

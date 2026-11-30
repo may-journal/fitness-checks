@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/units"
+	"github.com/may-journal/fitness-runner/go/pkg/lang/swift"
 	"github.com/may-journal/fitness-runner/go/pkg/runtimes"
 	"go.yaml.in/yaml/v3"
 )
@@ -62,10 +63,18 @@ func (r *reader) xcodegen(file string) {
 		if testType(kind) {
 			return
 		}
-		for _, s := range sources {
-			r.claim(key.Value, runtimes.Beside(file, s), dir, units.Location{Path: file, Line: key.Line})
-		}
+		r.claimSources(key, sources, file, dir)
 	})
+}
+
+// claimSources claims each source folder of target key that is code, not a
+// resource.
+func (r *reader) claimSources(key *yaml.Node, sources []string, file, dir string) {
+	for _, s := range sources {
+		if folder := runtimes.Beside(file, s); !r.resource(folder) {
+			r.claim(key.Value, folder, dir, units.Location{Path: file, Line: key.Line})
+		}
+	}
 }
 
 // field is the value under key in a mapping, or nil.
@@ -100,10 +109,35 @@ func listOf(n *yaml.Node) []*yaml.Node {
 	return []*yaml.Node{n}
 }
 
+// cspell:ignore xcassets xcstrings stringsdict xcprivacy lproj xcdatamodeld xcmappingmodel xcconfig
+
+// resourceExts are the folder and file extensions XcodeGen lists in sources
+// for what it bundles rather than compiles.
+var resourceExts = []string{".xcassets", ".icon", ".bundle", ".xcstrings", ".strings", ".stringsdict", ".xcprivacy", ".lproj", ".plist", ".entitlements", ".storyboard", ".xib", ".json", ".xcdatamodeld", ".xcmappingmodel", ".xcconfig", ".md"}
+
+// resource reports a sources path that builds no Swift. It is a file other
+// than Swift, or a bundle or resource folder holding no Swift.
+func (r *reader) resource(p string) bool {
+	if slices.Contains(r.repo.Files, p) {
+		return path.Ext(p) != swift.Ext
+	}
+	return slices.Contains(resourceExts, strings.ToLower(path.Ext(p))) && !r.holdsSwift(p)
+}
+
+// compiled reports a sources entry that XcodeGen compiles, not one it marks
+// a file or puts in another build phase.
+func compiled(s *yaml.Node) bool {
+	phase := scalar(field(s, "buildPhase"), "sources")
+	return phase == "sources" && !slices.Contains([]string{"file", "folder"}, scalar(field(s, "type"), ""))
+}
+
 // sourcesOf lists a target's sources, each a path or a mapping with one.
 func sourcesOf(t *yaml.Node) []string {
 	var paths []string
 	for _, s := range listOf(field(t, "sources")) {
+		if !compiled(s) {
+			continue
+		}
 		if p := scalar(s, scalar(field(s, "path"), "")); p != "" {
 			paths = append(paths, p)
 		}
