@@ -125,7 +125,9 @@ func readText(t *testing.T, folder, file string) string {
 var movedChecks = []string{
 	"adr-as-issue", "adr-checks", "architecture-actors", "architecture-code",
 	"architecture-components", "architecture-containers", "architecture-contract",
-	"architecture-journey", "architecture-model-go", "architecture-model-java", "architecture-model-node", "architecture-model-swift", "build-output-untracked",
+	"architecture-journey",
+	"architecture-model-go", "architecture-model-java", "architecture-model-node", "architecture-model-swift",
+	"build-output-untracked",
 	"changelog", "changelog-bullets", "changelog-updated", "checkstyle", "comment-structure",
 	"commit-attribution", "cspell", "dependency-currency", "doc-template", "duplicate-code",
 	"epic-structure", "eslint", "gitignore-why", "go-complexity", "go-test",

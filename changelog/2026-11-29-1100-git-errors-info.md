@@ -6,4 +6,4 @@
 - Feat: `architecture-components --fix` writes the containers and components views from that model, and a stale generated view fails.
 - Feat: new `toggle-owned-variants` check fails a SwiftUI `#Preview` that repeats what a toggle shows.
 - Feat: the eight metadata checks report a git or file they cannot read as info, never a silent pass.
-- Docs: requirements and READMEs state each model, the architecture views, the toggle rules and the files each check judges.
+- Docs: requirements and READMEs state each model, the views, the toggle rules, and the README that each doc.go names.
