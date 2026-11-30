@@ -68,9 +68,8 @@ const xcodeProject = `// !$*UTF8*$!
 }
 `
 
-// swiftRepo is the architecture fixture as a Swift package beside an
-// XcodeGen app and an Xcode project, where the tool and the XcodeGen app
-// both use Core.
+// swiftRepo is the architecture fixture with a Swift package, an XcodeGen
+// app and an Xcode project. The tool and the XcodeGen app both use Core.
 func swiftRepo() map[string]string {
 	return with(acFixture(acRoot), map[string]string{
 		".fitnessrc.json":                    "{}\n",
@@ -89,6 +88,17 @@ func swiftRepo() map[string]string {
 	})
 }
 
+// wantNoTargetErrors fails for any error about a target or a project.yml,
+// since products and test targets are no units.
+func wantNoTargetErrors(t *testing.T, errs []string) {
+	t.Helper()
+	for _, e := range errs {
+		if strings.Contains(e, "target") || strings.Contains(e, "project.yml") {
+			t.Errorf("error %q, want none, since products and test targets are no units", e)
+		}
+	}
+}
+
 func Test0004_1(t *testing.T) {
 	t.Parallel()
 	t.Run("0004.1.1 package, XcodeGen and Xcode targets print as units, test targets do not", func(t *testing.T) {
@@ -100,11 +110,7 @@ func Test0004_1(t *testing.T) {
 				t.Errorf("test target %s prints as a unit", u.Path)
 			}
 		}
-		for _, e := range m.Errors {
-			if strings.Contains(e, "target") || strings.Contains(e, "project.yml") {
-				t.Errorf("error %q, want none, since products and test targets are no units", e)
-			}
-		}
+		wantNoTargetErrors(t, m.Errors)
 	})
 	t.Run("0004.1.2 dependencies and uses print as edges at their lines", func(t *testing.T) {
 		t.Parallel()

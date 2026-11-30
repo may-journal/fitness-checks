@@ -15,16 +15,15 @@ Swift repos
 ## Requirements
 
 1. A Swift repo prints its model
-   1. GIVEN Developer has a Swift package with a library, an executable and a test target
-   2. GIVEN an XcodeGen app target uses the library
-   3. GIVEN an Xcode project has an app target and its tests
-   4. GIVEN a target may name its folder with `path:`
+   1. GIVEN Developer has a Swift package whose library target names its folder with `path:`
+   2. GIVEN the package also builds an executable target plus a test target
+   3. GIVEN an XcodeGen app target uses the library
+   4. GIVEN an Xcode project has an app target plus a test target
       1. WHEN the check runs with `--model`
          1. THEN each package target prints as one unit at its name line
          2. THEN a target without `path:` prints at `Sources/<target>`
-         3. THEN each XcodeGen target's source folder prints as one unit
-         4. THEN each Xcode target prints at the folder beside the project named as it
-         5. THEN test targets print no unit
+         3. THEN each XcodeGen or Xcode target prints as one unit at its folder
+         4. THEN test targets print no unit
       2. WHEN a target depends on another or its code uses another's
          1. THEN a dependency prints as an edge at its line
          2. THEN a use prints as an edge at its line

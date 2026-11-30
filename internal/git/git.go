@@ -92,9 +92,8 @@ func HasCommits(root string) (bool, error) {
 	return code == 0, err
 }
 
-// OwnCommits returns the newest-first commits from tip that no origin branch
-// other than origin/<branch> holds. With no known base it returns those not
-// on base. A git that cannot answer is an internal error.
+// OwnCommits returns the newest-first tip commits no other origin branch
+// holds, or those not on base. A git that cannot answer is an internal error.
 func OwnCommits(root, tip, branch, base string) ([]string, error) {
 	known, err := Exits(root, "rev-parse", "-q", "--verify", base)
 	if err != nil {

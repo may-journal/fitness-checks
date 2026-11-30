@@ -35,8 +35,8 @@ func testType(t string) bool {
 	return strings.Contains(t, "test")
 }
 
-// xcodegen records a project.yml as a module and each source folder of
-// its targets, with those of the templates they name, as a unit.
+// xcodegen records a project.yml as a module. Each source folder of its
+// targets and their templates is a unit.
 func (r *reader) xcodegen(file string) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal([]byte(strings.Join(r.repo.Read(file), "\n")), &doc); err != nil {
@@ -127,10 +127,8 @@ func line(n, fallback *yaml.Node) int {
 	return n.Line
 }
 
-// pbxproj records an Xcode project as a module, and each native target
-// that builds no tests as a unit at the folder beside the project named
-// as the target, as Xcode lays out a new target. A project XcodeGen
-// generates is read from its project.yml instead.
+// pbxproj records an Xcode project as a module, with each non-test target a
+// unit at the folder named as it.
 func (r *reader) pbxproj(file string) {
 	project := path.Dir(file)
 	dir := path.Dir(project)
@@ -139,21 +137,34 @@ func (r *reader) pbxproj(file string) {
 	}
 	var t *target
 	for i, text := range r.repo.Read(file) {
-		at := units.Location{Path: file, Line: i + 1}
-		switch {
-		case projectRoot.MatchString(text):
-			r.Modules = append(r.Modules, units.Module{Name: strings.TrimSuffix(path.Base(project), ".xcodeproj"), Path: dir, At: at})
-		case nativeTarget.MatchString(text):
-			t = &target{at: at}
-		case t == nil:
-		case strings.TrimSpace(text) == "};":
-			if t.name != "" && !t.test {
-				r.claim(t.name, path.Join(dir, t.name), dir, t.at)
-			}
-			t = nil
-		default:
-			nativeField(t, text, at)
-		}
+		t = r.pbxLine(t, project, text, units.Location{Path: file, Line: i + 1})
+	}
+}
+
+// pbxLine reads one Xcode project line inside native target t. It returns
+// the target the next line sits in.
+func (r *reader) pbxLine(t *target, project, text string, at units.Location) *target {
+	dir := path.Dir(project)
+	switch {
+	case projectRoot.MatchString(text):
+		r.Modules = append(r.Modules, units.Module{Name: strings.TrimSuffix(path.Base(project), ".xcodeproj"), Path: dir, At: at})
+	case nativeTarget.MatchString(text):
+		return &target{at: at}
+	case t == nil:
+	case strings.TrimSpace(text) == "};":
+		r.closeTarget(t, dir)
+		return nil
+	default:
+		nativeField(t, text, at)
+	}
+	return t
+}
+
+// closeTarget claims a finished native target's folder unless it builds
+// tests.
+func (r *reader) closeTarget(t *target, dir string) {
+	if t.name != "" && !t.test {
+		r.claim(t.name, path.Join(dir, t.name), dir, t.at)
 	}
 }
 

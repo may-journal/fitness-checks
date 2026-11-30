@@ -1,9 +1,7 @@
 // Package layout reads a Swift repo's layout from its own files. Each
-// Package.swift is a module whose product targets are units, at their own
-// folder or Sources/<target>. Each XcodeGen or Xcode target's source
-// folder is one unit too. Edges come from target dependencies and from
-// the references the fitness-runner Swift views reader reads. Test
-// targets stay out.
+// Package.swift product target, XcodeGen target and Xcode target is a unit.
+// Edges come from target dependencies and the Swift references the views
+// reader reads, and test targets stay out.
 package layout
 
 import (
@@ -31,23 +29,33 @@ const executableKind = "executable target"
 func read(repo codemodel.Repo) units.Layout {
 	r := reader{repo: repo, seen: map[string]bool{}}
 	for _, file := range slices.DeleteFunc(slices.Clone(repo.Files), ignored) {
-		switch path.Base(file) {
-		case Manifest:
-			if slices.Contains(repo.Product, file) {
-				r.pkg(file)
-			}
-		case xcodeGenProject:
-			r.xcodegen(file)
-		case pbxproj:
-			r.pbxproj(file)
-		}
+		r.file(file)
 	}
-	refs, errs := views.Reader.References(repo)
+	r.references()
+	return r.Layout
+}
+
+// file reads one project file by its name.
+func (r *reader) file(file string) {
+	switch path.Base(file) {
+	case Manifest:
+		if slices.Contains(r.repo.Product, file) {
+			r.pkg(file)
+		}
+	case xcodeGenProject:
+		r.xcodegen(file)
+	case pbxproj:
+		r.pbxproj(file)
+	}
+}
+
+// references adds an edge for each Swift reference between units.
+func (r *reader) references() {
+	refs, errs := views.Reader.References(r.repo)
 	r.Errors = append(r.Errors, errs...)
 	for _, e := range units.Edges(r.Units, refs) {
 		r.edge(e)
 	}
-	return r.Layout
 }
 
 // ignoredFolders hold fixtures and checkouts of other code, which build
@@ -93,8 +101,8 @@ func (r *reader) edge(e units.Edge) {
 	}
 }
 
-// pkg records a Package.swift as a module, each product target as a unit,
-// and each dependency on a sibling target as an edge at its line.
+// pkg records a Package.swift as a module and its product targets as
+// units. Each dependency on a sibling target is an edge at its line.
 func (r *reader) pkg(file string) {
 	lines := r.repo.Read(file)
 	if lines == nil {
@@ -108,34 +116,55 @@ func (r *reader) pkg(file string) {
 	}
 	dir := path.Dir(file)
 	r.Modules = append(r.Modules, units.Module{Name: p.name, Path: dir, At: p.at})
-	folders := map[string]string{}
+	folders := r.claimTargets(p.targets, dir)
 	for _, t := range p.targets {
-		if t.test {
-			continue
-		}
-		if r.claim(t.name, t.folder, dir, t.at) {
+		r.dependencyEdges(t, folders)
+	}
+}
+
+// claimTargets claims each non-test target's folder and maps each claimed
+// target's name to its folder.
+func (r *reader) claimTargets(targets []target, dir string) map[string]string {
+	folders := map[string]string{}
+	for _, t := range targets {
+		if !t.test && r.claim(t.name, t.folder, dir, t.at) {
 			folders[t.name] = t.folder
 		}
 	}
-	for _, t := range p.targets {
-		for _, d := range t.deps {
-			if to, ok := folders[d.name]; ok && folders[t.name] != "" {
-				r.edge(units.Edge{From: folders[t.name], To: to, At: d.at})
-			}
+	return folders
+}
+
+// dependencyEdges adds an edge for each of t's dependencies on a claimed
+// sibling target.
+func (r *reader) dependencyEdges(t target, folders map[string]string) {
+	from := folders[t.name]
+	if from == "" {
+		return
+	}
+	for _, d := range t.deps {
+		if to, ok := folders[d.name]; ok {
+			r.edge(units.Edge{From: from, To: to, At: d.at})
 		}
 	}
+}
+
+// finderPackage parses a Package.swift the finder reads. A parse error is
+// left to the layout reader, which lists it.
+func finderPackage(f *runtimes.Finder, file string) (pkgManifest, bool) {
+	lines, ok := f.Lines(file)
+	if !ok {
+		return pkgManifest{}, false
+	}
+	p, err := parsePackage(file, lines)
+	return p, err == ""
 }
 
 // executables adds each executableTarget of a Package.swift as a product
 // built from its folder.
 func executables(f *runtimes.Finder, file string) {
-	lines, ok := f.Lines(file)
+	p, ok := finderPackage(f, file)
 	if !ok {
 		return
-	}
-	p, err := parsePackage(file, lines)
-	if err != "" {
-		return // the layout reader lists the error
 	}
 	for _, t := range p.targets {
 		if t.kind == "executableTarget" && f.Exists(t.folder) {

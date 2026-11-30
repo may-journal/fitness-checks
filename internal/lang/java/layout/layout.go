@@ -187,9 +187,8 @@ func (r *reader) source(dir, folder string, main bool) {
 	r.sources = append(r.sources, source{dir: path.Join(dir, folder), module: dir, main: main})
 }
 
-// srcCall is one srcDirs call of a Gradle script's Java folders: its
-// folders, whether it is the main set's, and whether it replaces the
-// default folder.
+// srcCall is one Gradle srcDirs call. It holds its folders, whether it
+// is the main set's, and whether it replaces the default folder.
 type srcCall struct {
 	folders  []string
 	main     bool
@@ -305,11 +304,17 @@ func (r *reader) sourceOf(dir string) (source, bool) {
 	var best source
 	found := false
 	for _, s := range r.sources {
-		if units.Holds(s.dir, dir) && (!found || len(s.dir) > len(best.dir)) {
+		if closer(s, best, dir, found) {
 			best, found = s, true
 		}
 	}
 	return best, found && best.main
+}
+
+// closer reports whether s holds dir more closely than best, the closest
+// so far when found.
+func closer(s, best source, dir string, found bool) bool {
+	return units.Holds(s.dir, dir) && (!found || len(s.dir) > len(best.dir))
 }
 
 // imports lists a reference to a package's unit for each import of a
@@ -353,16 +358,21 @@ func (r *reader) fileImports(file string, byPackage map[string]string) []codemod
 	return refs
 }
 
+// importDepth is how many leading parts of an import may name its
+// package. A plain wildcard allows all, any other all but the last.
+func importDepth(parts, m []string) int {
+	if m[1] == "" && m[3] != "" {
+		return len(parts)
+	}
+	return len(parts) - 1
+}
+
 // imported is the unit path of the repo package an import names. A plain
-// wildcard import names the package; any other names a type or member,
-// whose enclosing types, by their capital, lead back to the package.
+// wildcard names the package, and any other import walks capital-named
+// types back to it.
 func imported(byPackage map[string]string, m []string) (string, bool) {
 	parts := strings.Split(strings.Join(strings.Fields(m[2]), ""), ".")
-	n := len(parts) - 1
-	if m[1] == "" && m[3] != "" {
-		n = len(parts)
-	}
-	for ; n > 0; n-- {
+	for n := importDepth(parts, m); n > 0; n-- {
 		if to, ok := byPackage[strings.Join(parts[:n], ".")]; ok {
 			return to, true
 		}

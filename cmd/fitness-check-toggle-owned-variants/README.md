@@ -16,9 +16,7 @@ App/BadgeView.swift:30 - preview "0010.2 dark" sets what a toggle shows; delete 
 
 The fix is to delete the preview and use the toggle. A component that always draws dark, such as a lock screen, is a false positive. Allow it with a `file:name` pattern and a reason, with no comment marker.
 
-The check reads only the `#Preview` macro. A legacy `PreviewProvider` struct and a `traits:` argument are out of scope. A preview named for a product word such as "Darkroom" passes, since a word matches whole.
-
-The check shares nothing with `swift-storybook-requirements`, which names pages, or with the shared-samples and `static var` rules of [#52](https://github.com/may-journal/fitness-checks/issues/52).
+The check reads only the `#Preview` macro. A legacy `PreviewProvider` struct and a `traits:` argument are out of scope. A preview named for a product word such as "Darkroom" passes, since a word matches whole. The check shares nothing with `swift-storybook-requirements`, which names pages, or with the shared-samples and `static var` rules of [#52](https://github.com/may-journal/fitness-checks/issues/52).
 
 ## Example
 

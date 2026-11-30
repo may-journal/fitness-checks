@@ -69,25 +69,38 @@ func parsePackage(file string, lines []string) (pkgManifest, string) {
 	return p, ""
 }
 
-// targets reads the targets: list whose bracket opens at open; the kinds
-// with no source root build no Swift sources and are left out.
+// targets reads the targets: list whose bracket opens at open. Kinds with
+// no source root build no Swift and are left out.
 func (s source) targets(open int) []target {
-	if open >= len(s.text) || s.text[open] != '[' {
-		return nil
-	}
-	items, _ := s.split(open)
 	var targets []target
-	for _, item := range items {
-		call := targetCall.FindStringSubmatchIndex(s.text[item[0]:item[1]])
-		if call == nil {
-			continue
-		}
-		kind := s.text[item[0]+call[2] : item[0]+call[3]]
-		if t := s.target(kind, item[0]+call[1]-1); t.name != "" && sourceRoots[kind] != "" {
+	for _, item := range s.list(open) {
+		if t, ok := s.targetItem(item); ok {
 			targets = append(targets, t)
 		}
 	}
 	return targets
+}
+
+// list is the items of the list whose bracket opens at open, or none when
+// no list opens there.
+func (s source) list(open int) [][2]int {
+	if open >= len(s.text) || s.text[open] != '[' {
+		return nil
+	}
+	items, _ := s.split(open)
+	return items
+}
+
+// targetItem reads one targets: item as a target call. It reports whether
+// the target is named and its kind has a source root.
+func (s source) targetItem(item [2]int) (target, bool) {
+	call := targetCall.FindStringSubmatchIndex(s.text[item[0]:item[1]])
+	if call == nil {
+		return target{}, false
+	}
+	kind := s.text[item[0]+call[2] : item[0]+call[3]]
+	t := s.target(kind, item[0]+call[1]-1)
+	return t, t.name != "" && sourceRoots[kind] != ""
 }
 
 // source is a manifest's text with the offset each line starts at.
@@ -108,14 +121,8 @@ func (s source) target(kind string, open int) target {
 	t := target{kind: kind, test: kind == "testTarget"}
 	folder := ""
 	for _, a := range args {
-		label, value, at := s.label(a)
-		switch label {
-		case "name":
-			t.name, t.at = unquote(value), s.at(at)
-		case "path":
-			folder = unquote(value)
-		case "dependencies":
-			t.deps = s.dependencies(at)
+		if f := s.targetArg(&t, a); f != "" {
+			folder = f
 		}
 	}
 	if folder == "" {
@@ -125,26 +132,41 @@ func (s source) target(kind string, open int) target {
 	return t
 }
 
-// dependencies reads a list of target names, given as strings or as
-// .target(name:) and .byName(name:); products of other packages are left
-// out, since no unit here builds them.
-func (s source) dependencies(open int) []dependency {
-	if open >= len(s.text) || s.text[open] != '[' {
-		return nil
+// targetArg reads one argument of a target call into t, and returns the
+// folder a path: argument names.
+func (s source) targetArg(t *target, a [2]int) string {
+	label, value, at := s.label(a)
+	switch label {
+	case "name":
+		t.name, t.at = unquote(value), s.at(at)
+	case "path":
+		return unquote(value)
+	case "dependencies":
+		t.deps = s.dependencies(at)
 	}
-	items, _ := s.split(open)
+	return ""
+}
+
+// dependencies reads target names given as strings, .target(name:) or
+// .byName(name:). Other packages' products are left out, as no unit here
+// builds them.
+func (s source) dependencies(open int) []dependency {
 	var deps []dependency
-	for _, item := range items {
-		text := s.text[item[0]:item[1]]
-		name := unquote(text)
-		if m := byName.FindStringSubmatch(text); m != nil {
-			name = m[1]
-		}
-		if name != "" {
+	for _, item := range s.list(open) {
+		if name := s.depName(item); name != "" {
 			deps = append(deps, dependency{name: name, at: s.at(item[0])})
 		}
 	}
 	return deps
+}
+
+// depName is the target one dependencies: item names.
+func (s source) depName(item [2]int) string {
+	text := s.text[item[0]:item[1]]
+	if m := byName.FindStringSubmatch(text); m != nil {
+		return m[1]
+	}
+	return unquote(text)
 }
 
 // label splits one argument into its label, its value and the value's
@@ -158,27 +180,59 @@ func (s source) label(arg [2]int) (string, string, int) {
 	return m[1], text[len(m[0]):], arg[0] + len(m[0])
 }
 
-// split lists the trimmed spans of the comma-separated items inside the
-// bracket opening at open, skipping nested brackets and strings, and
-// returns the offset after the closing bracket.
+// split lists the trimmed comma-separated items in the bracket opening at
+// open, skipping nested brackets and strings. It returns the offset after
+// the closing bracket.
 func (s source) split(open int) ([][2]int, int) {
-	var items [][2]int
-	depth, start := 0, open+1
+	sp := splitter{s: s, start: open + 1}
 	for i := open; i < len(s.text); i++ {
-		switch c := s.text[i]; {
-		case c == '"':
-			i = s.stringEnd(i)
-		case strings.IndexByte("([{", c) >= 0:
-			depth++
-		case c == ',' && depth == 1:
-			items, start = s.add(items, start, i), i+1
-		case strings.IndexByte(")]}", c) >= 0:
-			if depth--; depth == 0 {
-				return s.add(items, start, i), i + 1
-			}
+		var done bool
+		if i, done = sp.step(i); done {
+			return sp.items, i + 1
 		}
 	}
-	return items, len(s.text)
+	return sp.items, len(s.text)
+}
+
+// splitter walks a bracket's text, keeping its depth and the items seen.
+type splitter struct {
+	s     source
+	items [][2]int
+	depth int
+	start int
+}
+
+// step reads the byte at i and returns the offset to go on from, and
+// whether it closed the outer bracket.
+func (sp *splitter) step(i int) (int, bool) {
+	switch c := sp.s.text[i]; {
+	case c == '"':
+		return sp.s.stringEnd(i), false
+	case strings.IndexByte("([{", c) >= 0:
+		sp.depth++
+	case strings.IndexByte(")]}", c) >= 0:
+		return sp.close(i)
+	default:
+		sp.comma(c, i)
+	}
+	return i, false
+}
+
+// comma ends an item at a comma directly inside the outer bracket.
+func (sp *splitter) comma(c byte, i int) {
+	if c == ',' && sp.depth == 1 {
+		sp.items, sp.start = sp.s.add(sp.items, sp.start, i), i+1
+	}
+}
+
+// close leaves one bracket at i and adds the last item when it was the
+// outer one.
+func (sp *splitter) close(i int) (int, bool) {
+	if sp.depth--; sp.depth > 0 {
+		return i, false
+	}
+	sp.items = sp.s.add(sp.items, sp.start, i)
+	return i, true
 }
 
 // add appends the trimmed span from start to end, unless it is empty.

@@ -1,6 +1,6 @@
 ### 2026.11.29.1100
 
-> A repo's containers and components views are written from its Go, Node, Swift or Java code, and metadata checks report unreadable input as info.
+> Views are written from a repo's Go, Node, Swift or Java code. Metadata checks report unreadable input as info.
 
 - Feat: `architecture-contract --model` prints the model a Go, Node, Swift or Java repo's code states, each part at its proving line.
 - Feat: `architecture-components --fix` writes the containers and components views from that model, and a stale generated view fails.
