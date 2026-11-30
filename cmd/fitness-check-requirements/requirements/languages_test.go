@@ -70,9 +70,10 @@ func scriptRepo() map[string]string {
 	}
 }
 
-// vitestFile is a vitest test file holding the given statements.
+// vitestFile is a vitest test file holding the given statements in the one
+// describe of doc 0001, titled with its heading.
 func vitestFile(statements ...string) string {
-	return "import { describe, expect, it, test } from \"vitest\";\n\n" + strings.Join(statements, "\n") + "\n"
+	return "import { describe, expect, it, test } from \"vitest\";\n\n" + `describe("0001 Adds Numbers", () => { ` + strings.Join(statements, "\n") + "\n});\n"
 }
 
 // swiftScreens is the helper that imports apple-ui-testing-library.

@@ -47,6 +47,17 @@ users who have lost connection
 
 The error for a missing test names the one it expects, and deleting an ID deletes its test. Each language module finds its tests and names the test that owns an ID, as its package documents. A comment or string never counts as a test. Run `fitness explain requirements` for the cap key and its default.
 
+## Vitest and Jest
+
+A Vitest or Jest suite holds one top-level `describe` per requirement doc, titled with the doc's heading, such as `describe('0001 Install and Construct')`. It holds one `it` or `test` per acceptance, named `0001.1 <wording>`. [Requirement 0011](docs/requirements/0011-vitest-and-jest-groups.md) states the rules. Go, Swift and Java tests are top-level functions, so no group can be misnamed.
+
+Each of these fails, naming the `describe` to write:
+
+- A test outside any `describe`, or inside a nested one.
+- A title that is no doc's heading, or a second `describe` with that title.
+- A test in another doc's `describe`.
+- A table test or `describe.each` carrying an acceptance ID.
+
 ## Steps
 
 An acceptance may chain WHENs as steps under its last GIVEN, as item 2 of the template does. [Requirement 0001](docs/requirements/0001-step-chains-stay-within-the-configured-limit.md) holds the limit and its default, [0004](docs/requirements/0004-requirement-docs-follow-the-template.md) the chain rules and [0005](docs/requirements/0005-each-acceptance-has-one-test.md) the case each step needs. [Requirement 0007](docs/requirements/0007-tests-fit-their-language.md) holds what each language needs, so a chain's cases are proven there.
