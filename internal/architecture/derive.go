@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/lang/golang/layout"
+	javaLayout "github.com/may-journal/fitness-checks/internal/lang/java/layout"
 	node "github.com/may-journal/fitness-checks/internal/lang/node/layout"
 	swiftlayout "github.com/may-journal/fitness-checks/internal/lang/swift/layout"
 	"github.com/may-journal/fitness-checks/internal/units"
@@ -15,7 +16,7 @@ import (
 
 // layoutReaders are the languages whose own files name units, in the
 // order their units join the model.
-var layoutReaders = []units.Reader{layout.Reader, node.Reader, swiftlayout.Reader}
+var layoutReaders = []units.Reader{layout.Reader, node.Reader, swiftlayout.Reader, javaLayout.Reader}
 
 // derivedRuntimes adds the runtimes a layout reader reads to the language
 // modules' readers, such as a Swift package's executable targets.
