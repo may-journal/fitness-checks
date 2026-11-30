@@ -304,6 +304,7 @@ const catalogRows = `
 adr-as-issue adr-checks
 architecture-actors architecture-code architecture-components
 architecture-containers architecture-contract architecture-journey
+architecture-model-go architecture-model-java architecture-model-node architecture-model-swift
 build-output-untracked changelog changelog-bullets changelog-updated
 comment-structure commit-attribution cspell doc-template duplicate-code
 epic-structure gitignore-why issue-checklist issue-link-once local-branch
