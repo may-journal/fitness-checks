@@ -68,11 +68,11 @@ func printModel(root string, args []string) error {
 	if !slices.Contains(args, modelFlag) {
 		return nil
 	}
-	var c fileConfig
-	if err := config.Read(root, &c); err != nil {
+	g, err := architecture.ReadGrouping(root)
+	if err != nil {
 		return err
 	}
-	derived := architecture.Derive(root, architecture.Grouping{ComponentFolders: c.Architecture.ComponentFolders, Groups: c.Architecture.Groups})
+	derived := architecture.Derive(root, g)
 	out := json.NewEncoder(os.Stderr)
 	out.SetIndent("", "  ")
 	return out.Encode(derived)

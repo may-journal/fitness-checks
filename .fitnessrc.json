@@ -1,4 +1,14 @@
 {
+  "architecture": {
+    "componentFolders": [
+      "internal"
+    ],
+    "groups": {
+      "Check programs": [
+        "cmd/fitness-check-*"
+      ]
+    }
+  },
   "checkVersions": {
     "*": "v1"
   },
