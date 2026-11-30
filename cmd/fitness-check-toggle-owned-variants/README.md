@@ -8,13 +8,13 @@ Fails a SwiftUI `#Preview` that sets what a Storybook header toggle already show
 
 ## Notes
 
-A preview fails when its body calls a modifier in `toggleOwnedVariants.modifiers`, or when its name holds a phrase in `toggleOwnedVariants.words`, whole and ignoring case. A failure reads:
+A preview fails when its body calls a modifier in `toggleOwnedVariants.modifiers`. It also fails when its name holds a phrase in `toggleOwnedVariants.words`, whole and ignoring case. A failure reads:
 
 ```
 App/BadgeView.swift:30 - preview "0010.2 dark" sets what a toggle shows; delete it and use the toggle
 ```
 
-The fix is to delete the preview and use the toggle. A component that always draws dark, such as a lock screen, is a false positive: allow it with a pattern for its `file:name` and a reason, with no comment marker. A preview named for a product word such as "Darkroom" passes, since a word matches whole.
+The fix is to delete the preview and use the toggle. A component that always draws dark, such as a lock screen, is a false positive. Allow it with a `file:name` pattern and a reason, with no comment marker. A preview named for a product word such as "Darkroom" passes, since a word matches whole.
 
 The check shares nothing with `swift-storybook-requirements`, which names pages, or with the shared-samples and `static var` rules of [#52](https://github.com/may-journal/fitness-checks/issues/52).
 

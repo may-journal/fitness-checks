@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"unicode"
 
 	"github.com/may-journal/fitness-checks/internal/config"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
@@ -60,7 +61,7 @@ func Keys() ([]checkkit.ConfigKey, error) {
 
 // settings is the loaded check config.
 type settings struct {
-	modifiers []string
+	modifiers []*regexp.Regexp
 	words     []*regexp.Regexp
 	allow     []*regexp.Regexp
 }
@@ -73,20 +74,10 @@ func loadConfig(root string) (settings, []string, error) {
 	if err := config.Read(root, &read); err != nil {
 		return settings{}, nil, err
 	}
-	o := read.ToggleOwnedVariants
-	mods, words := defaults.ToggleOwnedVariants.Modifiers, defaults.ToggleOwnedVariants.Words
-	if len(o.Modifiers) > 0 {
-		mods = o.Modifiers
-	}
-	if len(o.Words) > 0 {
-		words = o.Words
-	}
-	cfg := settings{}
-	for _, m := range mods {
-		cfg.modifiers = append(cfg.modifiers, squash(m))
-	}
-	for _, w := range words {
-		cfg.words = append(cfg.words, regexp.MustCompile(`(?i)(?:^|[^\p{L}\p{N}])`+regexp.QuoteMeta(strings.TrimSpace(w))+`(?:$|[^\p{L}\p{N}])`))
+	o, d := read.ToggleOwnedVariants, defaults.ToggleOwnedVariants
+	cfg := settings{
+		modifiers: compileAll(pick(o.Modifiers, d.Modifiers), modifierPattern),
+		words:     compileAll(pick(o.Words, d.Words), wordPattern),
 	}
 	var problems []string
 	for _, a := range o.Allow {
@@ -98,6 +89,42 @@ func loadConfig(root string) (settings, []string, error) {
 		cfg.allow = append(cfg.allow, re)
 	}
 	return cfg, problems, nil
+}
+
+// pick is the repo's list when it sets one, else the default.
+func pick(set, fallback []string) []string {
+	if len(set) > 0 {
+		return set
+	}
+	return fallback
+}
+
+// compileAll compiles the pattern each entry makes.
+func compileAll(entries []string, pattern func(string) string) []*regexp.Regexp {
+	var out []*regexp.Regexp
+	for _, e := range entries {
+		if strings.TrimSpace(e) == "" {
+			continue
+		}
+		out = append(out, regexp.MustCompile(pattern(e)))
+	}
+	return out
+}
+
+// wordPattern matches a phrase whole in a name, ignoring case.
+func wordPattern(word string) string {
+	return `(?i)(?:^|[^\p{L}\p{N}])` + regexp.QuoteMeta(strings.TrimSpace(word)) + `(?:$|[^\p{L}\p{N}])`
+}
+
+// modifierPattern matches a call after a dot in code with no white space.
+// It ends at a name boundary when the modifier ends in a name.
+func modifierPattern(modifier string) string {
+	flat := squash(modifier)
+	pattern := `\.` + regexp.QuoteMeta(flat)
+	if last := rune(flat[len(flat)-1]); last == '_' || unicode.IsLetter(last) || unicode.IsDigit(last) {
+		pattern += `(?:$|[^\p{L}\p{N}_])`
+	}
+	return pattern
 }
 
 // compileAllow compiles one allow pattern to match a whole `file:name`, or
@@ -115,54 +142,26 @@ func compileAllow(pattern, reason string) (*regexp.Regexp, string) {
 
 // allowed reports whether an allow pattern matches the whole file:name.
 func (c settings) allowed(file, name string) bool {
-	for _, re := range c.allow {
-		if re.MatchString(file + ":" + name) {
-			return true
-		}
-	}
-	return false
+	return anyMatch(c.allow, file+":"+name)
 }
 
 // owned reports whether the preview's name holds a toggle-owned word or its
 // code calls a toggle-owned modifier.
 func (c settings) owned(name, body string) bool {
-	for _, re := range c.words {
-		if re.MatchString(name) {
-			return true
-		}
-	}
-	flat := squash(body)
-	for _, m := range c.modifiers {
-		if callsModifier(flat, m) {
+	return anyMatch(c.words, name) || anyMatch(c.modifiers, squash(body))
+}
+
+// anyMatch reports whether some pattern matches text.
+func anyMatch(patterns []*regexp.Regexp, text string) bool {
+	for _, re := range patterns {
+		if re.MatchString(text) {
 			return true
 		}
 	}
 	return false
 }
 
-// callsModifier reports whether flat, code with no white space, calls the
-// squashed modifier after a dot, as a whole name when it ends in one.
-func callsModifier(flat, modifier string) bool {
-	needle := "." + modifier
-	for from := 0; ; {
-		i := strings.Index(flat[from:], needle)
-		if i < 0 {
-			return false
-		}
-		end := from + i + len(needle)
-		if end >= len(flat) || !isNameByte(modifier[len(modifier)-1]) || !isNameByte(flat[end]) {
-			return true
-		}
-		from = end
-	}
-}
-
 // squash removes all white space, so a modifier matches across line breaks.
 func squash(s string) string {
 	return strings.Join(strings.Fields(s), "")
-}
-
-// isNameByte reports a byte of a Swift name.
-func isNameByte(c byte) bool {
-	return c == '_' || c >= 0x80 || c >= '0' && c <= '9' || (c|0x20) >= 'a' && (c|0x20) <= 'z'
 }

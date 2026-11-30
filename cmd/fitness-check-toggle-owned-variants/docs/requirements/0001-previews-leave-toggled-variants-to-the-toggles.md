@@ -18,11 +18,11 @@ previews in Swift files
    1. GIVEN Developer has a Swift repo with `#Preview` blocks
       1. WHEN a preview calls a default toggle-owned modifier
          1. THEN it fails naming `file:line`
-         2. THEN it names the preview and says to use the toggle
+         2. THEN it names the preview plus the toggle to use
       2. WHEN a preview name holds a default toggle-owned word
          1. THEN it fails alike
          2. THEN a word inside a longer word passes
-      3. WHEN a preview sets no toggle-owned modifier and holds no such word
+      3. WHEN a preview has no toggle-owned modifier or word
          1. THEN it passes
 2. The repo configures what the check owns
    1. GIVEN Developer has a Swift repo with `#Preview` blocks

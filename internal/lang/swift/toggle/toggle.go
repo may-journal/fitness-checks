@@ -1,6 +1,6 @@
-// Package toggle judges the toggle-owned-variants check: a Storybook catalog
-// keeps one page per requirement state, so a `#Preview` that sets what the
-// header toggles already show, or is named for it, is a page to delete.
+// Package toggle judges the toggle-owned-variants check. A Storybook catalog
+// keeps one page per requirement state. A `#Preview` that sets what the
+// header toggles show, or is named for it, is a page to delete.
 package toggle
 
 import (
@@ -70,7 +70,8 @@ func label(name string) string {
 }
 
 // preview returns the name a `#Preview` ending at i passes first, read from
-// src since the code view blanks it, and its call arguments and trailing closure as one code view.
+// src since the code view blanks it. It also returns the call arguments plus
+// trailing closure as one code view.
 func preview(src, code string, i int, starts map[int]swift.Literal) (string, string) {
 	i = skipSpace(code, i)
 	name, end := "", i
