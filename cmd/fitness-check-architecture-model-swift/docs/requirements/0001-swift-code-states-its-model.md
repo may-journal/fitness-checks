@@ -32,3 +32,8 @@ Swift repos
          2. THEN a library both reach sits in the shared group
       4. WHEN a target's folder holds no Swift source
          1. THEN the model lists the error at the target's line
+      5. WHEN an XcodeGen target lists resources in `sources`
+         1. THEN a source that is a file or a bundle lists no error
+         2. THEN a catalog or an `.icon` or a privacy manifest lists no error
+         3. THEN an entry marked `buildPhase: resources` or `type: file` or `type: folder` lists no error
+         4. THEN a code folder with no Swift source still lists its error
