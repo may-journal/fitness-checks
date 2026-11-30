@@ -7,6 +7,7 @@ import (
 
 	"github.com/may-journal/fitness-checks/internal/lang/golang/layout"
 	node "github.com/may-journal/fitness-checks/internal/lang/node/layout"
+	swiftlayout "github.com/may-journal/fitness-checks/internal/lang/swift/layout"
 	"github.com/may-journal/fitness-checks/internal/units"
 	"github.com/may-journal/fitness-runner/go/pkg/runtimes"
 	"github.com/may-journal/fitness-runner/go/pkg/walkfs"
@@ -14,7 +15,11 @@ import (
 
 // layoutReaders are the languages whose own files name units, in the
 // order their units join the model.
-var layoutReaders = []units.Reader{layout.Reader, node.Reader}
+var layoutReaders = []units.Reader{layout.Reader, node.Reader, swiftlayout.Reader}
+
+// derivedRuntimes adds the runtimes a layout reader reads to the language
+// modules' readers, such as a Swift package's executable targets.
+var derivedRuntimes = append([]runtimes.Reader{swiftlayout.Runtime}, readers...)
 
 // SharedGroup is the container a component sits in when several
 // containers' entries reach it, since a C4 component belongs to one
@@ -71,7 +76,7 @@ func Derive(root string, g Grouping) Derived {
 	m := Model{repo: newRepository(root, files)}
 	m.inventory(root, files)
 	d := Derived{Layout: units.Read(m.codeRepo(), layoutReaders)}
-	report := runtimes.Find(root, m.repo.sorted(), m.product, readers)
+	report := runtimes.Find(root, m.repo.sorted(), m.product, derivedRuntimes)
 	d.Errors = append(d.Errors, report.Errors...)
 	d.containers(report.Products, g)
 	d.components(g)

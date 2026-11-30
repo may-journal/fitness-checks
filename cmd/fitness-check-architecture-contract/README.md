@@ -4,15 +4,17 @@ Validates declarations beside all five architecture views before more specific c
 
 ## Model from code
 
-`--model` prints, on standard error, the model a Go or Node repo's own files state, with no claim from any view. It changes no verdict.
+`--model` prints, on standard error, the model a Go, Node or Swift repo's own files state, with no claim from any view. It changes no verdict.
 
 - Each folder holding a module's product Go files is one unit.
 - Each Node workspace package is one unit.
 - A Node package with no workspaces gives one unit per folder its `tsconfig.json` includes name, or its `src` folder.
+- Each `Package.swift` target is one unit, at its `path:` or `Sources/<target>`, and test targets are left out.
+- Each XcodeGen target's source folder, and each Xcode target's folder named as it, is one unit.
 - A `go.work` use naming no `go.mod`, or a workspace pattern naming no `package.json`, is listed as an error.
-- Each import between units is an edge.
+- Each import between units, and each Swift target dependency, is an edge.
 - A Node import reaches a unit by relative path, `tsconfig.json` paths alias or package name, and an installed package reaches none.
-- Each product is one container.
+- Each product, and each Swift `executableTarget`, is one container.
 - Each unit is one component, which sits in the container whose entry imports reach it, or in the `Shared` group when several do.
 
 Every unit, container, component and edge names the file and line that proves it. The `architecture` key regroups units. Each child of a `componentFolders` entry is one component. A named `groups` entry draws every path its patterns match as one container or component.
