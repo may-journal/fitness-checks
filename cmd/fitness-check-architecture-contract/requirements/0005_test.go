@@ -10,15 +10,17 @@ import (
 // a test importing its code.
 func javaRepo(gradle map[string]string) map[string]string {
 	files := with(acFixture(acRoot), map[string]string{
-		"shop/pom.xml":                                 "<project>\n  <modelVersion>4.0.0</modelVersion>\n  <parent>\n    <artifactId>base</artifactId>\n  </parent>\n  <artifactId>shop</artifactId>\n</project>\n",
+		"shop/pom.xml":                                 "<project>\n  <modelVersion>4.0.0</modelVersion>\n  <parent>\n    <artifactId>base</artifactId>\n  </parent>\n  <artifactId>shop</artifactId>\n  <build>\n    <sourceDirectory>${project.basedir}/src/main/java</sourceDirectory>\n    <plugins><plugin><configuration><sourceDirectory>src/main/grammar</sourceDirectory></configuration></plugin></plugins>\n  </build>\n</project>\n",
 		"shop/src/main/java/com/shop/App.java":         "package com.shop;\n\nimport com.shop.store.Store;\nimport static com.shop.text.Format.money;\nimport java.util.List;\n\npublic class App {\n  public static void main(String[] args) { Store.save(money(List.of())); }\n}\n",
 		"shop/src/main/java/com/shop/store/Store.java": "package com.shop.store;\n\nimport com.shop.text.*;\n\npublic class Store {\n  public static void save(String s) { Format.money(null); }\n}\n",
-		"shop/src/main/java/com/shop/text/Format.java": "package com.shop.text;\n\npublic class Format {\n  public static String money(Object o) { return \"\"; }\n}\n",
+		"shop/src/main/java/com/shop/text/Format.java": "package com.shop.text;\n\n// import com.shop.store.Store;\n\npublic class Format {\n  public static String money(Object o) { return \"\"; }\n}\n",
 		"shop/src/test/java/com/shop/AppTest.java":     "package com.shop;\n\nimport com.shop.text.Format;\n\nclass AppTest {}\n",
 		"notes/settings.gradle":                        "rootProject.name = 'notes'\n",
 		"notes/src/org/notes/Main.java":                "package org.notes;\n\nimport org.notes.data.Note;\n\npublic class Main {\n  public static void main(String[] args) { new Note(); }\n}\n",
-		"notes/src/org/notes/data/Note.java":           "package org.notes.data;\n\npublic class Note {}\n",
+		"notes/src/org/notes/data/Note.java":           "package org.notes.data;\n\nimport org.notes.lib.Client;\n\npublic class Note {}\n",
 		"notes/tst/org/notes/MainTest.java":            "package org.notes;\n\nimport org.notes.data.Note;\n\nclass MainTest {}\n",
+		"notes/src/test/java/org/notes/MainIT.java":    "package org.notes;\n\nclass MainIT {}\n",
+		"shop/src/main/java/module-info.java":          "module com.shop {\n  requires java.base;\n}\n",
 	})
 	return with(files, gradle)
 }
@@ -26,7 +28,7 @@ func javaRepo(gradle map[string]string) map[string]string {
 // gradleScripts set the main and test source folders, in Groovy with an
 // assignment and in Kotlin with setSrcDirs.
 var gradleScripts = []map[string]string{
-	{"notes/build.gradle": "plugins { id 'application' }\n\nsourceSets {\n    main {\n        java {\n            srcDirs = ['src']\n        }\n    }\n    test {\n        java { srcDirs = ['tst'] }\n    }\n}\n"},
+	{"notes/build.gradle": "plugins { id 'application' }\n\nsourceSets {\n    main {\n        java {\n            srcDirs = [\n                'src',\n            ]\n        }\n        resources { srcDirs = ['res'] }\n    }\n    test {\n        java { srcDirs = ['tst'] }\n    }\n}\n"},
 	{"notes/build.gradle.kts": "plugins { application }\n\nsourceSets.main {\n    java.setSrcDirs(listOf(\"src\"))\n}\nsourceSets.test { java.setSrcDirs(listOf(\"tst\")) }\n"},
 }
 
@@ -45,10 +47,8 @@ func Test0005_1(t *testing.T) {
 			wantIn(t, "container", m.containerLines(),
 				"shop Java application shop/src/main/java/com/shop/App.java:8",
 				"notes Java application notes/src/org/notes/Main.java:6")
-			for _, u := range m.Units {
-				if strings.Contains(u.Path, "/src/test/") || strings.HasPrefix(u.Path, "notes/tst") {
-					t.Errorf("test folder %s printed as a unit", u.Path)
-				}
+			if stray := m.strayJavaUnits(); len(stray) > 0 {
+				t.Errorf("test, unnamed or module folders printed as units: %q", stray)
 			}
 		}
 	})
@@ -82,4 +82,15 @@ func (m goModel) javaEdgeLines() (lines []string) {
 		}
 	}
 	return lines
+}
+
+// strayJavaUnits are the units of a test folder, and the unnamed units a
+// module-info.java would make.
+func (m goModel) strayJavaUnits() (paths []string) {
+	for _, u := range m.Units {
+		if strings.Contains(u.Path, "/test/") || strings.HasPrefix(u.Path, "notes/tst") || u.Name == "" {
+			paths = append(paths, u.Path)
+		}
+	}
+	return paths
 }
