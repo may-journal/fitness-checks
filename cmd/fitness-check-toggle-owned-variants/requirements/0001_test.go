@@ -43,7 +43,7 @@ func Test0001_1(t *testing.T) {
 	})
 	t.Run("0001.1.2 a preview name holding a default toggle-owned word fails alike", func(t *testing.T) {
 		t.Parallel()
-		for _, name := range []string{"0010.2 dark", "0010.2 Light mode", "0010.2 large", "0010.2 largest", "0010.2 text size", "0010.2 landscape", "0010.2 portrait"} {
+		for _, name := range []string{"0010.2 dark", "0010.2 Light mode", "0010.2 large", "0010.2 largest", "0010.2 text size", "0010.2 Text-Size", "0010.2 text  size", "0010.2 landscape", "0010.2 portrait"} {
 			out, code := toggleOwned(t, previewFile(name, ""))
 			acceptance.Sees(t, out, code, 1,
 				fmt.Sprintf(`App/BadgeView.swift:3 - preview %q sets what a toggle shows; delete it and use the toggle`, name))
@@ -54,6 +54,8 @@ func Test0001_1(t *testing.T) {
 	t.Run("0001.1.3 a preview with no toggle-owned modifier or word passes", func(t *testing.T) {
 		t.Parallel()
 		out, code := toggleOwned(t, previewFile("0010.2 saved", ".environment(\\.locale, .init(identifier: \"fr\"))"))
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+		out, code = toggleOwned(t, map[string]string{"App/BadgeView.swift": "import SwiftUI\n\n#Preview(\"0010.2 saved\") {\n    BadgeView()\n"})
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 	})
 }

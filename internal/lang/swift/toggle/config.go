@@ -111,9 +111,14 @@ func compileAll(entries []string, pattern func(string) string) []*regexp.Regexp 
 	return out
 }
 
-// wordPattern matches a phrase whole in a name, ignoring case.
+// wordPattern matches a phrase whole in a name, ignoring case. A space in
+// the phrase also matches runs of white space, underscores and hyphens.
 func wordPattern(word string) string {
-	return `(?i)(?:^|[^\p{L}\p{N}])` + regexp.QuoteMeta(strings.TrimSpace(word)) + `(?:$|[^\p{L}\p{N}])`
+	var parts []string
+	for _, w := range strings.Fields(word) {
+		parts = append(parts, regexp.QuoteMeta(w))
+	}
+	return `(?i)(?:^|[^\p{L}\p{N}])` + strings.Join(parts, `[\s_-]+`) + `(?:$|[^\p{L}\p{N}])`
 }
 
 // modifierPattern matches a call after a dot in code with no white space.

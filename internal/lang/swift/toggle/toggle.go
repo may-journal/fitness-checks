@@ -94,7 +94,7 @@ func closure(code string, i int) int {
 	if at >= len(code) || code[at] != '{' {
 		return i
 	}
-	return closing(code, at+1) + 1
+	return min(closing(code, at+1)+1, len(code))
 }
 
 // closing returns the index of the bracket that closes the one opened just
