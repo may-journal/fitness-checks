@@ -199,6 +199,12 @@ func Test0002_3(t *testing.T) {
 			out, code := fitness(t, repo, nil, "requirements")
 			showsInfo(t, out, code, "requirements", "docs/requirements/0001-adds-numbers.md: skipped, cannot be read (permission denied)")
 		}},
+		{"a git that cannot answer is named as info", func(t *testing.T) {
+			t.Parallel()
+			env := acceptance.CrashingGit(t, "log -", "fatal: bad object HEAD")
+			out, code := fitness(t, example(t, "happyRepo", nil), []string{env}, "plan-trailer")
+			showsInfo(t, out, code, "plan-trailer", "bad object HEAD")
+		}},
 		{"history git cannot replay passes with info", func(t *testing.T) {
 			t.Parallel()
 			repo := example(t, "happyRepo", goRepo())

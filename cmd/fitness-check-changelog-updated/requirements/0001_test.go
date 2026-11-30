@@ -198,6 +198,19 @@ func Test0001_2(t *testing.T) {
 	})
 }
 
+func Test0001_3(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.3 a git that cannot read the git directory reports info, not a failure", func(t *testing.T) {
+		t.Parallel()
+		repo := example(t, "happyRepo", nil)
+		write(t, repo, changelogStagedEntry(changelogStamp, "Feat: added runner feature for validation."))
+		git(t, repo, "add", "-A")
+		env := acceptance.CrashingGit(t, "rev-parse --git-path", "fatal: unable to read the git directory")
+		out, code := fitness(t, repo, []string{env}, "changelog-updated")
+		acceptance.ShowsInfo(t, out, code, "changelog-updated", "unable to read the git directory")
+	})
+}
+
 // changelogStaged commits happyRepo, stages staged over it, and runs
 // `fitness-install -- changelog-updated` as a pre-commit hook would.
 func changelogStaged(t *testing.T, staged map[string]string) (string, int) {

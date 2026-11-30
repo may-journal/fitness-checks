@@ -2,7 +2,9 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -47,7 +49,7 @@ func run(root string, _ []string) (checkkit.Result, error) {
 	if !ready {
 		return result, nil
 	}
-	return judgeRelease(root, version), nil
+	return judgeRelease(root, version)
 }
 
 func isAvailable(root string) (bool, error) {
@@ -75,11 +77,15 @@ func manifestResult(root string) (checkkit.Result, string, bool, error) {
 }
 
 // judgeRelease checks the manifest and version.txt agree on version.
-func judgeRelease(root, version string) checkkit.Result {
-	if errs := versionFileErrors(root, version); len(errs) > 0 {
-		return checkkit.Fail(2, errs...)
+func judgeRelease(root, version string) (checkkit.Result, error) {
+	errs, err := versionFileErrors(root, version)
+	if err != nil {
+		return checkkit.Result{}, err
 	}
-	return checkkit.Pass(2)
+	if len(errs) > 0 {
+		return checkkit.Fail(2, errs...), nil
+	}
+	return checkkit.Pass(2), nil
 }
 
 func releaseVersion(raw []byte) (string, []string) {
@@ -113,13 +119,16 @@ func validRootVersion(value any) (string, []string) {
 
 // versionFileErrors names a missing version.txt, or one whose version
 // differs from the manifest's.
-func versionFileErrors(root, version string) []string {
+func versionFileErrors(root, version string) ([]string, error) {
 	versionText, err := os.ReadFile(filepath.Join(root, versionPath))
+	if errors.Is(err, fs.ErrNotExist) {
+		return []string{versionPath + " is missing; it must match release " + version}, nil
+	}
 	if err != nil {
-		return []string{versionPath + " is missing; it must match release " + version}
+		return nil, checkkit.Internal(fmt.Errorf("cannot read %s: %w", versionPath, err))
 	}
 	if got := strings.TrimSpace(string(versionText)); got != version {
-		return []string{fmt.Sprintf("%s version %q must match %s version %q", versionPath, got, manifestPath, version)}
+		return []string{fmt.Sprintf("%s version %q must match %s version %q", versionPath, got, manifestPath, version)}, nil
 	}
-	return nil
+	return nil, nil
 }
