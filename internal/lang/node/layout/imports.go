@@ -1,10 +1,10 @@
 package layout
 
 import (
+	"cmp"
 	"maps"
 	"path"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/units"
@@ -22,7 +22,7 @@ var jsxExts = []string{".jsx", ".tsx"}
 func (r *reader) references() []codemodel.Reference {
 	var refs []codemodel.Reference
 	for _, file := range codemodel.FilesWith(r.repo.Product, node.ScriptExts...) {
-		if node.ScriptTest(file) || vendored(file) {
+		if node.ScriptTest(file) || ignored(file) {
 			continue
 		}
 		refs = append(refs, r.fileReferences(file)...)
@@ -90,22 +90,48 @@ func relative(spec string) bool {
 }
 
 // alias resolves spec through the paths of the nearest tsconfig.json
-// above file, the longest matching pattern first, against its baseUrl.
+// above file, as TypeScript does: the pattern with the longest text
+// before its star first, and of its targets the first the repo holds.
 func (r *reader) alias(file, spec string) string {
-	configFile, config := r.nearestTSConfig(path.Dir(file))
-	if config == nil {
+	p := r.nearestTSConfig(path.Dir(file))
+	if p == nil {
 		return ""
 	}
-	base := path.Join(path.Dir(configFile), config.CompilerOptions.BaseURL)
-	keys := slices.Collect(maps.Keys(config.CompilerOptions.Paths))
-	sort.Slice(keys, func(i, j int) bool { return len(keys[i]) > len(keys[j]) })
-	for _, pattern := range keys {
-		targets := config.CompilerOptions.Paths[pattern]
-		if star, ok := match(pattern, spec); ok && len(targets) > 0 {
-			return path.Join(base, strings.Replace(targets[0], "*", star, 1))
+	for _, pattern := range byPrefix(slices.Collect(maps.Keys(p.aliases))) {
+		if star, ok := match(pattern, spec); ok {
+			return r.firstHeld(p.aliasBase, p.aliases[pattern], star)
 		}
 	}
 	return ""
+}
+
+// byPrefix sorts paths patterns by the length of their text before the
+// star, longest first, then by pattern, so ties resolve the same way
+// every run.
+func byPrefix(patterns []string) []string {
+	slices.SortFunc(patterns, func(a, b string) int {
+		before := func(p string) int { prefix, _, _ := strings.Cut(p, "*"); return len(prefix) }
+		return cmp.Or(before(b)-before(a), strings.Compare(a, b))
+	})
+	return patterns
+}
+
+// firstHeld is the first target, with star put in, that names a tracked
+// file or folder, or a file by its name without extension; "" for none.
+func (r *reader) firstHeld(base string, targets []string, star string) string {
+	for _, target := range targets {
+		to := path.Join(base, strings.Replace(target, "*", star, 1))
+		if slices.ContainsFunc(r.files, func(file string) bool { return held(to, file) }) {
+			return to
+		}
+	}
+	return ""
+}
+
+// held reports whether file is p, sits under folder p, or is p with an
+// extension.
+func held(p, file string) bool {
+	return file == p || strings.HasPrefix(file, p+"/") || strings.TrimSuffix(file, path.Ext(file)) == p
 }
 
 // match reports whether spec matches a paths pattern with at most one
@@ -122,21 +148,21 @@ func match(pattern, spec string) (string, bool) {
 }
 
 // nearestTSConfig is the tsconfig.json in dir or the closest folder above
-// it, with its path.
-func (r *reader) nearestTSConfig(dir string) (string, *tsconfig) {
+// it, with the configs it extends applied.
+func (r *reader) nearestTSConfig(dir string) *project {
 	for ; ; dir = path.Dir(dir) {
-		file := path.Join(dir, TSConfig)
-		if config := r.tsconfig(file); config != nil {
-			return file, config
+		if p := r.tsconfig(path.Join(dir, TSConfig)); p != nil {
+			return p
 		}
 		if dir == "." {
-			return "", nil
+			return nil
 		}
 	}
 }
 
-// packagePath is the folder of the repo package spec names, the longest
-// name first, or "".
+// packagePath is where the repo package spec names sits, the longest name
+// first, or "". A package whose folder is no unit is reached at its one
+// source folder unit.
 func (r *reader) packagePath(spec string) string {
 	best := units.Module{}
 	for _, m := range r.Modules {
@@ -144,5 +170,23 @@ func (r *reader) packagePath(spec string) string {
 			best = m
 		}
 	}
-	return best.Path
+	return r.packageUnit(best.Path)
+}
+
+// packageUnit is the unit holding a package folder, or else the one unit
+// of that package; the folder itself when neither is known.
+func (r *reader) packageUnit(dir string) string {
+	if dir == "" || units.Owner(r.Units, dir) != "" {
+		return dir
+	}
+	var own []string
+	for _, u := range r.Units {
+		if u.Module == dir {
+			own = append(own, u.Path)
+		}
+	}
+	if len(own) == 1 {
+		return own[0]
+	}
+	return dir
 }

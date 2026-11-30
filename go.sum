@@ -1,3 +1,5 @@
+github.com/bmatcuk/doublestar/v4 v4.10.7 h1:zcFCzVP2tosKRCXLXISX2dQ9YWXAvB3u7bhc1CDLc64=
+github.com/bmatcuk/doublestar/v4 v4.10.7/go.mod h1:xBQ8jztBU6kakFMg+8WGxn0c6z1fTSPVIjEY1Wr7jzc=
 github.com/cucumber/gherkin/go/v36 v36.1.0 h1:deFTVI/keBmlcYOHpd2cvD9itZccP/mlbeWwoxmkMp0=
 github.com/cucumber/gherkin/go/v36 v36.1.0/go.mod h1:mtnTIET+BpPCag2jMrB7TqWCOQR81ELM8nJMkn/rMxA=
 github.com/cucumber/messages/go/v30 v30.1.0 h1:qfaouV3WRTUm28V0MSN3rN2wTbYp965sj8u1OXrz2aY=

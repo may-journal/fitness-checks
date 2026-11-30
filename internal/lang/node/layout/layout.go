@@ -1,71 +1,63 @@
 // Package layout reads a Node repo's layout from its own files. Each named
-// package.json is a module. The root package.json's workspaces are units,
-// one per workspace package. A package with no workspaces gives one unit
-// per source folder its tsconfig.json include names, or src without one.
+// package.json is a module. A package.json's workspaces are units, one per
+// workspace package. A package with no workspaces gives one unit per
+// source folder its tsconfig.json include names, or src without one.
 // Edges come from the import, export from and require paths in product
 // sources, resolved by relative path, tsconfig.json paths aliases and
-// workspace package names.
+// repo package names.
 package layout
-
-// cspell:ignore hujson
 
 import (
 	"encoding/json"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 
+	"github.com/bmatcuk/doublestar/v4"
 	"github.com/may-journal/fitness-checks/internal/units"
 	"github.com/may-journal/fitness-runner/go/pkg/codemodel"
 	"github.com/may-journal/fitness-runner/go/pkg/lang/node"
-	"github.com/tailscale/hujson"
 )
 
-// TSConfig is the TypeScript project file that names a package's source
-// folders and import aliases.
-const TSConfig = "tsconfig.json"
-
-// defaultSource is the folder a package without a tsconfig.json keeps its
-// code in.
+// defaultSource is the folder a package without tsconfig.json includes
+// keeps its code in.
 const defaultSource = "src"
 
 // Reader reads Node packages, workspaces and source folders.
 var Reader = units.Reader{Language: node.Technology, Read: read}
+
+// skipped are the folders holding installed packages or fixtures, which
+// are not the repo's own packages or code.
+var skipped = []string{"node_modules", "testdata", "vendor"}
 
 // manifest is the part of package.json that names a package and its
 // workspaces, a list or an object with a packages list.
 type manifest struct {
 	Name       string          `json:"name"`
 	Workspaces json.RawMessage `json:"workspaces"`
-}
-
-// tsconfig is the part of tsconfig.json that names source folders and
-// import aliases.
-type tsconfig struct {
-	Include         []string `json:"include"`
-	CompilerOptions struct {
-		BaseURL string              `json:"baseUrl"`
-		Paths   map[string][]string `json:"paths"`
-	} `json:"compilerOptions"`
+	doc        *doc
 }
 
 type reader struct {
 	units.Layout
 	repo      codemodel.Repo
+	files     []string
 	packages  map[string]manifest
-	members   map[string]bool
-	tsconfigs map[string]*tsconfig
+	members   []units.Unit
+	tsconfigs map[string]*project
 }
 
 func read(repo codemodel.Repo) units.Layout {
-	r := reader{repo: repo, packages: map[string]manifest{}, members: map[string]bool{}, tsconfigs: map[string]*tsconfig{}}
-	manifests := slices.DeleteFunc(slices.Clone(repo.Files), func(file string) bool { return path.Base(file) != node.Manifest || vendored(file) })
+	r := reader{repo: repo, files: slices.DeleteFunc(slices.Clone(repo.Files), ignored), packages: map[string]manifest{}, tsconfigs: map[string]*project{}}
+	manifests := slices.DeleteFunc(slices.Clone(r.files), func(file string) bool { return path.Base(file) != node.Manifest })
 	for _, file := range manifests {
 		r.module(file)
 	}
 	for _, file := range manifests {
 		r.workspaces(file)
 	}
+	r.Units = slices.Clone(r.members)
 	for _, file := range manifests {
 		r.folders(file)
 	}
@@ -73,85 +65,97 @@ func read(repo codemodel.Repo) units.Layout {
 	return r.Layout
 }
 
-// vendored reports a file under node_modules, which holds installed
-// packages rather than the repo's own.
-func vendored(file string) bool {
-	return slices.Contains(strings.Split(file, "/"), "node_modules")
+// ignored reports a file under a folder of installed packages or fixtures.
+func ignored(file string) bool {
+	return slices.ContainsFunc(strings.Split(path.Dir(file), "/"), func(segment string) bool { return slices.Contains(skipped, segment) })
 }
 
-// module records a package.json, and a named one as a module at its name
-// line.
+// module records a package.json, and a named one as a module at its name.
 func (r *reader) module(file string) {
 	var m manifest
-	if err := json.Unmarshal(r.body(file), &m); err != nil {
+	d, err := r.parse(file, &m)
+	if err != nil {
 		r.Errors = append(r.Errors, units.Location{Path: file, Line: 1}.String()+": cannot read package.json: "+err.Error())
 		return
 	}
+	m.doc = d
 	r.packages[file] = m
 	if m.Name != "" {
-		r.Modules = append(r.Modules, units.Module{Name: m.Name, Path: path.Dir(file), At: r.at(file, `"name"`)})
+		r.Modules = append(r.Modules, units.Module{Name: m.Name, Path: path.Dir(file), At: d.at("/name")})
 	}
 }
 
-// workspaces records each package a package.json's workspaces match as one
-// unit, and lists a pattern matching none at its line.
+// workspaces records each package a package.json's workspace patterns
+// match, less those a ! pattern excludes, as one unit, and lists a
+// pattern matching none at its line.
 func (r *reader) workspaces(file string) {
-	for _, pattern := range patterns(r.packages[file].Workspaces) {
-		if !r.workspace(file, pattern) {
-			r.Errors = append(r.Errors, r.at(file, `"`+pattern+`"`).String()+": workspaces names "+pattern+", which matches no package.json")
+	list, pointer := patterns(r.packages[file].Workspaces)
+	var excluded []string
+	for _, p := range list {
+		if rest, ok := strings.CutPrefix(p, "!"); ok {
+			excluded = append(excluded, path.Join(path.Dir(file), rest))
+		}
+	}
+	for i, p := range list {
+		if !strings.HasPrefix(p, "!") && !r.workspace(file, path.Join(path.Dir(file), p), excluded) {
+			r.Errors = append(r.Errors, r.packages[file].doc.at(pointer+strconv.Itoa(i)).String()+": workspaces names "+p+", which matches no package.json")
 		}
 	}
 }
 
-// workspace adds every package whose folder pattern matches, beside file,
-// and reports whether one did.
-func (r *reader) workspace(file, pattern string) bool {
-	glob := path.Join(path.Dir(file), pattern)
+// workspace adds every package whose folder glob matches and no excluded
+// glob does, and reports whether glob matched one.
+func (r *reader) workspace(file, glob string, excluded []string) bool {
 	found := false
 	for member, m := range r.packages {
-		if ok, _ := path.Match(glob, path.Dir(member)); ok && member != file {
+		dir := path.Dir(member)
+		if member == file || !doublestar.MatchUnvalidated(glob, dir) {
+			continue
+		}
+		found = true
+		if !slices.ContainsFunc(excluded, func(x string) bool { return doublestar.MatchUnvalidated(x, dir) }) {
 			r.member(member, m)
-			found = true
 		}
 	}
 	return found
 }
 
-// member records a workspace package as one unit at its name line.
+// member records a workspace package as one unit at its name.
 func (r *reader) member(file string, m manifest) {
 	dir := path.Dir(file)
-	if r.members[dir] {
+	if units.Owner(r.members, dir) == dir {
 		return
 	}
-	r.members[dir] = true
-	r.Units = append(r.Units, units.Unit{Language: node.Technology, Name: nameOr(m, dir), Path: dir, Module: dir, At: r.at(file, `"name"`)})
+	r.members = append(r.members, units.Unit{Language: node.Technology, Name: nameOr(m, dir), Path: dir, Module: dir, At: m.doc.at("/name")})
+	slices.SortFunc(r.members, func(a, b units.Unit) int { return strings.Compare(a.Path, b.Path) })
 }
 
 // patterns lists the workspace folder patterns, whether workspaces is a
-// list or an object with a packages list.
-func patterns(raw json.RawMessage) []string {
+// list or an object with a packages list, with the JSON pointer prefix of
+// their items.
+func patterns(raw json.RawMessage) ([]string, string) {
 	var list []string
 	if json.Unmarshal(raw, &list) == nil {
-		return list
+		return list, "/workspaces/"
 	}
 	var object struct {
 		Packages []string `json:"packages"`
 	}
 	_ = json.Unmarshal(raw, &object)
-	return object.Packages
+	return object.Packages, "/workspaces/packages/"
 }
 
 // folders records the source folders of a package that neither declares
-// workspaces nor is one, each as one unit.
+// workspaces nor sits in a workspace package, each as one unit.
 func (r *reader) folders(file string) {
 	dir := path.Dir(file)
-	if len(patterns(r.packages[file].Workspaces)) > 0 || units.Owner(r.Units, dir) != "" {
+	if list, _ := patterns(r.packages[file].Workspaces); len(list) > 0 || units.Owner(r.members, dir) != "" {
 		return
 	}
-	for _, folder := range r.sources(dir) {
-		if r.holdsFiles(folder.path) && units.Owner(r.Units, folder.path) != folder.path {
-			name := nameOr(r.packages[file], dir)
-			r.Units = append(r.Units, units.Unit{Language: node.Technology, Name: path.Join(name, strings.TrimPrefix(folder.path, dir)), Path: folder.path, Module: dir, At: folder.at})
+	name := nameOr(r.packages[file], dir)
+	for _, f := range outermost(r.sources(dir)) {
+		if r.holdsFiles(f.path) {
+			r.Units = append(r.Units, units.Unit{Language: node.Technology, Name: path.Join(name, strings.TrimPrefix(f.path, dir)), Path: f.path, Module: dir, At: f.at})
 		}
 	}
 }
@@ -162,39 +166,32 @@ type folder struct {
 	at   units.Location
 }
 
-// sources lists the folders a package's tsconfig.json include names, or
-// its src folder, proved by its package.json, when there is none.
+// sources lists the folders a package's tsconfig.json includes name, or
+// its src folder, proved by its package.json name, when there are none.
 func (r *reader) sources(dir string) []folder {
-	file := path.Join(dir, TSConfig)
-	config := r.tsconfig(file)
-	if config == nil || len(config.Include) == 0 {
-		return []folder{{path: path.Join(dir, defaultSource), at: r.at(path.Join(dir, node.Manifest), `"name"`)}}
+	if p := r.tsconfig(path.Join(dir, TSConfig)); p != nil && len(p.includes) > 0 {
+		return p.includes
 	}
+	m := r.packages[path.Join(dir, node.Manifest)]
+	return []folder{{path: path.Join(dir, defaultSource), at: m.doc.at("/name")}}
+}
+
+// outermost drops each folder another folder in the list holds, and each
+// repeat, so one package's units never nest.
+func outermost(folders []folder) []folder {
 	var out []folder
-	for _, include := range config.Include {
-		out = append(out, folder{path: path.Join(dir, staticPrefix(include)), at: r.at(file, `"`+include+`"`)})
+	for _, f := range folders {
+		inner := func(g folder) bool { return units.Holds(g.path, f.path) }
+		if !slices.ContainsFunc(folders, func(g folder) bool { return g.path != f.path && inner(g) }) && !slices.ContainsFunc(out, inner) {
+			out = append(out, f)
+		}
 	}
 	return out
 }
 
-// staticPrefix is the folders of a pattern before its first wildcard, or
-// the pattern's folder when its last segment names files.
-func staticPrefix(pattern string) string {
-	parts := strings.Split(pattern, "/")
-	for i, part := range parts {
-		if strings.ContainsAny(part, "*?[") {
-			return path.Join(parts[:i]...)
-		}
-	}
-	if path.Ext(pattern) != "" {
-		return path.Dir(pattern)
-	}
-	return pattern
-}
-
 // holdsFiles reports whether a folder holds a tracked file.
 func (r *reader) holdsFiles(dir string) bool {
-	return slices.ContainsFunc(r.repo.Files, func(file string) bool { return units.Holds(dir, path.Dir(file)) })
+	return slices.ContainsFunc(r.files, func(file string) bool { return units.Holds(dir, path.Dir(file)) })
 }
 
 func nameOr(m manifest, dir string) string {
@@ -204,45 +201,7 @@ func nameOr(m manifest, dir string) string {
 	return path.Base(dir)
 }
 
-// tsconfig reads a tsconfig.json once, with its comments and trailing
-// commas, or nil when it is missing; an unreadable one is listed.
-func (r *reader) tsconfig(file string) *tsconfig {
-	if config, ok := r.tsconfigs[file]; ok {
-		return config
-	}
-	r.tsconfigs[file] = nil
-	if !slices.Contains(r.repo.Files, file) {
-		return nil
-	}
-	config, err := parseTSConfig(r.body(file))
-	if err != nil {
-		r.Errors = append(r.Errors, units.Location{Path: file, Line: 1}.String()+": cannot read tsconfig.json: "+err.Error())
-		return nil
-	}
-	r.tsconfigs[file] = config
-	return config
-}
-
-func parseTSConfig(body []byte) (*tsconfig, error) {
-	standard, err := hujson.Standardize(body)
-	if err != nil {
-		return nil, err
-	}
-	var config tsconfig
-	return &config, json.Unmarshal(standard, &config)
-}
-
 // body is a tracked file's code view as one text.
 func (r *reader) body(file string) []byte {
 	return []byte(strings.Join(r.repo.Read(file), "\n"))
-}
-
-// at is the first line of file holding text, or its first line.
-func (r *reader) at(file, text string) units.Location {
-	for i, line := range r.repo.Read(file) {
-		if strings.Contains(line, text) {
-			return units.Location{Path: file, Line: i + 1}
-		}
-	}
-	return units.Location{Path: file, Line: 1}
 }
