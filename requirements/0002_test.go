@@ -315,7 +315,7 @@ mermaid-level-bleed mermaid-syntax no-contrastive-reframing no-fitness-front-mat
 no-plans-dir open-questions plan-structure
 plan-trailer pr-closes-issue pr-structure prose-budget read-repo-first readme-behavior
 release-changelog repeated-string-literals requirements requirements-changed
-semantic-commit swift-storybook-requirements text-readability workflow-ref-exists workflow-reporting
+semantic-commit swift-storybook-requirements text-readability toggle-owned-variants workflow-ref-exists workflow-reporting
 workflow-scripts
 go-complexity go-test go-vet gofmt
 localized-text swiftlint

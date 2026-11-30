@@ -139,7 +139,7 @@ var movedChecks = []string{
 	"pr-closes-issue", "pr-structure", "prettier", "prose-budget", "read-repo-first", "readme-behavior",
 	"release-changelog", "repeated-string-literals", "requirements", "requirements-changed",
 	"semantic-commit", "spotless", "swift-storybook-requirements", "swiftlint",
-	"text-readability", "vitest-coverage-exclude", "vitest-coverage-full",
+	"text-readability", "toggle-owned-variants", "vitest-coverage-exclude", "vitest-coverage-full",
 	"workflow-ref-exists", "workflow-reporting", "workflow-scripts",
 }
 
