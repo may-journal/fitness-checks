@@ -29,6 +29,7 @@ repos with checked files
          1. THEN the repo's list wins
          2. THEN the owner names pass
          3. THEN the agent names pass
+         4. THEN the org repo names pass
       2. WHEN the resolved `cspell.json` sets `ignorePaths`
          1. THEN it fails before any scan
          2. THEN it tells Developer to remove it

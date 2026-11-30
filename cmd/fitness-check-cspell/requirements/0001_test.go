@@ -49,14 +49,14 @@ func Test0001_2(t *testing.T) {
 		out, code := cspellRun(t, map[string]string{
 			"cspell.json":   `{"words":["fitnessrc","` + cspellRepoWord + `"]}` + "\n",
 			cspellInstalled: `{"words":["fitnessrc","` + cspellSharedWord + `"]}` + "\n",
-			"notes.md":      cspellRepoWord + " and " + cspellSharedWord + "\n@jasonvanderslice from Vanderbot\n",
+			"notes.md":      cspellRepoWord + " and " + cspellSharedWord + "\n@jasonvanderslice from Vanderbot on totalist\n",
 		})
 		acceptance.Sees(t, out, code, 1, "notes.md:1:11 - Unknown word ("+cspellSharedWord+")")
 		if strings.Contains(out, "Unknown word ("+cspellRepoWord+")") {
 			t.Errorf("the repo's own word must be accepted:\n%s", out)
 		}
-		if strings.Contains(out, "Unknown word (jasonvanderslice)") || strings.Contains(out, "Unknown word (Vanderbot)") {
-			t.Errorf("the owner and agent names must be accepted:\n%s", out)
+		if strings.Contains(out, "Unknown word (jasonvanderslice)") || strings.Contains(out, "Unknown word (Vanderbot)") || strings.Contains(out, "Unknown word (totalist)") {
+			t.Errorf("the owner, agent and org repo names must be accepted:\n%s", out)
 		}
 	})
 	t.Run("0001.2.2 an ignorePaths setting fails before any scan telling Developer to remove it", func(t *testing.T) {
