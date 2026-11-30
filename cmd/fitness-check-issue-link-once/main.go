@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/may-journal/fitness-checks/internal/git"
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
@@ -224,10 +225,10 @@ func branchCommits(root string) ([]earlier, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := gitx.Repo(root).Toplevel(); err != nil {
+	shas, err := git.OwnCommits(root, "HEAD", branch, gitx.DefaultBase(root))
+	if err != nil {
 		return nil, err
 	}
-	shas := gitx.OwnCommits(root, "HEAD", branch)
 	if os.Getenv(amendEnv) == "1" && len(shas) > 0 {
 		shas = shas[1:]
 	}

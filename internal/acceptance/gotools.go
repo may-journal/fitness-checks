@@ -3,6 +3,7 @@ package acceptance
 import (
 	"os"
 	"os/exec"
+	"strings"
 	"testing"
 )
 
@@ -41,7 +42,12 @@ func CrashingGit(t *testing.T, args, message string) string {
 	real, err := exec.LookPath("git")
 	MustDo(t, err)
 	script := "[ \"$1\" = -C ] && shift 2\n" +
-		"case \"$*\" in\n\"" + args + "\"*) echo '" + message + "' >&2; exit 128;;\nesac\n" +
+		"case \"$*\" in\n" + shellQuote(args) + "*) echo " + shellQuote(message) + " >&2; exit 128;;\nesac\n" +
 		"exec \"" + real + "\" \"$@\"\n"
 	return BrokenTool(t, "git", script)
+}
+
+// shellQuote wraps s in single quotes for a shell script.
+func shellQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }

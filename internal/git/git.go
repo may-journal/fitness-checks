@@ -5,6 +5,7 @@ package git
 
 import (
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 
@@ -53,6 +54,7 @@ func Lines(root string, args ...string) ([]string, error) {
 
 func run(root string, args []string) checkkit.Outcome {
 	cmd := exec.Command("git", append([]string{"-C", root}, args...)...)
+	cmd.Env = append(os.Environ(), "LC_ALL=C")
 	return checkkit.Exec(cmd)
 }
 
@@ -68,7 +70,11 @@ func failure(o checkkit.Outcome, args []string) error {
 }
 
 // Messages returns the messages of root's n newest commits, newest first.
+// A repo with no commit yet has none.
 func Messages(root string, n int) ([]string, error) {
+	if born, err := HasCommits(root); err != nil || !born {
+		return nil, err
+	}
 	out, err := Output(root, "log", "-n", fmt.Sprint(n), "-z", "--format=%B")
 	if err != nil {
 		return nil, err
@@ -77,4 +83,26 @@ func Messages(root string, n int) ([]string, error) {
 		return nil, nil
 	}
 	return strings.Split(strings.TrimSuffix(out, "\x00"), "\x00"), nil
+}
+
+// HasCommits reports whether HEAD names a commit; a repo with none yet
+// reads false. A folder that is no repo is an internal error.
+func HasCommits(root string) (bool, error) {
+	code, err := Exits(root, "rev-parse", "--verify", "-q", "HEAD")
+	return code == 0, err
+}
+
+// OwnCommits returns the newest-first commits from tip that no origin branch
+// other than origin/<branch> holds, or those not on the default base when
+// that base is unknown. A git that cannot answer is an internal error.
+func OwnCommits(root, tip, branch, base string) ([]string, error) {
+	known, err := Exits(root, "rev-parse", "-q", "--verify", base)
+	if err != nil {
+		return nil, err
+	}
+	branch = strings.TrimPrefix(branch, "refs/heads/")
+	if branch == "" || known != 0 {
+		return Lines(root, "rev-list", tip, "--not", base)
+	}
+	return Lines(root, "rev-list", tip, "--not", "--exclude=origin/"+branch, "--remotes=origin")
 }

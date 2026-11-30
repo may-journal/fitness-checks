@@ -82,11 +82,14 @@ func run(root string, _ []string) (checkkit.Result, error) {
 
 // stagedFiles is the files to judge, none while a replay is in progress.
 func stagedFiles(root string) ([]string, error) {
-	replaying, err := replayInProgress(root)
-	if err != nil || replaying {
+	staged, err := resolveStagedFiles(root)
+	if err != nil || len(staged) == 0 {
 		return nil, err
 	}
-	return resolveStagedFiles(root)
+	if replaying, err := replayInProgress(root); err != nil || replaying {
+		return nil, err
+	}
+	return staged, nil
 }
 
 // judgeStaged fails a commit with a wrong entry file, else judges the diff.

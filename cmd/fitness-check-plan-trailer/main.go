@@ -5,10 +5,10 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/may-journal/fitness-checks/internal/git"
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
-	"github.com/may-journal/fitness-runner/go/pkg/gitx"
 )
 
 func main() {
@@ -38,10 +38,11 @@ const planTrailerFix = `must read exactly "Plan #<number>", "Plan <owner>/<repo>
 func run(root string, _ []string) (checkkit.Result, error) {
 	msg, provided := checkkit.CtxMessage()
 	if !provided {
-		var err error
-		if msg, err = gitx.Repo(root).Message("HEAD"); err != nil {
+		msgs, err := git.Messages(root, 1)
+		if err != nil {
 			return checkkit.Result{}, err
 		}
+		msg = strings.Join(msgs, "")
 	}
 	return judge(msg), nil
 }
