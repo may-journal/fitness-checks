@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/lang/golang/layout"
+	nodelayout "github.com/may-journal/fitness-checks/internal/lang/node/layout"
 	"github.com/may-journal/fitness-checks/internal/units"
 	"github.com/may-journal/fitness-runner/go/pkg/runtimes"
 	"github.com/may-journal/fitness-runner/go/pkg/walkfs"
@@ -13,7 +14,7 @@ import (
 
 // layoutReaders are the languages whose own files name units, in the
 // order their units join the model.
-var layoutReaders = []units.Reader{layout.Reader}
+var layoutReaders = []units.Reader{layout.Reader, nodelayout.Reader}
 
 // SharedGroup is the container a component sits in when several
 // containers' entries reach it, since a C4 component belongs to one
