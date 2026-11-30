@@ -69,6 +69,17 @@ func Test0001_2(t *testing.T) {
 	})
 }
 
+func Test0001_3(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.3 a git that cannot read history reports info, not a failure", func(t *testing.T) {
+		t.Parallel()
+		repo := acceptance.Example(t, "happyRepo", nil)
+		env := acceptance.CrashingGit(t, "log -", "fatal: bad object HEAD")
+		out, code := acceptance.Fitness(t, repo, []string{env}, "commit-attribution")
+		acceptance.ShowsInfo(t, out, code, "commit-attribution", "bad object HEAD")
+	})
+}
+
 // trailers is a commit message carrying both AI trailers.
 const trailers = "feat(api): add endpoint\n\nAI-Tools: Claude Code\nAI-Models: Opus 4.8\n"
 

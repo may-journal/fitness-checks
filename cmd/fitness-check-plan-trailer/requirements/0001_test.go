@@ -70,6 +70,17 @@ func Test0001_1(t *testing.T) {
 	})
 }
 
+func Test0001_2(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.2 a git that cannot read HEAD reports info, not a failure", func(t *testing.T) {
+		t.Parallel()
+		repo := acceptance.Example(t, "happyRepo", nil)
+		env := acceptance.CrashingGit(t, "log -", "fatal: bad object HEAD")
+		out, code := acceptance.Fitness(t, repo, []string{env}, "plan-trailer")
+		acceptance.ShowsInfo(t, out, code, "plan-trailer", "bad object HEAD")
+	})
+}
+
 // planTrailer runs `fitness-install -- plan-trailer --message <msg>` on
 // happyRepo, as the commit-msg hook passes a proposed message.
 func planTrailer(t *testing.T, msg string) (string, int) {

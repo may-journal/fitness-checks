@@ -39,3 +39,7 @@ repos checked
          4. THEN it counts the scanned sources plus one for the `dist` rules
       6. WHEN the repo has neither build output nor TypeScript
          1. THEN it passes with no files
+2. Build output needs git to answer
+   1. GIVEN Developer has a repo with a `dist` folder whose git cannot say if it is ignored
+      1. WHEN `build-output-untracked` runs
+         1. THEN it reports info instead of failing

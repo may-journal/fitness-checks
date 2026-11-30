@@ -1,4 +1,14 @@
 {
+  "architecture": {
+    "componentFolders": [
+      "internal"
+    ],
+    "groups": {
+      "Check programs": [
+        "cmd/fitness-check-*"
+      ]
+    }
+  },
   "checkVersions": {
     "*": "v1"
   },
@@ -70,6 +80,7 @@
     "cmd/fitness-check-swift-storybook-requirements",
     "cmd/fitness-check-swiftlint",
     "cmd/fitness-check-text-readability",
+    "cmd/fitness-check-toggle-owned-variants",
     "cmd/fitness-check-vitest-coverage-exclude",
     "cmd/fitness-check-vitest-coverage-full",
     "cmd/fitness-check-workflow-ref-exists",

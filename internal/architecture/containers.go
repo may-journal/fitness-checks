@@ -22,23 +22,32 @@ type Containers struct {
 	Files    int
 }
 
-// Containers matches each owned container to a build target, entry point,
-// or deploy file, and each product to one container. External systems need
-// no evidence; a platform service the code uses needs an external system.
+// Containers matches containers and products one to one, and fails a
+// platform service no external system names. A generated view instead
+// fails only when it differs from what ViewsFix writes.
 func (m *Model) Containers() Containers {
 	c := &containers{m: m}
 	for _, e := range m.Elements {
 		c.element(e)
 	}
 	report := runtimes.Find(m.repo.root, m.repo.sorted(), m.product, readers)
-	for _, p := range report.Products {
-		c.product(p)
+	stale, generated := m.generatedErrors("containers")
+	c.Errors = stale
+	if !generated {
+		c.match(report.Products)
 	}
-	c.containersWithoutRuntime()
 	c.services(report.Services)
 	c.Errors = append(c.Errors, report.Errors...)
 	c.Files = m.viewCount("containers")
 	return c.Containers
+}
+
+// match gives each product one container, and each container a product.
+func (c *containers) match(products []runtimes.Product) {
+	for _, p := range products {
+		c.product(p)
+	}
+	c.containersWithoutRuntime()
 }
 
 type containers struct {

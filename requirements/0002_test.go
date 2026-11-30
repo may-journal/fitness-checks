@@ -199,6 +199,12 @@ func Test0002_3(t *testing.T) {
 			out, code := fitness(t, repo, nil, "requirements")
 			showsInfo(t, out, code, "requirements", "docs/requirements/0001-adds-numbers.md: skipped, cannot be read (permission denied)")
 		}},
+		{"a git that cannot answer is named as info", func(t *testing.T) {
+			t.Parallel()
+			env := acceptance.CrashingGit(t, "log -", "fatal: bad object HEAD")
+			out, code := fitness(t, example(t, "happyRepo", nil), []string{env}, "plan-trailer")
+			showsInfo(t, out, code, "plan-trailer", "bad object HEAD")
+		}},
 		{"history git cannot replay passes with info", func(t *testing.T) {
 			t.Parallel()
 			repo := example(t, "happyRepo", goRepo())
@@ -309,7 +315,7 @@ mermaid-level-bleed mermaid-syntax no-contrastive-reframing no-fitness-front-mat
 no-plans-dir open-questions plan-structure
 plan-trailer pr-closes-issue pr-structure prose-budget read-repo-first readme-behavior
 release-changelog repeated-string-literals requirements requirements-changed
-semantic-commit swift-storybook-requirements text-readability workflow-ref-exists workflow-reporting
+semantic-commit swift-storybook-requirements text-readability toggle-owned-variants workflow-ref-exists workflow-reporting
 workflow-scripts
 go-complexity go-test go-vet gofmt
 localized-text swiftlint

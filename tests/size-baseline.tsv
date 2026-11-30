@@ -66,6 +66,7 @@ fitness-check-spotless	4718754
 fitness-check-swift-storybook-requirements	5308578
 fitness-check-swiftlint	4784290
 fitness-check-text-readability	4849826
+fitness-check-toggle-owned-variants	5308576
 fitness-check-vitest-coverage-exclude	4718754
 fitness-check-vitest-coverage-full	4718754
 fitness-check-workflow-ref-exists	4718754

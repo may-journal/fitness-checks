@@ -27,10 +27,11 @@ Checks
    2. GIVEN no checks are chosen
       1. WHEN the installed checks run in that repo
          1. THEN each passes with zero files
-         2. THEN every check is listed once in catalog order
+         2. THEN every check is listed once in its catalog order
 3. Unreadable inputs are skipped
    1. GIVEN Developer has files a check cannot read
    2. GIVEN it has unreadable history
+   3. GIVEN it has a git that cannot answer
       1. WHEN fitness runs that check
          1. THEN it skips them
          2. THEN it names them as info

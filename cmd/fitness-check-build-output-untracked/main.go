@@ -5,12 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
 
+	"github.com/may-journal/fitness-checks/internal/git"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 	"github.com/may-journal/fitness-runner/go/pkg/comments"
@@ -49,18 +49,34 @@ func main() {
 }
 
 func run(root string, _ []string) (checkkit.Result, error) {
-	files, dist, output := scope(root)
-	if !dist && len(output) == 0 {
-		return checkkit.Pass(0), nil
-	}
-	imports, err := importErrors(root, files)
+	files, dist, output, err := scope(root)
 	if err != nil {
 		return checkkit.Result{}, err
 	}
-	if errors := append(trackingErrors(root, dist, output), imports...); len(errors) > 0 {
-		return checkkit.Fail(len(files)+1, errors...), nil
+	return judge(root, files, dist, output)
+}
+
+// judge passes a repo the dist rules do not apply to, else reports what it
+// finds in the tracked files and the sources.
+func judge(root string, files []string, dist bool, output []string) (checkkit.Result, error) {
+	if !dist && len(output) == 0 {
+		return checkkit.Pass(0), nil
 	}
-	return checkkit.Pass(len(files) + 1), nil
+	errs, err := buildErrors(root, files, dist, output)
+	if err != nil || len(errs) == 0 {
+		return checkkit.Pass(len(files) + 1), err
+	}
+	return checkkit.Fail(len(files)+1, errs...), nil
+}
+
+// buildErrors joins the tracking errors and the import errors.
+func buildErrors(root string, files []string, dist bool, output []string) ([]string, error) {
+	imports, err := importErrors(root, files)
+	if err != nil {
+		return nil, err
+	}
+	tracking, err := trackingErrors(root, dist, output)
+	return append(tracking, imports...), err
 }
 
 // importErrors reports rule B over the code view of every scanned source
@@ -79,10 +95,13 @@ func importErrors(root string, files []string) ([]string, error) {
 
 // scope reads what the check judges: source files to scan, whether the dist
 // rules apply, and tracked build output, dist included.
-func scope(root string) (files []string, dist bool, output []string) {
+func scope(root string) (files []string, dist bool, output []string, err error) {
 	files = collectSourceFiles(root)
-	tracked := trackedDistFiles(root)
-	return files, applies(root, files, tracked), dedupeSorted(tracked, trackedOutput(root))
+	tracked, err := trackedDistFiles(root)
+	if err != nil {
+		return nil, false, nil, err
+	}
+	return files, applies(root, files, tracked), dedupeSorted(tracked, trackedOutput(root)), nil
 }
 
 // applies reports whether the dist rules have anything to judge: scanned
@@ -100,16 +119,22 @@ func applies(root string, files, tracked []string) bool {
 // apply, and no build output may have tracked files. The not-ignored error
 // always precedes the tracked-files one, which names dist and module
 // output files together.
-func trackingErrors(root string, dist bool, output []string) []string {
+func trackingErrors(root string, dist bool, output []string) ([]string, error) {
 	var errors []string
-	if dist && !isDistIgnored(root) {
-		errors = append(errors, msgNotIgnored)
+	if dist {
+		ignored, err := isDistIgnored(root)
+		if err != nil {
+			return nil, err
+		}
+		if !ignored {
+			errors = append(errors, msgNotIgnored)
+		}
 	}
 	if len(output) > 0 {
 		errors = append(errors, fmt.Sprintf(
 			"%s %s (git rm --cached)", msgRemovePrefix, strings.Join(output, ", ")))
 	}
-	return errors
+	return errors, nil
 }
 
 // trackedOutput returns the tracked build output files each language
@@ -119,32 +144,18 @@ func trackedOutput(root string) []string {
 }
 
 // isDistIgnored reports whether `git check-ignore -q dist` exits 0 in root
-// (dist is git-ignored).
-func isDistIgnored(root string) bool {
-	cmd := exec.Command("git", "check-ignore", "-q", "dist")
-	cmd.Dir = root
-	return cmd.Run() == nil
+// (dist is git-ignored). Exit 1 is not ignored; git failing to answer, with
+// exit 128 or no start, is an internal error.
+func isDistIgnored(root string) (bool, error) {
+	code, err := git.Exits(root, "check-ignore", "-q", "dist")
+	return code == 0, err
 }
 
 // trackedDistFiles returns the git-tracked files under dist, sorted. One
 // `git ls-files` call takes the root `dist` pathspec and the nested `**/dist/**` one.
-func trackedDistFiles(root string) []string {
-	return dedupeSorted(gitLines(root, "ls-files", "--", "dist", "**/dist/**"))
-}
-
-// gitLines runs git with cwd root and returns the trimmed, non-empty lines
-// of its stdout; a failing command yields whatever stdout it produced.
-func gitLines(root string, args ...string) []string {
-	cmd := exec.Command("git", args...)
-	cmd.Dir = root
-	out, _ := cmd.Output()
-	var lines []string
-	for _, line := range strings.Split(string(out), "\n") {
-		if trimmed := strings.TrimSpace(line); trimmed != "" {
-			lines = append(lines, trimmed)
-		}
-	}
-	return lines
+func trackedDistFiles(root string) ([]string, error) {
+	lines, err := git.Lines(root, "ls-files", "--", "dist", "**/dist/**")
+	return dedupeSorted(lines), err
 }
 
 // dedupeSorted merges the given lists into one sorted list without duplicates.

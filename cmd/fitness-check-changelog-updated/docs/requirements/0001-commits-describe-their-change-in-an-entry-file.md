@@ -48,3 +48,7 @@ staged commits
          1. THEN it fails asking for a new entry file instead
       6. WHEN a commit only drops that entry's front matter
          1. THEN it passes
+3. Git answers
+   1. GIVEN Developer has a git directory that is unreadable
+      1. WHEN it judges a staged change
+         1. THEN it reports info instead of failing
