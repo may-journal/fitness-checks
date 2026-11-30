@@ -61,7 +61,7 @@ func Test0002_1(t *testing.T) {
 	t.Run("0002.1.2 components sit in the container reaching them, or the shared group", func(t *testing.T) {
 		t.Parallel()
 		m := modelOf(t, goRepo("{}\n"))
-		wantIn(t, "component", m.componentLines(), "src/formats/csv service", "src/lib/text/wrap worker", "src/store Shared service,worker", "src/formats/json  ")		// A command at the root reaches only what it imports.
+		wantIn(t, "component", m.componentLines(), "src/formats/csv service", "src/lib/text/wrap worker", "src/store Shared service,worker", "src/formats/json  ") // A command at the root reaches only what it imports.
 		files := goRepo("{}\n")
 		files["main.go"] = "package main\n\nimport \"example.com/app/src/store\"\n\nfunc main() { store.Save() }\n"
 		m = modelOf(t, files)
