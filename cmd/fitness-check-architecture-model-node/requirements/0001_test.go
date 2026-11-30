@@ -1,15 +1,34 @@
+// Package requirements proves the architecture-model-node check's
+// docs/requirements as a user meets them. Each test runs the installer at
+// FITNESS_INSTALL in a copied example repo with a small architecture.
 package requirements
 
 import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/may-journal/fitness-checks/internal/acceptance"
 )
+
+type goModel = acceptance.Model
+
+const acCheck = "architecture-model-node"
+
+// TestMain keeps the host's git config out of every repo the tests make.
+func TestMain(m *testing.M) { acceptance.Main(m) }
+
+// modelOf runs the check with --model on files over happyRepo, expects a
+// pass, and decodes the model it printed.
+func modelOf(t *testing.T, files map[string]string) goModel {
+	t.Helper()
+	return acceptance.ModelOf(t, acCheck, files)
+}
 
 // nodeRepo is the architecture fixture plus a Node workspace whose
 // packages import by name, alias, relative path and registry.
 func nodeRepo() map[string]string {
-	return with(acFixture(acRoot), map[string]string{
+	return acceptance.With(acceptance.AcFixture(acceptance.AcRoot), map[string]string{
 		"go.mod":                           "module example.com/app\n\ngo 1.26\n",
 		"package.json":                     "{\n  \"name\": \"app\",\n  \"private\": true,\n  \"workspaces\": [\n    \"packages/**\",\n    \"!packages/legacy\"\n  ]\n}\n",
 		"packages/server/package.json":     "{\n  \"name\": \"@app/server\",\n  \"private\": true,\n  \"scripts\": {\n    \"start\": \"node dist/main.js\"\n  }\n}\n",
@@ -26,24 +45,24 @@ func nodeRepo() map[string]string {
 	})
 }
 
-func Test0003_1(t *testing.T) {
+func Test0001_1(t *testing.T) {
 	t.Parallel()
-	t.Run("0003.1.1 --model prints workspace units, their edges and the service", func(t *testing.T) {
+	t.Run("0001.1.1 --model prints workspace units, their edges and the service", func(t *testing.T) {
 		t.Parallel()
 		m := modelOf(t, nodeRepo())
-		wantIn(t, "unit", m.unitLines(), "@app/server packages/server packages/server/package.json:2", "@app/store packages/store packages/store/package.json:2", "@app/shared packages/shared packages/shared/package.json:2")
-		wantIn(t, "edge", m.edgeLines(), "packages/server packages/store packages/server/src/main.ts:2", "packages/server packages/shared packages/server/src/main.ts:3", "packages/store packages/shared packages/store/src/index.ts:3")
+		acceptance.WantIn(t, "unit", m.UnitLines(), "@app/server packages/server packages/server/package.json:2", "@app/store packages/store packages/store/package.json:2", "@app/shared packages/shared packages/shared/package.json:2")
+		acceptance.WantIn(t, "edge", m.EdgeLines(), "packages/server packages/store packages/server/src/main.ts:2", "packages/server packages/shared packages/server/src/main.ts:3", "packages/store packages/shared packages/store/src/index.ts:3")
 		if len(m.Edges) != 3 {
-			t.Errorf("edges = %v, want only the three; express, node:fs and tests reach none", m.edgeLines())
+			t.Errorf("edges = %v, want only the three; express, node:fs and tests reach none", m.EdgeLines())
 		}
-		wantIn(t, "container", m.containerLines(), "@app/server Node service packages/server/package.json:5")
-		if m.hasUnit("packages/legacy") {
-			t.Errorf("units = %v, want none for the package a ! pattern excludes", m.unitLines())
+		acceptance.WantIn(t, "container", m.ContainerLines(), "@app/server Node service packages/server/package.json:5")
+		if hasUnit(m, "packages/legacy") {
+			t.Errorf("units = %v, want none for the package a ! pattern excludes", m.UnitLines())
 		}
 	})
-	t.Run("0003.1.2 a package without workspaces gives a unit per source folder", func(t *testing.T) {
+	t.Run("0001.1.2 a package without workspaces gives a unit per source folder", func(t *testing.T) {
 		t.Parallel()
-		files := with(acFixture(acRoot), map[string]string{
+		files := acceptance.With(acceptance.AcFixture(acceptance.AcRoot), map[string]string{
 			"web/package.json":             "{\n  \"name\": \"web\",\n  \"private\": true\n}\n",
 			"web/tsconfig.json":            "{\n  \"include\": [\n    \"next-env.d.ts\",\n    \"app/**/*\",\n    \"lib\"\n  ]\n}\n",
 			"web/next-env.d.ts":            "/// <reference types=\"next\" />\n",
@@ -55,21 +74,21 @@ func Test0003_1(t *testing.T) {
 			"cli/scripts/release.js":       "\n",
 		})
 		m := modelOf(t, files)
-		wantIn(t, "unit", m.unitLines(), "web/app web/app web/tsconfig.json:4", "web/lib web/lib web/tsconfig.json:5", "cli/src cli/src cli/package.json:2")
-		wantIn(t, "edge", m.edgeLines(), "web/app web/lib web/app/page.ts:1", "cli/src web/lib cli/src/index.js:1", "web/app cli/src web/app/page.ts:2")
-		if m.hasUnit("cli/scripts") || m.hasUnit("web") {
-			t.Errorf("units = %v, want none for a folder outside src or an included file", m.unitLines())
+		acceptance.WantIn(t, "unit", m.UnitLines(), "web/app web/app web/tsconfig.json:4", "web/lib web/lib web/tsconfig.json:5", "cli/src cli/src cli/package.json:2")
+		acceptance.WantIn(t, "edge", m.EdgeLines(), "web/app web/lib web/app/page.ts:1", "cli/src web/lib cli/src/index.js:1", "web/app cli/src web/app/page.ts:2")
+		if hasUnit(m, "cli/scripts") || hasUnit(m, "web") {
+			t.Errorf("units = %v, want none for a folder outside src or an included file", m.UnitLines())
 		}
 		if slices.ContainsFunc(m.Errors, func(e string) bool { return strings.Contains(e, "testdata") }) {
 			t.Errorf("errors = %q, want none from a testdata fixture", m.Errors)
 		}
 	})
-	t.Run("0003.1.3 a workspace pattern naming nothing is listed", func(t *testing.T) {
+	t.Run("0001.1.3 a workspace pattern naming nothing is listed", func(t *testing.T) {
 		t.Parallel()
 		files := nodeRepo()
 		files["package.json"] = "{\n  \"name\": \"app\",\n  \"workspaces\": {\n    \"packages\": [\n      \"packages/*\",\n      \"tools/*\"\n    ]\n  }\n}\n"
 		m := modelOf(t, files)
-		wantIn(t, "error", m.Errors, "package.json:6: workspaces names tools/*, which matches no package.json")
+		acceptance.WantIn(t, "error", m.Errors, "package.json:6: workspaces names tools/*, which matches no package.json")
 		if len(m.Errors) != 1 {
 			t.Errorf("errors = %q, want only the one", m.Errors)
 		}
@@ -77,6 +96,6 @@ func Test0003_1(t *testing.T) {
 }
 
 // hasUnit reports whether the model prints a unit at the folder.
-func (m goModel) hasUnit(folder string) bool {
+func hasUnit(m goModel, folder string) bool {
 	return slices.ContainsFunc(m.Units, func(u struct{ Name, Path, At string }) bool { return u.Path == folder })
 }

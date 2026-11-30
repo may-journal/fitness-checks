@@ -22,6 +22,22 @@ var layoutReaders = []units.Reader{layout.Reader, node.Reader, swiftLayout.Reade
 // modules' readers, such as a Swift package's executable targets.
 var derivedRuntimes = append([]runtimes.Reader{swiftLayout.Runtime}, readers...)
 
+// readersOf is the layout reader of the language, or all of them for "".
+func readersOf(language string) []units.Reader {
+	if language == "" {
+		return layoutReaders
+	}
+	return slices.DeleteFunc(slices.Clone(layoutReaders), func(r units.Reader) bool { return r.Language != language })
+}
+
+// productsOf keeps the products built in the language, or all for "".
+func productsOf(products []runtimes.Product, language string) []runtimes.Product {
+	if language == "" {
+		return products
+	}
+	return slices.DeleteFunc(slices.Clone(products), func(p runtimes.Product) bool { return p.Technology != language })
+}
+
 // SharedGroup is the container a component sits in when several
 // containers' entries reach it, since a C4 component belongs to one
 // container.
@@ -71,19 +87,35 @@ type DerivedComponent struct {
 // groupKind is the kind of a container several products fold into.
 const groupKind = "group"
 
-// Derive reads the repo under root as its code states it, regrouped by g.
+// Derive reads the repo under root as its code states it, in every
+// language, regrouped by g.
 func Derive(root string, g Grouping) Derived {
+	return derive(root, g, "")
+}
+
+// DeriveLanguage reads only the code of one language, as named by its
+// Technology such as "Go" or "Swift". Group patterns that name another
+// language's folders are not reported as unmatched.
+func DeriveLanguage(root string, g Grouping, language string) Derived {
+	return derive(root, g, language)
+}
+
+// derive reads every language, or only the one named.
+func derive(root string, g Grouping, language string) Derived {
 	files := walkfs.FilesByExt(root, "")
 	m := Model{repo: newRepository(root, files)}
 	m.inventory(root, files)
-	d := Derived{Layout: units.Read(m.codeRepo(), layoutReaders)}
+	d := Derived{Layout: units.Read(m.codeRepo(), readersOf(language))}
 	report := runtimes.Find(root, m.repo.sorted(), m.product, derivedRuntimes)
+	report.Products = productsOf(report.Products, language)
 	d.Errors = append(d.Errors, report.Errors...)
 	d.containers(report.Products, g)
 	d.components(g)
 	d.place(report.Products, g)
 	d.componentEdges(g)
-	d.unmatched(g, report.Products)
+	if language == "" {
+		d.unmatched(g, report.Products)
+	}
 	d.nonNil()
 	return d
 }

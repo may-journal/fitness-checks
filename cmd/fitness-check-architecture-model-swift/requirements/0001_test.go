@@ -1,10 +1,29 @@
+// Package requirements proves the architecture-model-swift check's
+// docs/requirements as a user meets them. Each test runs the installer at
+// FITNESS_INSTALL in a copied example repo with a small architecture.
 package requirements
 
 import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/may-journal/fitness-checks/internal/acceptance"
 )
+
+type goModel = acceptance.Model
+
+const acCheck = "architecture-model-swift"
+
+// TestMain keeps the host's git config out of every repo the tests make.
+func TestMain(m *testing.M) { acceptance.Main(m) }
+
+// modelOf runs the check with --model on files over happyRepo, expects a
+// pass, and decodes the model it printed.
+func modelOf(t *testing.T, files map[string]string) goModel {
+	t.Helper()
+	return acceptance.ModelOf(t, acCheck, files)
+}
 
 // swiftManifest is a package with a library, an executable depending on
 // it, a library at its own path, and a test target.
@@ -71,7 +90,7 @@ const xcodeProject = `// !$*UTF8*$!
 // swiftRepo is the architecture fixture with a Swift package, an XcodeGen
 // app and an Xcode project. The tool and the XcodeGen app both use Core.
 func swiftRepo() map[string]string {
-	return with(acFixture(acRoot), map[string]string{
+	return acceptance.With(acceptance.AcFixture(acceptance.AcRoot), map[string]string{
 		".fitnessrc.json":                    "{}\n",
 		"Package.swift":                      swiftManifest,
 		"Sources/Core/Greeter.swift":         "public struct Greeter {\n    public init() {}\n    public func greet() -> String { \"hi\" }\n}\n",
@@ -99,12 +118,12 @@ func wantNoTargetErrors(t *testing.T, errs []string) {
 	}
 }
 
-func Test0004_1(t *testing.T) {
+func Test0001_1(t *testing.T) {
 	t.Parallel()
-	t.Run("0004.1.1 package, XcodeGen and Xcode targets print as units, test targets do not", func(t *testing.T) {
+	t.Run("0001.1.1 package, XcodeGen and Xcode targets print as units, test targets do not", func(t *testing.T) {
 		t.Parallel()
 		m := modelOf(t, swiftRepo())
-		wantIn(t, "unit", m.unitLines(), "Core Sources/Core Package.swift:8", "Tool Sources/Tool Package.swift:10", "Format Lib/Format Package.swift:13", "Viewer Viewer project.yml:3", "MacApp Mac/MacApp Mac/Mac.xcodeproj/project.pbxproj:6")
+		acceptance.WantIn(t, "unit", m.UnitLines(), "Core Sources/Core Package.swift:8", "Tool Sources/Tool Package.swift:10", "Format Lib/Format Package.swift:13", "Viewer Viewer project.yml:3", "MacApp Mac/MacApp Mac/Mac.xcodeproj/project.pbxproj:6")
 		for _, u := range m.Units {
 			if slices.Contains([]string{"Tests/CoreTests", "ViewerTests", "ViewerUITests", "Mac/MacAppTests"}, u.Path) {
 				t.Errorf("test target %s prints as a unit", u.Path)
@@ -112,24 +131,24 @@ func Test0004_1(t *testing.T) {
 		}
 		wantNoTargetErrors(t, m.Errors)
 	})
-	t.Run("0004.1.2 dependencies and uses print as edges at their lines", func(t *testing.T) {
+	t.Run("0001.1.2 dependencies and uses print as edges at their lines", func(t *testing.T) {
 		t.Parallel()
 		m := modelOf(t, swiftRepo())
-		wantIn(t, "edge", m.edgeLines(), "Sources/Tool Sources/Core Package.swift:11", "Sources/Tool Lib/Format Sources/Tool/main.swift:5", "Viewer Sources/Core Viewer/ViewerApp.swift:5")
+		acceptance.WantIn(t, "edge", m.EdgeLines(), "Sources/Tool Sources/Core Package.swift:11", "Sources/Tool Lib/Format Sources/Tool/main.swift:5", "Viewer Sources/Core Viewer/ViewerApp.swift:5")
 	})
-	t.Run("0004.1.3 an executableTarget is a container and a shared library sits in the shared group", func(t *testing.T) {
+	t.Run("0001.1.3 an executableTarget is a container and a shared library sits in the shared group", func(t *testing.T) {
 		t.Parallel()
 		m := modelOf(t, swiftRepo())
-		wantIn(t, "container", m.containerLines(), "Tool executable target Package.swift:10", "Viewer app target project.yml:3")
-		wantIn(t, "component", m.componentLines(), "Sources/Core Shared Tool,Viewer", "Lib/Format Tool", "Viewer Viewer")
+		acceptance.WantIn(t, "container", m.ContainerLines(), "Tool executable target Package.swift:10", "Viewer app target project.yml:3")
+		acceptance.WantIn(t, "component", m.ComponentLines(), "Sources/Core Shared Tool,Viewer", "Lib/Format Tool", "Viewer Viewer")
 	})
-	t.Run("0004.1.4 a target whose folder holds no Swift source is listed", func(t *testing.T) {
+	t.Run("0001.1.4 a target whose folder holds no Swift source is listed", func(t *testing.T) {
 		t.Parallel()
 		files := swiftRepo()
 		delete(files, "Lib/Format/Shout.swift")
 		files["Lib/Format/README.md"] = "# Format\n"
 		files["Sources/Tool/main.swift"] = "import Core\n\nprint(Greeter().greet())\n"
 		m := modelOf(t, files)
-		wantIn(t, "error", m.Errors, "Package.swift:13: target Format builds from Lib/Format, which holds no product Swift file")
+		acceptance.WantIn(t, "error", m.Errors, "Package.swift:13: target Format builds from Lib/Format, which holds no product Swift file")
 	})
 }

@@ -1,10 +1,6 @@
 package main
 
 import (
-	"encoding/json"
-	"os"
-	"slices"
-
 	"github.com/may-journal/fitness-checks/internal/architecture"
 	"github.com/may-journal/fitness-checks/internal/config"
 	"github.com/may-journal/fitness-checks/internal/describe"
@@ -19,14 +15,7 @@ func main() {
 	})
 }
 
-// modelFlag prints the model the code states, as JSON on standard error,
-// before the check judges the views.
-const modelFlag = "--model"
-
-func run(root string, args []string) (checkkit.Result, error) {
-	if err := printModel(root, args); err != nil {
-		return checkkit.Result{}, err
-	}
+func run(root string, _ []string) (checkkit.Result, error) {
 	model, err := architecture.Load(root)
 	if err != nil {
 		return checkkit.Result{}, err
@@ -59,21 +48,4 @@ func noViews(root string) checkkit.Result {
 	return checkkit.Fail(len(code), "docs/architecture/ has no views, but product code such as "+code[0]+" needs them; add the five views to docs/architecture/ or architecture/: "+
 		"actors (01-system-context.md), containers (02-containers.md), components (03-components.md), "+
 		"code (04-code.md), and journey (05-user-journey.md)")
-}
-
-// printModel writes the model Derive reads from root's code, regrouped by
-// the architecture key, to standard error, which the engine shows. It
-// prints nothing unless args ask for the model.
-func printModel(root string, args []string) error {
-	if !slices.Contains(args, modelFlag) {
-		return nil
-	}
-	g, err := architecture.ReadGrouping(root)
-	if err != nil {
-		return err
-	}
-	derived := architecture.Derive(root, g)
-	out := json.NewEncoder(os.Stderr)
-	out.SetIndent("", "  ")
-	return out.Encode(derived)
 }
