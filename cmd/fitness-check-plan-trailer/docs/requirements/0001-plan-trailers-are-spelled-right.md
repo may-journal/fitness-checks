@@ -31,3 +31,7 @@ commit messages
          1. THEN the Plan of another repo passes
       7. WHEN a Plan line of another repo is misspelled
          1. THEN it fails with the same fix
+2. A Plan trailer needs a readable HEAD
+   1. GIVEN Developer has a repo whose git cannot read the HEAD commit
+      1. WHEN `plan-trailer` runs without a message
+         1. THEN it reports info instead of failing

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/may-journal/fitness-checks/internal/git"
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
@@ -64,10 +65,18 @@ type openPR struct {
 func run(root string, _ []string) (checkkit.Result, error) {
 	repo := gitx.OriginSlug(root)
 	if msg, provided := checkkit.CtxMessage(); provided {
-		return judgeMessage(root, msg, repo), nil
+		return judgeMessage(root, msg, repo)
 	}
-	if pr, base, ok := eventPR(); ok {
-		return judgeBranch(repo, prCommits(root, pr.head, base), pr), nil
+	pr, base, ok, err := eventPR()
+	if err != nil {
+		return checkkit.Result{}, err
+	}
+	if ok {
+		commits, err := prCommits(root, pr.head, base)
+		if err != nil {
+			return checkkit.Result{}, err
+		}
+		return judgeBranch(repo, commits, pr), nil
 	}
 	return checkkit.Pass(0), nil
 }
@@ -82,17 +91,21 @@ func MessageLinks(msg, repo string) []string {
 // judgeMessage judges a proposed message that links an Issue against the
 // branch commits and the open PR. When the runner's probe found GitHub's
 // API host unreachable, it skips the open PR read and notes that instead.
-func judgeMessage(root, msg, repo string) checkkit.Result {
+func judgeMessage(root, msg, repo string) (checkkit.Result, error) {
 	if len(MessageLinks(msg, repo)) == 0 {
-		return checkkit.Pass(1)
+		return checkkit.Pass(1), nil
+	}
+	prior, err := branchCommits(root)
+	if err != nil {
+		return checkkit.Result{}, err
 	}
 	note := checkkit.Offline("the open PR read")
 	if note == "" {
-		return judge(msg, repo, branchCommits(root), branchPR())
+		return judge(msg, repo, prior, branchPR()), nil
 	}
-	result := judge(msg, repo, branchCommits(root), nil)
+	result := judge(msg, repo, prior, nil)
 	result.Info = append(result.Info, note)
-	return result
+	return result, nil
 }
 
 // judge fails each Issue the proposed message links that an earlier branch
@@ -207,8 +220,15 @@ func contains(list []string, s string) bool {
 
 // branchCommits lists the commits already on the branch, leaving out HEAD
 // when the new commit amends it.
-func branchCommits(root string) []earlier {
-	shas := gitx.OwnCommits(root, "HEAD", gitx.CurrentBranch(root))
+func branchCommits(root string) ([]earlier, error) {
+	branch, err := gitx.Repo(root).CurrentBranch()
+	if err != nil {
+		return nil, err
+	}
+	shas, err := git.OwnCommits(root, "HEAD", branch, gitx.DefaultBase(root))
+	if err != nil {
+		return nil, err
+	}
 	if os.Getenv(amendEnv) == "1" && len(shas) > 0 {
 		shas = shas[1:]
 	}
@@ -216,8 +236,11 @@ func branchCommits(root string) []earlier {
 }
 
 // prCommits lists a pull request's commits, oldest first.
-func prCommits(root, head, base string) []earlier {
-	shas := gitx.BranchCommits(root, head, base)
+func prCommits(root, head, base string) ([]earlier, error) {
+	shas, err := gitx.Repo(root).BranchCommits(head, base)
+	if err != nil {
+		return nil, err
+	}
 	for i, j := 0, len(shas)-1; i < j; i, j = i+1, j-1 {
 		shas[i], shas[j] = shas[j], shas[i]
 	}
@@ -226,14 +249,21 @@ func prCommits(root, head, base string) []earlier {
 
 // describeCommits reads each commit's message, subject, and author date.
 // The author date survives a rebase, so rewriting history keeps it.
-func describeCommits(root string, shas []string) []earlier {
+func describeCommits(root string, shas []string) ([]earlier, error) {
 	out := make([]earlier, 0, len(shas))
 	for _, sha := range shas {
-		m := gitx.Message(root, sha)
-		authored, _ := time.Parse(time.RFC3339, strings.TrimSpace(gitx.Format(root, sha, "%aI")))
+		m, err := gitx.Repo(root).Message(sha)
+		if err != nil {
+			return nil, err
+		}
+		date, err := gitx.Repo(root).Format(sha, "%aI")
+		if err != nil {
+			return nil, err
+		}
+		authored, _ := time.Parse(time.RFC3339, strings.TrimSpace(date))
 		out = append(out, earlier{sha: sha, subject: strings.SplitN(strings.TrimSpace(m), "\n", 2)[0], message: m, authored: authored})
 	}
-	return out
+	return out, nil
 }
 
 // branchPR returns the current branch's open PR through gh, or nil with a
@@ -259,17 +289,18 @@ func branchPR() *openPR {
 // eventPR reads the pull request from the GitHub Actions event payload, with
 // the base ref its commits are counted from. ok is false outside a pull
 // request run.
-func eventPR() (pr *openPR, base string, ok bool) {
+func eventPR() (pr *openPR, base string, ok bool, err error) {
 	ref := os.Getenv("GITHUB_BASE_REF")
 	path := os.Getenv("GITHUB_EVENT_PATH")
 	if ref == "" || path == "" {
-		return nil, "", false
+		return nil, "", false, nil
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, "", false
+		return nil, "", false, checkkit.Internal(fmt.Errorf("cannot read the pull request event: %w", err))
 	}
-	return parseEvent(data, "origin/"+ref)
+	pr, base, ok = parseEvent(data, "origin/"+ref)
+	return pr, base, ok, nil
 }
 
 // parseEvent is the pure payload decoder behind eventPR.

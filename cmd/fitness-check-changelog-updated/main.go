@@ -3,10 +3,10 @@ package main
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 
+	"github.com/may-journal/fitness-checks/internal/git"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/changelog"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
@@ -29,43 +29,36 @@ const (
 	labelEntryFile = "Changelog entry file"
 )
 
-// stagedDiff returns raw `git diff --cached` output for root; a variable so
-// tests can inject fixed diffs. Failures degrade to whatever stdout produced,
-// mirroring the TS execSyncResult behavior.
-var stagedDiff = func(root string) string {
-	cmd := exec.Command("git", "diff", "--cached")
-	cmd.Dir = root
-	out, _ := cmd.Output()
-	return string(out)
+// stagedDiff returns raw `git diff --cached` output for root.
+func stagedDiff(root string) (string, error) {
+	return git.Output(root, "diff", "--cached")
 }
 
 // replayInProgress reports whether Git is mid-merge, mid-cherry-pick, or
 // mid-revert, which replays old entry additions the freshness gates must skip.
-// It is a variable so tests can pin it.
-var replayInProgress = func(root string) bool {
+func replayInProgress(root string) (bool, error) {
 	for _, ref := range []string{"MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD"} {
-		if gitStateFileExists(root, ref) {
-			return true
+		found, err := gitStateFileExists(root, ref)
+		if err != nil || found {
+			return found, err
 		}
 	}
-	return false
+	return false, nil
 }
 
 // gitStateFileExists reports whether Git's <ref> state file exists, found with
 // `git rev-parse --git-path` so a .git file works too.
-func gitStateFileExists(root, ref string) bool {
-	cmd := exec.Command("git", "rev-parse", "--git-path", ref)
-	cmd.Dir = root
-	out, err := cmd.Output()
+func gitStateFileExists(root, ref string) (bool, error) {
+	out, err := git.Output(root, "rev-parse", "--git-path", ref)
 	if err != nil {
-		return false
+		return false, err
 	}
-	path := strings.TrimSpace(string(out))
+	path := strings.TrimSpace(out)
 	if !filepath.IsAbs(path) {
 		path = filepath.Join(root, path)
 	}
 	_, statErr := os.Stat(path)
-	return statErr == nil
+	return statErr == nil, nil
 }
 
 func main() {
@@ -80,17 +73,35 @@ func main() {
 }
 
 func run(root string, _ []string) (checkkit.Result, error) {
-	if replayInProgress(root) {
-		return checkkit.Pass(0), nil
+	staged, err := stagedFiles(root)
+	if err != nil || len(staged) == 0 {
+		return checkkit.Pass(0), err
 	}
-	staged := resolveStagedFiles(root)
-	if len(staged) == 0 {
-		return checkkit.Pass(0), nil
+	return judgeStaged(root)
+}
+
+// stagedFiles is the files to judge, none while a replay is in progress.
+func stagedFiles(root string) ([]string, error) {
+	staged, err := resolveStagedFiles(root)
+	if err != nil || len(staged) == 0 {
+		return nil, err
 	}
+	if replaying, err := replayInProgress(root); err != nil || replaying {
+		return nil, err
+	}
+	return staged, nil
+}
+
+// judgeStaged fails a commit with a wrong entry file, else judges the diff.
+func judgeStaged(root string) (checkkit.Result, error) {
 	if errs, err := entryErrors(root); err != nil || len(errs) > 0 {
 		return checkkit.Fail(1, errs...), err
 	}
-	return judge(parseStagedDiff(stagedDiff(root))), nil
+	diff, err := stagedDiff(root)
+	if err != nil {
+		return checkkit.Result{}, err
+	}
+	return judge(parseStagedDiff(diff)), nil
 }
 
 // entryErrors fails a commit that edits an entry file a release holds.
@@ -123,11 +134,11 @@ func checkOneEntry(root string) (msg string, ok bool) {
 
 // resolveStagedFiles prefers the runner-provided FITNESS_STAGED_FILES (even
 // when present but empty); standalone runs fall back to asking git.
-func resolveStagedFiles(root string) []string {
+func resolveStagedFiles(root string) ([]string, error) {
 	if _, present := os.LookupEnv("FITNESS_STAGED_FILES"); present {
-		return checkkit.StagedFiles()
+		return checkkit.StagedFiles(), nil
 	}
-	return gitx.StagedFiles(root)
+	return gitx.Repo(root).StagedFiles()
 }
 
 // diffFile is one file's added lines from the staged diff, space-joined to read,

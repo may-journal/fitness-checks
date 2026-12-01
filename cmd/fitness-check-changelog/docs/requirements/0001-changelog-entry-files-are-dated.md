@@ -34,3 +34,7 @@ entry files
          1. THEN it is not judged
          2. THEN a moved package version is not judged either
          3. THEN the entry files still pass
+2. Entry files need to be readable
+   1. GIVEN Developer has an entry file that cannot be read
+      1. WHEN `changelog` runs
+         1. THEN it reports info instead of failing

@@ -32,3 +32,7 @@ entry files
          1. THEN each error names its own file
       5. WHEN the repo has only a `CHANGELOG.md`
          1. THEN it passes with no files
+2. Entry file bullets need to be readable
+   1. GIVEN Developer has an entry file that cannot be read
+      1. WHEN `changelog-bullets` runs
+         1. THEN it reports info instead of failing

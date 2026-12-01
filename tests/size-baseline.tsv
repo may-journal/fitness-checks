@@ -1,12 +1,16 @@
 # Sizes in bytes of each check program built for linux on arm64 with path trimming and stripping.
 fitness-check-adr-as-issue	4718754
 fitness-check-adr-checks	4718754
-fitness-check-architecture-actors	6881442
-fitness-check-architecture-code	6946978
-fitness-check-architecture-components	6946978
-fitness-check-architecture-containers	6881442
-fitness-check-architecture-contract	6881442
-fitness-check-architecture-journey	7012514
+fitness-check-architecture-actors	7471266
+fitness-check-architecture-code	7471266
+fitness-check-architecture-components	7602338
+fitness-check-architecture-containers	7471266
+fitness-check-architecture-contract	7471266
+fitness-check-architecture-journey	7471266
+fitness-check-architecture-model-go	7143586
+fitness-check-architecture-model-java	7143586
+fitness-check-architecture-model-node	7143586
+fitness-check-architecture-model-swift	7143586
 fitness-check-build-output-untracked	6291618
 fitness-check-changelog	3997858
 fitness-check-changelog-bullets	3997858
@@ -50,7 +54,7 @@ fitness-check-no-plans-dir	4128930
 fitness-check-node-version	4784290
 fitness-check-open-questions	4194466
 fitness-check-plan-structure	3997858
-fitness-check-plan-trailer	4128930
+fitness-check-plan-trailer	4063394
 fitness-check-pr-closes-issue	3997858
 fitness-check-pr-structure	3997858
 fitness-check-prettier	4718754
@@ -66,6 +70,7 @@ fitness-check-spotless	4718754
 fitness-check-swift-storybook-requirements	5308578
 fitness-check-swiftlint	4784290
 fitness-check-text-readability	4849826
+fitness-check-toggle-owned-variants	4849826
 fitness-check-vitest-coverage-exclude	4718754
 fitness-check-vitest-coverage-full	4718754
 fitness-check-workflow-ref-exists	4718754

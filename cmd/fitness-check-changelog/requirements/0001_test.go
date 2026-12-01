@@ -4,6 +4,8 @@
 package requirements
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/may-journal/fitness-checks/internal/acceptance"
@@ -79,6 +81,19 @@ func Test0001_1(t *testing.T) {
 		out, code := changelogRun(t, files)
 		sees(t, out, code, 0, "All 1 checks passed")
 		passedWith(t, out, "changelog", "2")
+	})
+}
+
+func Test0001_2(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.2 an unreadable entry file reports info, not a failure", func(t *testing.T) {
+		t.Parallel()
+		repo := example(t, "happyRepo", withEntries(map[string]string{
+			"2026-10-10-0900-older-change": entryFileText("2026.10.10.0900", "Fix: older change."),
+		}))
+		acceptance.MustDo(t, os.Chmod(filepath.Join(repo, "changelog", "2026-10-10-0900-older-change.md"), 0))
+		out, code := fitness(t, repo, nil, "changelog")
+		acceptance.ShowsInfo(t, out, code, "changelog", "permission denied")
 	})
 }
 

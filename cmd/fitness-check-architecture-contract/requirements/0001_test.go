@@ -227,6 +227,18 @@ func Test0001_2(t *testing.T) {
 	})
 }
 
+func Test0001_3(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.3 --model prints no model, as the language checks print it", func(t *testing.T) {
+		t.Parallel()
+		out, code := fitness(t, example(t, "happyRepo", nil), nil, acCheck, "--model")
+		sees(t, out, code, 0)
+		if strings.Contains(out, `"componentEdges"`) {
+			t.Errorf("the contract check printed a model:\n%s", out)
+		}
+	})
+}
+
 // acBreak replaces old with new in view of the default fixture and expects
 // the error want.
 type acBreak struct{ view, old, new, want string }

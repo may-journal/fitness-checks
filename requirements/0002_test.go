@@ -122,7 +122,7 @@ func Test0002_1(t *testing.T) {
 func Test0002_2(t *testing.T) {
 	t.Parallel()
 	runCases(t, []edgeCase{
-		{"repo with nothing to judge passes", func(t *testing.T) {
+		{"0002.2.1 repo with nothing to judge passes", func(t *testing.T) {
 			t.Parallel()
 			repo := example(t, "happyRepo", nil)
 			out, _ := fitness(t, repo, nil)
@@ -133,7 +133,20 @@ func Test0002_2(t *testing.T) {
 			out, _ = fitness(t, fixtures, nil, "gofmt")
 			passedWithNoFiles(t, out, "gofmt")
 		}},
-		{"result rows list every check once", func(t *testing.T) {
+		{"0002.2.2 an XcodeGen resource entry is no code to judge", func(t *testing.T) {
+			t.Parallel()
+			m := acceptance.ModelOf(t, "architecture-model-swift", acceptance.With(acceptance.AcFixture(acceptance.AcRoot), map[string]string{
+				".fitnessrc.json":            "{}\n",
+				"project.yml":                "name: App\ntargets:\n  App:\n    type: application\n    platform: iOS\n    sources: [App, Settings.bundle, Info.plist]\n",
+				"App/App.swift":              "import SwiftUI\n\n@main\nstruct App: SwiftUI.App {\n    var body: some Scene { WindowGroup { Text(\"hi\") } }\n}\n",
+				"Settings.bundle/Root.plist": "{}\n",
+				"Info.plist":                 "x\n",
+			}))
+			if len(m.Errors) != 0 {
+				t.Errorf("errors %q, want none for the resource entries", m.Errors)
+			}
+		}},
+		{"0002.2.1 result rows list every check once", func(t *testing.T) {
 			t.Parallel()
 			repo := example(t, "happyRepo", nil)
 			out, _ := fitness(t, repo, nil)
@@ -198,6 +211,12 @@ func Test0002_3(t *testing.T) {
 			mustDo(t, os.Chmod(filepath.Join(repo, "docs", "requirements", "0001-adds-numbers.md"), 0o000))
 			out, code := fitness(t, repo, nil, "requirements")
 			showsInfo(t, out, code, "requirements", "docs/requirements/0001-adds-numbers.md: skipped, cannot be read (permission denied)")
+		}},
+		{"a git that cannot answer is named as info", func(t *testing.T) {
+			t.Parallel()
+			env := acceptance.CrashingGit(t, "log -", "fatal: bad object HEAD")
+			out, code := fitness(t, example(t, "happyRepo", nil), []string{env}, "plan-trailer")
+			showsInfo(t, out, code, "plan-trailer", "bad object HEAD")
 		}},
 		{"history git cannot replay passes with info", func(t *testing.T) {
 			t.Parallel()
@@ -298,6 +317,7 @@ const catalogRows = `
 adr-as-issue adr-checks
 architecture-actors architecture-code architecture-components
 architecture-containers architecture-contract architecture-journey
+architecture-model-go architecture-model-java architecture-model-node architecture-model-swift
 build-output-untracked changelog changelog-bullets changelog-updated
 comment-structure commit-attribution cspell doc-template duplicate-code
 epic-structure gitignore-why issue-checklist issue-link-once local-branch
@@ -309,7 +329,7 @@ mermaid-level-bleed mermaid-syntax no-contrastive-reframing no-fitness-front-mat
 no-plans-dir open-questions plan-structure
 plan-trailer pr-closes-issue pr-structure prose-budget read-repo-first readme-behavior
 release-changelog repeated-string-literals requirements requirements-changed
-semantic-commit swift-storybook-requirements text-readability workflow-ref-exists workflow-reporting
+semantic-commit swift-storybook-requirements text-readability toggle-owned-variants workflow-ref-exists workflow-reporting
 workflow-scripts
 go-complexity go-test go-vet gofmt
 localized-text swiftlint

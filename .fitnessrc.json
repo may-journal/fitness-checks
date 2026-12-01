@@ -1,4 +1,14 @@
 {
+  "architecture": {
+    "componentFolders": [
+      "internal"
+    ],
+    "groups": {
+      "Check programs": [
+        "cmd/fitness-check-*"
+      ]
+    }
+  },
   "checkVersions": {
     "*": "v1"
   },
@@ -11,6 +21,10 @@
     "cmd/fitness-check-architecture-containers",
     "cmd/fitness-check-architecture-contract",
     "cmd/fitness-check-architecture-journey",
+    "cmd/fitness-check-architecture-model-go",
+    "cmd/fitness-check-architecture-model-java",
+    "cmd/fitness-check-architecture-model-node",
+    "cmd/fitness-check-architecture-model-swift",
     "cmd/fitness-check-build-output-untracked",
     "cmd/fitness-check-changelog",
     "cmd/fitness-check-changelog-bullets",
@@ -70,6 +84,7 @@
     "cmd/fitness-check-swift-storybook-requirements",
     "cmd/fitness-check-swiftlint",
     "cmd/fitness-check-text-readability",
+    "cmd/fitness-check-toggle-owned-variants",
     "cmd/fitness-check-vitest-coverage-exclude",
     "cmd/fitness-check-vitest-coverage-full",
     "cmd/fitness-check-workflow-ref-exists",

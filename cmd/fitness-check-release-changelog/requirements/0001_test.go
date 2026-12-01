@@ -5,6 +5,7 @@ package requirements
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/may-journal/fitness-checks/internal/acceptance"
@@ -64,6 +65,17 @@ func Test0001_1(t *testing.T) {
 			out, code := acceptance.Fitness(t, repo, nil, "release-changelog")
 			acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 		}
+	})
+}
+
+func Test0001_2(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.2 an unreadable version file reports info, not a failure", func(t *testing.T) {
+		t.Parallel()
+		repo := acceptance.Example(t, "happyRepo", map[string]string{".release-please-manifest.json": `{".":"1.2.3"}` + "\n", "version.txt": "1.2.3\n"})
+		acceptance.MustDo(t, os.Chmod(filepath.Join(repo, "version.txt"), 0))
+		out, code := acceptance.Fitness(t, repo, nil, "release-changelog")
+		acceptance.ShowsInfo(t, out, code, "release-changelog", "cannot read version.txt")
 	})
 }
 

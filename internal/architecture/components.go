@@ -19,7 +19,13 @@ type Components struct {
 
 // Components gives every product source one owner, requires every reference
 // between owners to be drawn, and proves the evidence edge rows link.
+//
+// A generated view fails only when it differs from what ViewsFix writes
+// from the model the code states.
 func (m *Model) Components() Components {
+	if stale, generated := m.generatedErrors(componentsView); generated {
+		return Components{Errors: stale, Files: m.viewCount(componentsView)}
+	}
 	c := newComponents(m)
 	for _, s := range m.Sources {
 		c.own(s)
