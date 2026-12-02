@@ -1,4 +1,4 @@
-// cspell:ignore LICENCE
+// cspell:ignore licen
 
 // Package textfile is the one rule for which tracked files a prose check
 // judges, and for the lines of copy each one holds.
@@ -26,7 +26,8 @@ import (
 var vendored = []string{"node_modules", "vendor", "Pods", "Carthage", "third_party"}
 
 // license matches a license text, which a repo copies as its author wrote it.
-const license = `(^|/)(LICENSE|LICENCE|COPYING|NOTICE)(\.txt)?$`
+// The name may be in any case, with a suffix in capitals such as `-MIT` and a text extension.
+const license = `(^|/)(?i:licen[sc]e|unlicense|copying|notice)([-.][A-Z0-9][A-Z0-9.-]*)?(\.(txt|md|rst))?$`
 
 // Exclude is a prose check's Exclude pattern: vendored folders and license texts.
 func Exclude() string {
@@ -42,9 +43,9 @@ type File struct {
 	Text string
 }
 
-// Markdown reports a Markdown or MDX file, which a check reads by its structure.
+// Markdown reports a Markdown file, which a check reads by its structure.
 func (f File) Markdown() bool {
-	return mdx.HasExt(f.Rel, mdx.WithMDX)
+	return mdx.IsMarkdown(f.Rel)
 }
 
 // Code reports a source file whose comments the comments package reads.
@@ -104,6 +105,7 @@ func scanOne(root, rel string, judge func(File) ([]string, bool)) scanned {
 	if err != nil {
 		return scanned{skipped: walkfs.Unreadable(rel, err)}
 	}
+	data = asUTF8(data)
 	if !IsText(data) {
 		return scanned{}
 	}
@@ -115,6 +117,7 @@ func scanOne(root, rel string, judge func(File) ([]string, bool)) scanned {
 const probeBytes = 8192
 
 // read returns the file at name, stopping after probeBytes when they hold a NUL, so a large binary costs one small read.
+// A UTF-16 file holds NUL bytes too, so its byte order mark lets the read go on.
 func read(name string) ([]byte, error) {
 	f, err := os.Open(name)
 	if err != nil {
@@ -123,7 +126,7 @@ func read(name string) ([]byte, error) {
 	defer f.Close()
 	probe := make([]byte, probeBytes)
 	n, _ := io.ReadFull(f, probe)
-	if bytes.IndexByte(probe[:n], 0) >= 0 {
+	if utf16Order(probe[:n]) == nil && bytes.IndexByte(probe[:n], 0) >= 0 {
 		return probe[:n], nil
 	}
 	rest, err := io.ReadAll(f)

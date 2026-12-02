@@ -99,13 +99,16 @@ func (w *jsonWalk) members(object bool, key string) error {
 	return err
 }
 
-// yamlLines returns the string values of a YAML document and never its keys, or false when it does not parse.
+// yamlLines returns the string values of each document of a YAML file and never its keys, or false when one does not parse.
 func yamlLines(text string) (lines []Line, ok bool) {
-	var doc yaml.Node
-	if yaml.Unmarshal([]byte(text), &doc) != nil {
-		return nil, false
+	dec := yaml.NewDecoder(strings.NewReader(text))
+	for {
+		var doc yaml.Node
+		if err := dec.Decode(&doc); err != nil {
+			return lines, errors.Is(err, io.EOF)
+		}
+		lines = append(lines, yamlValues(&doc)...)
 	}
-	return yamlValues(&doc), true
 }
 
 // yamlValues returns the lines of each string under n, leaving out every mapping key.
@@ -128,9 +131,9 @@ func yamlKey(n *yaml.Node, i int) bool {
 }
 
 // scalarLines returns the lines of one YAML string, numbered as the file numbers them.
-// A block scalar starts on the line after its marker, and any other string sits on one line.
+// A literal block starts on the line after its marker, and any other string sits on the line it opens on.
 func scalarLines(n *yaml.Node) []Line {
-	if n.Style&(yaml.LiteralStyle|yaml.FoldedStyle) == 0 {
+	if n.Style&yaml.LiteralStyle == 0 {
 		return valueLines(n.Line, n.Value)
 	}
 	var out []Line
@@ -142,10 +145,21 @@ func scalarLines(n *yaml.Node) []Line {
 	return out
 }
 
-// cellLines returns each cell of a delimited file; ok is false when it does not parse.
-func cellLines(text string, comma rune) (lines []Line, ok bool) {
+// tabLines returns each cell of a tab-separated file, which quotes nothing.
+func tabLines(text string) ([]Line, bool) {
+	var lines []Line
+	for i, row := range strings.Split(text, "\n") {
+		for _, cell := range strings.Split(row, "\t") {
+			lines = append(lines, valueLines(i+1, cell)...)
+		}
+	}
+	return lines, true
+}
+
+// commaLines returns each cell of a comma-separated file; ok is false when it does not parse.
+func commaLines(text string) (lines []Line, ok bool) {
 	r := csv.NewReader(strings.NewReader(text))
-	r.Comma, r.FieldsPerRecord, r.LazyQuotes = comma, -1, true
+	r.FieldsPerRecord = -1
 	for {
 		record, err := r.Read()
 		if err != nil {
@@ -179,6 +193,8 @@ func set(names ...string) map[string]bool {
 // markup folds the tokens of an HTML or XML document into lines of copy.
 type markup struct {
 	lines []Line
+	// labels holds the attribute values a person reads, kept apart so none splits a paragraph.
+	labels []Line
 	// line is the line the next token starts on.
 	line int
 	// unread counts the open elements whose text is code.
@@ -195,7 +211,7 @@ func markupLines(text string) []Line {
 	for {
 		kind := z.Next()
 		if kind == html.ErrorToken {
-			return m.lines
+			return append(m.lines, m.labels...)
 		}
 		raw := string(z.Raw())
 		m.token(z, kind, raw)
@@ -268,7 +284,7 @@ func (m *markup) attrs(z *html.Tokenizer, name string) {
 		var key, val []byte
 		key, val, more = z.TagAttr()
 		if readAttr(name, string(key)) {
-			m.lines = append(m.lines, valueLines(m.line, string(val))...)
+			m.labels = append(m.labels, valueLines(m.line, string(val))...)
 		}
 	}
 }

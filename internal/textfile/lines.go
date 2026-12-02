@@ -36,8 +36,8 @@ func Lines(f File) []Line {
 // byExt holds the parser of each format told by its extension.
 var byExt = map[string]func(text string) ([]Line, bool){
 	".strings": func(text string) ([]Line, bool) { return stringsLines(text), true },
-	".csv":     func(text string) ([]Line, bool) { return cellLines(text, ',') },
-	".tsv":     func(text string) ([]Line, bool) { return cellLines(text, '\t') },
+	".csv":     commaLines,
+	".tsv":     tabLines,
 	".yml":     yamlLines,
 	".yaml":    yamlLines,
 }
@@ -113,20 +113,6 @@ func valueLines(num int, value string) []Line {
 	for _, raw := range strings.Split(value, "\n") {
 		if line, ok := copyLine(num, raw); ok {
 			out = append(out, line)
-		}
-	}
-	return out
-}
-
-// stringsEntry is one `"key" = "value";` line of a `.strings` file, its value in group 1.
-var stringsEntry = regexp.MustCompile(`^\s*"(?:[^"\\]|\\.)*"\s*=\s*"((?:[^"\\]|\\.)*)"\s*;`)
-
-// stringsLines returns the values of a `.strings` file, leaving out its keys and comments.
-func stringsLines(text string) []Line {
-	var out []Line
-	for i, raw := range strings.Split(text, "\n") {
-		if m := stringsEntry.FindStringSubmatch(raw); m != nil {
-			out = append(out, valueLines(i+1, strings.ReplaceAll(m[1], `\n`, "\n"))...)
 		}
 	}
 	return out
