@@ -16,7 +16,7 @@ lines of copy the check judges
 
 1. Dashes fail
    1. GIVEN Developer has copy in tracked text files
-      1. WHEN a line holds an em dash or an en dash
+      1. WHEN a line holds an em dash or an en dash or a look-alike or the entity of one
          1. THEN it fails naming the file with the line
          2. THEN it names the dash plus what to write instead
          3. THEN it quotes the copy around the dash
@@ -34,5 +34,5 @@ lines of copy the check judges
          1. THEN no finding names that line
       3. WHEN a string catalog key or a catalog comment or a code comment or a test holds a dash
          1. THEN no key or comment or test is judged
-      4. WHEN source code sets a hyphen between spaces
-         1. THEN it passes since it may be a minus sign
+      4. WHEN source code or a command in a parsed value sets a hyphen between spaces
+         1. THEN it passes since it may be a minus sign or an option

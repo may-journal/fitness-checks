@@ -30,7 +30,7 @@ func run(root string, _ []string) (checkkit.Result, error) {
 }
 
 // copyLines returns the lines of copy in f with the kinds of dash that fail there.
-// Markdown prose and the copy a parser finds meet every kind, and source code only the two glyphs.
+// Markdown prose and the copy of other files meet every kind, and source code only the glyphs.
 func copyLines(f textfile.File) ([]textfile.Line, []dash) {
 	if f.Markdown() {
 		return markdownLines(f.Text), dashes
@@ -38,7 +38,7 @@ func copyLines(f textfile.File) ([]textfile.Line, []dash) {
 	if lines := textfile.Lines(f); len(lines) > 0 {
 		return lines, dashes
 	}
-	return glyphLines(f), dashes[:glyphs]
+	return glyphLines(f), glyphs
 }
 
 // dash is one kind of dash the check fails: what finds it, its name in a message, and what to write instead.
@@ -47,34 +47,59 @@ type dash struct {
 	name, fix string
 }
 
-// between is what a hyphen used as a dash stands between: the end of one word and the start of the next.
+// The parts of a hyphen used as a dash: the spaces around it, and what it stands between.
+// A pipe, another hyphen or an arrow head beside it marks a table, a flag or an arrow.
 const (
-	wordEnd   = `[\p{L}\p{N})\]"'\x{201D}\x{2019}.,!?:;%]`
-	wordStart = `["'\x{201C}\x{2018}(\[]?[\p{L}\p{N}]`
+	space  = `[\s\x{00A0}\x{2009}\x{202F}]`
+	before = `[^\s\x{00A0}\x{2009}\x{202F}|\-]`
+	after  = `[^\s\x{00A0}\x{2009}\x{202F}|\->]`
+	spaced = before + space + `+-{1,3}(?:` + space + `+` + after + `|$)`
+	// doubled is a double hyphen that joins two words, or that ends one.
+	doubled = `[\p{L}\p{N}]{2,}--[\p{L}\p{N}]{2,}|[\p{L}\p{N}]-{2,3}` + space
 )
 
-// dashes lists the three kinds in the order a line reports them, the glyphs first.
-// A hyphen is a dash with a space on both sides, or doubled between two words.
-var dashes = []dash{
-	{regexp.MustCompile(`\x{2014}`), "an em dash", "write a comma, a colon or a period instead"},
-	{regexp.MustCompile(`\x{2013}`), "an en dash", `write "to" or a hyphen with no space instead`},
-	{regexp.MustCompile(wordEnd + `\s+-{1,3}\s+` + wordStart + `|\p{L}{2,}--\p{L}{2,}`), "a hyphen used as a dash", "write a comma, a colon or a period instead"},
-}
+// The fix each kind of dash names.
+const (
+	rewrite = "write a comma, a colon or a period instead"
+	respell = `write "to" or a hyphen with no space instead`
+)
 
-// glyphs counts the kinds of dash that are a character of their own.
-const glyphs = 2
+// The kinds of dash, each with the glyphs that look like it, and the lists a line is judged by.
+var (
+	emDash = dash{regexp.MustCompile(`[\x{2014}\x{2015}\x{2E3A}\x{2E3B}]`), "an em dash", rewrite}
+	enDash = dash{regexp.MustCompile(`[\x{2012}\x{2013}]`), "an en dash", respell}
+	hyphen = dash{regexp.MustCompile(spaced + `|` + doubled), "a hyphen used as a dash", rewrite}
+	// lone is a single hyphen between spaces, the one form judged in a parsed value.
+	lone = dash{regexp.MustCompile(before + space + `+-` + space + `+` + after), hyphen.name, rewrite}
 
-// fileErrors reports each of kinds once for each line that holds it.
+	glyphs = []dash{emDash, enDash}
+	dashes = []dash{emDash, enDash, hyphen}
+	values = []dash{emDash, enDash, lone}
+)
+
+// fileErrors reports each kind of dash once for each line that holds it.
 func fileErrors(rel string, lines []textfile.Line, kinds []dash) []string {
 	var errs []string
 	for _, l := range lines {
-		for _, d := range kinds {
+		for _, d := range kindsOf(l, kinds) {
 			if at := d.find.FindStringIndex(l.Text); at != nil {
 				errs = append(errs, fmt.Sprintf("%s:%d: %s; %s: %q", rel, l.Num, d.name, d.fix, around(l.Text, at[0])))
 			}
 		}
 	}
 	return errs
+}
+
+// kindsOf narrows kinds for a parsed value, which may hold a command or a formula.
+// Only a lone hyphen is judged there, and only when the value is made of plain words.
+func kindsOf(l textfile.Line, kinds []dash) []dash {
+	switch {
+	case !l.Value:
+		return kinds
+	case textfile.Wordy(l.Text):
+		return values
+	}
+	return glyphs
 }
 
 // reach is how many characters of a line a message shows on each side of a dash.

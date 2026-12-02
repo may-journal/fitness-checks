@@ -137,7 +137,7 @@ func scalarLines(n *yaml.Node) []Line {
 	if n.Style&yaml.LiteralStyle == 0 {
 		return valueLines(n.Line, n.Value)
 	}
-	return split(n.Value, func(i int) int { return n.Line + 1 + i })
+	return values(split(n.Value, func(i int) int { return n.Line + 1 + i }))
 }
 
 // tabLines returns each cell of a tab-separated file, which quotes nothing.
