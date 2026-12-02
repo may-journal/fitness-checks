@@ -20,6 +20,7 @@ PR bodies
          1. THEN `pr-closes-issue` passes it
       2. WHEN it only references an issue or spaces the number
          1. THEN it fails for lack of a closing keyword
+         2. THEN the message holds no dash
       3. WHEN it says it implements an issue without closing it
          1. THEN it fails naming each unclosed issue
       4. WHEN the keyword sits only inside code or an HTML comment

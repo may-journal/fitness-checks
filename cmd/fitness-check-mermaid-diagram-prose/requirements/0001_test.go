@@ -34,7 +34,7 @@ func prose(t *testing.T, files map[string]string, args ...string) (string, int) 
 
 // finding is the message a user sees for one prose label in docs/arch.md.
 func finding(label string) string {
-	return `docs/arch.md: diagram at line 3 has a relationship label with prose ("` + label + `") — put descriptions in the callout table`
+	return `docs/arch.md: diagram at line 3 has a relationship label with prose ("` + label + `"); put descriptions in the callout table`
 }
 
 func Test0001_1(t *testing.T) {

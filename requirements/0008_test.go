@@ -136,7 +136,7 @@ var movedChecks = []string{
 	"markdown-filename-kebab-case", "markdown-links", "markdown-no-bold-italic",
 	"mermaid-callout-why", "mermaid-callouts", "mermaid-diagram-prose",
 	"mermaid-diagram-table-gap", "mermaid-legend", "mermaid-level-bleed", "mermaid-syntax",
-	"no-contrastive-reframing", "no-eslint-disable", "no-fitness-front-matter",
+	"no-contrastive-reframing", "no-dashes", "no-eslint-disable", "no-fitness-front-matter",
 	"no-plans-dir", "node-version", "open-questions", "plan-structure", "plan-trailer",
 	"pr-closes-issue", "pr-structure", "prettier", "prose-budget", "read-repo-first", "readme-behavior",
 	"release-changelog", "repeated-string-literals", "requirements", "requirements-changed",

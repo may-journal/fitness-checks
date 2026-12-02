@@ -28,6 +28,7 @@ repos with a `package.json`
    2. GIVEN it has an install
       1. WHEN a dependency of any kind is behind its latest version
          1. THEN it fails naming each as `name: current → latest`
+         2. THEN the lead line holds no dash
       2. WHEN a declared dependency is not installed
          1. THEN it fails as `name: missing → latest`
       3. WHEN a workspace declares a stale dependency

@@ -63,7 +63,7 @@ func precedingDiagram(blocks []mermaid.DocBlock, i int, paired map[*mermaid.Call
 }
 
 // gapErrors reports each non-blank, non-caption line between prev's closing
-// fence and the table header — the prose that belongs in the table instead.
+// fence and the table header; the prose that belongs in the table instead.
 func gapErrors(file string, lines []string, prev *mermaid.DiagramBlock, table *mermaid.CalloutTableBlock) []string {
 	var errors []string
 	for ln := closingFenceLine(lines, prev.Line) + 1; ln < table.Line; ln++ {
@@ -72,7 +72,7 @@ func gapErrors(file string, lines []string, prev *mermaid.DiagramBlock, table *m
 			continue
 		}
 		errors = append(errors, fmt.Sprintf(
-			"%s: prose between the diagram and its callout table (line %d) — move detail into the callout table",
+			"%s: prose between the diagram and its callout table (line %d); move detail into the callout table",
 			file, ln))
 	}
 	return errors

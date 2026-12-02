@@ -48,6 +48,7 @@ fitness-check-mermaid-legend	4194466
 fitness-check-mermaid-level-bleed	4194466
 fitness-check-mermaid-syntax	4260002
 fitness-check-no-contrastive-reframing	4718754
+fitness-check-no-dashes	6750370
 fitness-check-no-eslint-disable	4718754
 fitness-check-no-fitness-front-matter	4128930
 fitness-check-no-plans-dir	4128930
@@ -58,7 +59,7 @@ fitness-check-plan-trailer	4063394
 fitness-check-pr-closes-issue	3997858
 fitness-check-pr-structure	3997858
 fitness-check-prettier	4718754
-fitness-check-prose-budget	5111970
+fitness-check-prose-budget	7078050
 fitness-check-read-repo-first	4063394
 fitness-check-readme-behavior	4325538
 fitness-check-release-changelog	3997858
@@ -69,7 +70,7 @@ fitness-check-semantic-commit	4128930
 fitness-check-spotless	4718754
 fitness-check-swift-storybook-requirements	5308578
 fitness-check-swiftlint	4784290
-fitness-check-text-readability	4849826
+fitness-check-text-readability	6815906
 fitness-check-toggle-owned-variants	4849826
 fitness-check-vitest-coverage-exclude	4718754
 fitness-check-vitest-coverage-full	4718754

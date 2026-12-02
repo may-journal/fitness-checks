@@ -1,6 +1,6 @@
 # markdown-links
 
-Requires every relative link in every markdown file to resolve to an existing file or directory. Broken relative links survive refactors silently — a docs move or a file deletion leaves pointers that no other check sees. This check makes them commit-blocking.
+Requires every relative link in every markdown file to resolve to an existing file or directory. Broken relative links survive refactors silently; a docs move or a file deletion leaves pointers that no other check sees. This check makes them commit-blocking.
 
 ## Behavior
 

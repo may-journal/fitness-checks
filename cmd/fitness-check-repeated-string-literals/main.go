@@ -178,7 +178,7 @@ func formatDuplicate(value string, locs []location) string {
 	if more := len(locs) - len(shown); more > 0 {
 		where = fmt.Sprintf("%s, +%d more", where, more)
 	}
-	return fmt.Sprintf("\"%s\" appears %d times (%s) — extract a shared constant", value, len(locs), where)
+	return fmt.Sprintf("\"%s\" appears %d times (%s); extract a shared constant", value, len(locs), where)
 }
 
 // findDuplicates returns one error per non-allowed value occurring at least minOccurrences times, most-repeated first, then alphabetical.
@@ -207,10 +207,10 @@ func findDuplicates(scanned []scannedFile, allow map[string]bool) []string {
 type cursor struct {
 	content  string
 	i        int
-	lastWord string // last completed identifier — used to detect module specifiers
+	lastWord string // last completed identifier; used to detect module specifiers
 	line     int
 	out      []literal
-	prev     byte   // last significant byte (0 at start) — used for regex-vs-division
+	prev     byte   // last significant byte (0 at start); used for regex-vs-division
 	word     string // identifier currently being read
 }
 

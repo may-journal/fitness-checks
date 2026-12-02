@@ -26,11 +26,11 @@ const packageJSON = node.Manifest
 const defaultRegistry = "https://registry.npmjs.org"
 
 // internalScope marks workspace packages versioned in-repo, never
-// "outdated" against the registry — the TS INTERNAL_SCOPE regex.
+// "outdated" against the registry; the TS INTERNAL_SCOPE regex.
 const internalScope = "@mayjournal/"
 
 // lead is the first error line, verbatim from the TS enUS.Lead.
-const lead = "Dependencies behind their latest published version — update them (npm install <pkg>@latest) or pin intentionally:"
+const lead = "Dependencies behind their latest published version; update them (npm install <pkg>@latest) or pin intentionally:"
 
 // fetchWorkers bounds the concurrent registry requests.
 const fetchWorkers = 8
@@ -243,7 +243,7 @@ func installedVersion(m manifest, name string) string {
 }
 
 // entryLine is "name: current → latest" when the dependency is behind its
-// latest published version, else empty — the TS entryError. A dependency
+// latest published version, else empty; the TS entryError. A dependency
 // whose latest is unknown (fetch failed) contributes nothing; a declared
 // but uninstalled one reports "missing".
 func entryLine(name, installed, latest string) string {
@@ -259,7 +259,7 @@ func entryLine(name, installed, latest string) string {
 
 // outdatedErrors returns the sorted, de-duplicated behind-latest lines
 // across every manifest. Identical lines (the same dep+version across
-// several workspaces) collapse to one — bumping it is a single action.
+// several workspaces) collapse to one; bumping it is a single action.
 func outdatedErrors(manifests []manifest, latest map[string]string) []string {
 	seen := make(map[string]bool)
 	var out []string

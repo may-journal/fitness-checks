@@ -25,7 +25,7 @@ Numbers match the callout table. "Screen" is terminal output, since each check i
 
 | #   | Description | Why                                                        |
 | --- | ----------- | ---------------------------------------------------------- |
-| 1   | Persona     | Developer or AI agent — same command, same exit codes.     |
+| 1   | Persona     | Developer or AI agent; same command, same exit codes.     |
 | 2   | Screen      | What the invoker sees printed to the terminal.             |
 | 3   | Action      | A command or file edit the invoker performs.               |
 | 4   | System      | A check program's step: judge, report, exit.               |
@@ -40,10 +40,11 @@ flowchart TB
     dev((1 Developer or agent)):::persona
 
     subgraph get["Get the checks"]
-        %% journey-nodes:start 0001 0002 0009
+        %% journey-nodes:start 0001 0002 0009 0013
         req0001[(2 Checks Release And Install On Their Own<br/>Req 0001)]:::system
         req0002[(3 Checks Run Only Where They Apply<br/>Req 0002)]:::system
         req0009[(5 Releases Wake The Org Rerun<br/>Req 0009)]:::system
+        req0013[(8 Prose Checks Judge Every Text File<br/>Req 0013)]:::system
         %% journey-nodes:end
     end
 
@@ -55,11 +56,12 @@ flowchart TB
         %% journey-nodes:end
     end
 
-    red[8 Finding names the file, the line and the fix<br/>Req 0002, 0008]:::blocked
+    red[9 Finding names the file, the line and the fix<br/>Req 0002, 0008]:::blocked
 
     dev -->|A| req0001
     req0001 --> req0002
-    req0002 --> req0009
+    req0002 --> req0013
+    req0013 --> req0009
     req0009 -->|B| judge
     judge --> red
     red -->|C| req0002
@@ -86,7 +88,8 @@ Numbers match the callout table. System context: [01-system-context.md](01-syste
 | 5   | A published check wakes the org's fitness rerun.   | System    | No open pull request keeps a green from before the release.            |
 | 6   | Requirement docs say each thing once.              | System    | A repeat tells the author to group steps, so each doc reads once.      |
 | 7   | A release's describe answer is compared with the batch's. | System    | A batch of docs and tests moves no check's answer.                    |
-| 8   | A red row in the results table.                    | Finding   | Each finding says where it is and what to change.                      |
+| 8   | The prose checks judge every text file.            | System    | Copy in any format meets the same limits as a doc.                     |
+| 9   | A red row in the results table.                    | Finding   | Each finding says where it is and what to change.                      |
 | A   | Run `fitness`, a hook or one check in any repo.    | Connector | The engine installs the latest release first.                          |
 | B   | Every check that fits the change runs.             | Connector | A check that does not fit passes with zero files.                      |
 | C   | Fix the code, not the check, and rerun.            | Connector | The check measures the real code, so the code changes.                 |

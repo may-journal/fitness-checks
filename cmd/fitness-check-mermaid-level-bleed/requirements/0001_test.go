@@ -34,7 +34,7 @@ func doc(descriptions ...string) string {
 // repeat is the message for file repeating text from level.
 func repeat(file, text string, level int) string {
 	return file + `: description "` + text + `" repeats level ` + strconv.Itoa(level) +
-		" verbatim — lower levels should add level-specific rationale"
+		" verbatim; lower levels should add level-specific rationale"
 }
 
 func Test0001_1(t *testing.T) {

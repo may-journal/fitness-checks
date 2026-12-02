@@ -1,6 +1,6 @@
 # dependency-currency
 
-Fails a declared npm dependency behind its latest published version — an installable update means the project isn't at peak fitness. It runs in every repo and passes clean without a `package.json`.
+Fails a declared npm dependency behind its latest published version; an installable update means the project isn't at peak fitness. It runs in every repo and passes clean without a `package.json`.
 
 ## Behavior
 

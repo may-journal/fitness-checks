@@ -135,7 +135,7 @@ const (
 )
 
 // dcLead is the line that opens every failure.
-const dcLead = "Dependencies behind their latest published version — update them (npm install <pkg>@latest) or pin intentionally:"
+const dcLead = "Dependencies behind their latest published version; update them (npm install <pkg>@latest) or pin intentionally:"
 
 // dcUnreachable is a registry address nothing listens on.
 const dcUnreachable = "http://127.0.0.1:1"

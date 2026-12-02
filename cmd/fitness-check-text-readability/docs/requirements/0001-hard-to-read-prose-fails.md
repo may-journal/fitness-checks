@@ -2,15 +2,15 @@
 
 ## Why
 
-I can read any Markdown doc or code comment, because a check fails prose that scores as hard to read.
+I can read any doc, code comment or line of copy, because a check fails prose that scores as hard to read.
 
 ## Measurement
 
-Markdown files and comment blocks whose prose passes the readability check
+text files and comment blocks whose prose passes the readability check
 
 -
 
-Markdown files and comment blocks judged
+text files and comment blocks judged
 
 ## Requirements
 
@@ -18,9 +18,9 @@ Markdown files and comment blocks judged
    1. GIVEN Developer has Markdown files with plain or dense prose
       1. WHEN a file scores in alarm on at least two of the three formulas
          1. THEN it fails naming the file
-         2. THEN it names its prose words plus its scores
+         2. THEN it names its prose words plus its scores with no dash
          3. THEN it adds the formulas plus the fix
-         4. THEN it adds the methodology
+         4. THEN it adds the path of the methodology
       2. WHEN a file is plain or short or in alarm on one formula or dense only in fenced code
          1. THEN it passes
 2. Judging follows the repo and the run
@@ -36,3 +36,9 @@ Markdown files and comment blocks judged
    1. GIVEN Developer has a code comment block of 100 prose words or more
       1. WHEN the block scores in alarm
          1. THEN it fails naming the block as `path:line`
+4. Dense copy fails in any text file
+   1. GIVEN Developer has a text file that is not Markdown with 100 prose words or more
+      1. WHEN its lines of copy score in alarm
+         1. THEN it fails naming the file
+      2. WHEN the dense words sit in JSON keys or in lines that read as data
+         1. THEN it passes
