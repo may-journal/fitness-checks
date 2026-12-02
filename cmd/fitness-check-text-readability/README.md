@@ -1,6 +1,6 @@
 # text-readability
 
-Fails a markdown file whose prose scores as hard to read. It is a document-level readability smoke detector. Each Markdown file is scored with three character-based formulas — Coleman-Liau, ARI, and LIX. A file fails only when at least two of the three sit in alarm territory.
+Fails a text file whose prose scores as hard to read. It is a document-level readability smoke detector. Each Markdown file is scored with three character-based formulas — Coleman-Liau, ARI, and LIX. A file fails only when at least two of the three sit in alarm territory.
 
 The bands, the ensemble vote, and the masking rules come from this repo's own corpus in [docs/research/0001-prose-cognitive-complexity.md](https://github.com/may-journal/fitness-runner/blob/main/docs/research/0001-prose-cognitive-complexity.md). Well-written technical prose here runs grade 11-15 and LIX 40-48. The alarms fire on genuine outliers — a 60-word run-on, notation masquerading as prose — never on ordinary dense prose.
 
@@ -24,6 +24,10 @@ methodology: cmd/fitness-check-text-readability/README.md (behavior, masking spe
 ## Code comments
 
 The check also scores each code comment block that `fitness comments` lists, read as [prose-budget](../fitness-check-prose-budget/README.md) reads it. A block under 100 prose words is not judged, as for a file. A commit or pull request run scores only the blocks that touch a changed line, and a full scan scores every block. Each alarm names the block as `path:line`.
+
+## Copy in other text files
+
+The check scores every tracked text file, read as [prose-budget](../fitness-check-prose-budget/README.md#copy-in-other-text-files) reads it. A file that is not Markdown is scored on its lines of copy that read as prose, each closed as a sentence.
 
 ## Bands
 
