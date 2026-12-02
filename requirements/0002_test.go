@@ -87,6 +87,8 @@ func Test0002_1(t *testing.T) {
 				for _, path := range []string{"docs/guide.md", checkkit.PullBodyPath, checkkit.CommentBodyPath, checkkit.BlobPath} {
 					patternReaches(t, check, path, true)
 				}
+			}
+			for _, check := range []string{"markdown-no-bold-italic", "mermaid-syntax", "open-questions"} {
 				patternReaches(t, check, "web/app.css", false)
 			}
 			for _, check := range []string{"prose-budget", "text-readability", "no-contrastive-reframing"} {
@@ -95,6 +97,17 @@ func Test0002_1(t *testing.T) {
 				patternReaches(t, check, checkkit.CommitMessagePath, false)
 			}
 			patternReaches(t, "no-contrastive-reframing", checkkit.PullBodyPath, false)
+		}},
+		{"prose checks reach every path but copied ones", func(t *testing.T) {
+			t.Parallel()
+			for _, check := range []string{"prose-budget", "text-readability"} {
+				for _, path := range []string{"web/app.css", "fastlane/metadata/en-US/description.txt", "app/Localizable.xcstrings"} {
+					patternReaches(t, check, path, true)
+				}
+				for _, path := range []string{"vendor/lib/README.md", "web/node_modules/lib/notes.txt", "LICENSE"} {
+					patternReaches(t, check, path, false)
+				}
+			}
 		}},
 		{"release build rejects bad pattern", func(t *testing.T) {
 			t.Parallel()
