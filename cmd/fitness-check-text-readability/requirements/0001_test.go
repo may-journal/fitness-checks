@@ -32,7 +32,7 @@ func Test0001_1(t *testing.T) {
 			"dense.md: readability alarm on 141 prose words",
 			"(grade bands, alarm at 18)", "(alarm at 60)",
 			"to fix: split sentences over ~25 words",
-			"methodology: go/cmd/fitness-check-text-readability/README.md")
+			"methodology: cmd/fitness-check-text-readability/README.md")
 	})
 	t.Run("0001.1.2 a plain or short file or one formula in alarm or dense text only in fenced code passes", func(t *testing.T) {
 		t.Parallel()

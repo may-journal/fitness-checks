@@ -139,6 +139,7 @@ func scalarLines(n *yaml.Node) []Line {
 	var out []Line
 	for i, raw := range strings.Split(n.Value, "\n") {
 		if line, ok := copyLine(n.Line+1+i, raw); ok {
+			line.Value = true
 			out = append(out, line)
 		}
 	}

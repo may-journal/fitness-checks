@@ -48,12 +48,13 @@ func Test0013_1(t *testing.T) {
 		})
 		sees(t, out, code, 0, "All 1 checks passed")
 	})
-	t.Run("0013.1.3 a file that reads as code or data passes", func(t *testing.T) {
+	t.Run("0013.1.3 a file that reads as code or data passes though it opens like markup", func(t *testing.T) {
 		t.Parallel()
 		recipe := strings.Repeat("\t@rm -rf ./out/$(NAME) && mkdir -p ./out/$(NAME)\n", 4)
 		out, code := proseBudgetOn(t, map[string]string{
 			"Makefile":       "build: clean\n" + recipe + "# " + longCopy + "\n",
 			"tools/sync.zzz": "x = load(a, b)\ny = x - 1\nemit(y) # " + longCopy + "\n",
+			"tools/page.php": "<?php\n$n = count($items) - 1;\necho $n; // " + longCopy + "\n",
 		})
 		sees(t, out, code, 0, "All 1 checks passed")
 	})

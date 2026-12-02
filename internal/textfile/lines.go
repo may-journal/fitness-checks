@@ -16,6 +16,8 @@ type Line struct {
 	Item bool
 	// Cont marks a line that carries on the paragraph of the line before it.
 	Cont bool
+	// Value marks a value a parser found, which may hold a command or a formula.
+	Value bool
 }
 
 // bullet is a list marker that opens a line of plain copy.
@@ -42,10 +44,10 @@ var byExt = map[string]func(text string) ([]Line, bool){
 	".yaml":    yamlLines,
 }
 
-// The first characters that tell a format by content: JSON opens with a bracket, and markup with a tag or declaration.
+// The first characters that tell a format by content: JSON opens with a bracket, and markup with a tag or an XML declaration.
 var (
 	jsonLead   = regexp.MustCompile(`^\s*[{\[]`)
-	markupLead = regexp.MustCompile(`^\s*<[A-Za-z!?]`)
+	markupLead = regexp.MustCompile(`^\s*<(?:[A-Za-z]|!--|!(?i:doctype)|\?xml)`)
 )
 
 // structured reads f with the parser its content or extension names, and reports whether one read it.
@@ -84,7 +86,7 @@ func plainLines(text string) []Line {
 	for i, raw := range strings.Split(text, "\n") {
 		if line, ok := copyLine(i+1, raw); ok {
 			out = append(out, line)
-			if wordy(line.Text) {
+			if Wordy(line.Text) {
 				worded++
 			}
 		}
@@ -112,6 +114,7 @@ func valueLines(num int, value string) []Line {
 	var out []Line
 	for _, raw := range strings.Split(value, "\n") {
 		if line, ok := copyLine(num, raw); ok {
+			line.Value = true
 			out = append(out, line)
 		}
 	}

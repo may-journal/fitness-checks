@@ -20,7 +20,7 @@ tracked text files a person wrote
          1. THEN a prose check fails naming the file with its line
       2. WHEN the file also holds a NUL byte or bytes that are not UTF-8
          1. THEN it passes as no text
-      3. WHEN most lines of the file read as code or data
+      3. WHEN most lines of the file read as code or data though it opens like markup
          1. THEN it passes since no parser reads that file
 2. Copied files are left out
    1. GIVEN Developer has a long sentence in a file nobody in the repo wrote

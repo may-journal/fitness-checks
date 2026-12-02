@@ -20,8 +20,8 @@ func Prose(text string) bool {
 	return plain >= minProseWords && plain*5 >= tokens*4 && commas*2 < tokens
 }
 
-// wordy reports a line made of plain words, as a line of code or data is not.
-func wordy(text string) bool {
+// Wordy reports a line made of plain words, as a line of code or data is not.
+func Wordy(text string) bool {
 	tokens, plain, _ := shape(text)
 	return plain > 0 && plain*5 >= tokens*4
 }

@@ -20,7 +20,7 @@ text files and comment blocks judged
          1. THEN it fails naming the file
          2. THEN it names its prose words plus its scores with no dash
          3. THEN it adds the formulas plus the fix
-         4. THEN it adds the methodology
+         4. THEN it adds the path of the methodology
       2. WHEN a file is plain or short or in alarm on one formula or dense only in fenced code
          1. THEN it passes
 2. Judging follows the repo and the run
