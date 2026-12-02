@@ -33,3 +33,4 @@ Markdown files and code comment blocks
       7. WHEN the sentence has a verb or is a list or a date or a greeting or code
          1. THEN it passes
          2. THEN a question of four words or more passes
+         3. THEN a run of No sentences with no Just passes

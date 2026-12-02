@@ -56,7 +56,8 @@ func Test0002_1(t *testing.T) {
 		t.Parallel()
 		out, code := reframing(t, "The work is ready before you ask. That said, the app runs in order.\n\n"+
 			"It shipped on June 5, 2026. Hello, world. Apples, pears and plums.\n\n"+
-			"The tests, the build and the docs ran. No tests failed. No lint failed.\n\n"+
+			"The tests, the build and the docs ran. No tests failed. No lint failed. No docs changed.\n\n"+
+			"The build failed, with three errors. This works, in practice. What does cmd.Run return? It returns early.\n\n"+
 			"How does the cache work? It reads every file once. The run ended in conclusion.\n\n"+
 			"Use `The work, ready before you asked.` as a bad example.\n\n```\nThe result? A faster build.\n```\n")
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")

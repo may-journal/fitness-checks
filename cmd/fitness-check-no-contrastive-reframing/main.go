@@ -25,7 +25,12 @@ func main() {
 // run judges every in-scope markdown file, then each comment block the run
 // judges, for the reframing and the tics in tics.go.
 func run(root string, _ []string) (checkkit.Result, error) {
-	return comments.Judge(walkfs.ScanFiles(root, mdx.Exts, fileErrors), root, fileErrors), nil
+	return comments.Judge(walkfs.ScanFiles(root, mdx.Exts, fileErrors), root, blockErrors), nil
+}
+
+// fileErrors returns the errors for one markdown file's prose and headings.
+func fileErrors(rel, content string) []string {
+	return append(blockErrors(rel, content), headingErrors(rel, content)...)
 }
 
 var (
@@ -48,8 +53,9 @@ var (
 	curlyRe  = regexp.MustCompile(`“[^”]*”`)
 )
 
-// fileErrors returns the reframing errors for one markdown file's prose.
-func fileErrors(rel, content string) []string {
+// blockErrors returns the reframing and tic errors for one markdown text's
+// prose, such as a comment block, whose name already carries its line.
+func blockErrors(rel, content string) []string {
 	prose := stripQuoted(mdx.Prose(content))
 	sentences := mdx.Sentences(prose)
 	var errs []string
@@ -58,7 +64,7 @@ func fileErrors(rel, content string) []string {
 			errs = append(errs, msgFor(rel, snippet))
 		}
 	}
-	return append(errs, ticErrors(rel, prose, mdx.Headings(content))...)
+	return append(errs, ticErrors(rel, prose)...)
 }
 
 // reframeAt returns the offending snippet at sentence i — the single-sentence
@@ -95,8 +101,13 @@ func stripQuoted(s string) string {
 
 // msgFor builds the failure message, quoting a trimmed snippet.
 func msgFor(rel, snippet string) string {
-	if len(snippet) > 80 {
-		snippet = snippet[:80] + "…"
+	return rel + `: rewrite as a direct statement, not the "not X, it's Y" pattern: "` + trimmed(snippet) + `"`
+}
+
+// trimmed cuts a snippet to 80 characters, marking the cut with an ellipsis.
+func trimmed(snippet string) string {
+	if r := []rune(snippet); len(r) > 80 {
+		return string(r[:80]) + "…"
 	}
-	return rel + `: rewrite as a direct statement, not the "not X, it's Y" pattern: "` + snippet + `"`
+	return snippet
 }
