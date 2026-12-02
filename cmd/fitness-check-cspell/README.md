@@ -1,6 +1,6 @@
 # cspell
 
-Fails unknown words in the checked files. It spell-checks with a native Go engine and dictionaries embedded in the check binary — no external cspell tool, no npm install. The project `cspell.json` words always win over the embedded base dictionaries; it ignores no path.
+Fails unknown words in the checked files. It spell-checks with a native Go engine and dictionaries embedded in the check binary; no external cspell tool, no npm install. The project `cspell.json` words always win over the embedded base dictionaries; it ignores no path.
 
 ## Behavior
 

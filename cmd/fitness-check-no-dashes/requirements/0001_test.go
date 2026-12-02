@@ -1,0 +1,130 @@
+// Package requirements proves the no-dashes check's docs/requirements as a
+// user meets them. Each test runs the installer at FITNESS_INSTALL in a
+// copied example repo.
+package requirements
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/may-journal/fitness-checks/internal/acceptance"
+)
+
+// TestMain keeps the host's git config out of the example repos.
+func TestMain(m *testing.M) { acceptance.Main(m) }
+
+// The two dash glyphs, written as escapes so this file holds neither.
+const (
+	em = "\u2014"
+	en = "\u2013"
+)
+
+// What the check prints after the file and line, for each kind of dash.
+const (
+	emDash     = ": an em dash; write a comma, a colon or a period instead: "
+	enDash     = `: an en dash; write "to" or a hyphen with no space instead: `
+	hyphenDash = ": a hyphen used as a dash; write a comma, a colon or a period instead: "
+)
+
+// listing is where fastlane keeps the App Store subtitle.
+const listing = "fastlane/metadata/en-US/subtitle.txt"
+
+// noDashes runs the check on happyRepo with files written over it.
+func noDashes(t *testing.T, files map[string]string) (string, int) {
+	t.Helper()
+	return acceptance.Fitness(t, acceptance.Example(t, "happyRepo", files), nil, "no-dashes")
+}
+
+func Test0001_1(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.1.1 an em dash or an en dash fails naming the line, the dash, the fix and the copy", func(t *testing.T) {
+		t.Parallel()
+		long := strings.Repeat("word ", 12) + em + strings.Repeat(" word", 12)
+		out, code := noDashes(t, map[string]string{
+			"README.md": "# App\n\nShort " + em + " and clean.\n\nOpen 9" + en + "5 daily.\n\n" + long + "\n",
+		})
+		acceptance.Sees(t, out, code, 1,
+			`README.md:3`+emDash+`"Short `+em+` and clean."`,
+			`README.md:5`+enDash+`"Open 9`+en+`5 daily."`,
+			`README.md:7`+emDash+`"…word word word word word word `+em+` word word word word word wor…"`)
+	})
+	t.Run("0001.1.2 a hyphen between spaces or a double hyphen between words fails", func(t *testing.T) {
+		t.Parallel()
+		out, code := noDashes(t, map[string]string{
+			"README.md": "# App\n\nCaptions - a photo journal.\n\nIt saves -- then it shares.\n\nSave--share--repeat.\n",
+		})
+		acceptance.Sees(t, out, code, 1,
+			`README.md:3`+hyphenDash+`"Captions - a photo journal."`,
+			`README.md:5`+hyphenDash+`"It saves -- then it shares."`,
+			`README.md:7`+hyphenDash+`"Save--share--repeat."`)
+	})
+	t.Run("0001.1.3 a dash in store copy or a string catalog or a strings file or a site page fails in each", func(t *testing.T) {
+		t.Parallel()
+		catalog := "{\n  \"strings\": {\n    \"title\": {\n      \"localizations\": {\"en\": {\"stringUnit\": {\"state\": \"translated\",\n" +
+			"        \"value\": \"Photos " + em + " captioned\"}}}\n    }\n  }\n}\n"
+		out, code := noDashes(t, map[string]string{
+			listing:                     "Captions - Photo Journal\n",
+			"store/screenshots.json":    "{\n  \"frames\": [\n    {\"line\": \"Write it \\u2014 keep it\"}\n  ]\n}\n",
+			"app/Localizable.xcstrings": catalog,
+			"app/Info.strings":          "\"CFBundleName\" = \"Captions " + en + " Journal\";\n",
+			"site/index.html":           "<!doctype html>\n<html>\n<body>\n<h1>Captions &mdash; for your photos</h1>\n</body>\n</html>\n",
+		})
+		acceptance.Sees(t, out, code, 1,
+			listing+`:1`+hyphenDash+`"Captions - Photo Journal"`,
+			`store/screenshots.json:3`+emDash+`"Write it `+em+` keep it"`,
+			`app/Localizable.xcstrings:5`+emDash+`"Photos `+em+` captioned"`,
+			`app/Info.strings:1`+enDash+`"Captions `+en+` Journal"`,
+			`site/index.html:4`+emDash+`"Captions `+em+` for your photos"`)
+	})
+	t.Run("0001.1.4 a string literal in source code with a dash glyph fails naming the line", func(t *testing.T) {
+		t.Parallel()
+		out, code := noDashes(t, map[string]string{
+			"site/copy.ts":  "export const lead = 'Int. Kitchen " + em + " Morning';\n",
+			"app/App.swift": "import Foundation\n\nlet range = \"Pages 1" + en + "4\"\n",
+			"app/main.go":   "package main\n\nconst hint = `Saved " + em + " share it`\n\nfunc main() {}\n",
+		})
+		acceptance.Sees(t, out, code, 1,
+			`site/copy.ts:1`+emDash, `app/App.swift:3`+enDash, `app/main.go:3`+emDash)
+	})
+}
+
+func Test0001_2(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.2.1 a hyphen with no space in a compound or a date or a range or a locale code passes", func(t *testing.T) {
+		t.Parallel()
+		out, code := noDashes(t, map[string]string{
+			"README.md": "# App\n\nA full-screen view, since 2026-12-01, for 3-5 photos, in en-US.\n\n- One item\n- Two items\n",
+			listing:     "A well-kept, easy-to-read journal\n- Full-screen photos\n",
+		})
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+	})
+	t.Run("0001.2.2 a dash in code or a flag or a URL or front matter or a rule passes", func(t *testing.T) {
+		t.Parallel()
+		doc := "---\ntitle: App " + em + " notes\n---\n\n# App\n\nRun `a " + em + " b` or `x - y`, or pass --version twice.\n\n" +
+			"See [the guide](https://example.com/a--b) and https://example.com/a_-_b now.\n\n<!-- hidden " + em + " note -->\n\n" +
+			"```\nleft " + em + " right - done\n```\n\n---\n\n| Name | Use |\n| --- | --- |\n| A | B |\n"
+		out, code := noDashes(t, map[string]string{"README.md": doc})
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+	})
+	t.Run("0001.2.3 a dash in a string catalog key or comment or a code comment or a test passes", func(t *testing.T) {
+		t.Parallel()
+		catalog := "{\n  \"strings\": {\n    \"Photos " + em + " captioned\": {\n      \"comment\": \"Shown - on the grid " + em + " once\",\n" +
+			"      \"localizations\": {\"en\": {\"stringUnit\": {\"state\": \"translated\", \"value\": \"Captioned photos\"}}}\n    }\n  }\n}\n"
+		out, code := noDashes(t, map[string]string{
+			"app/Localizable.xcstrings": catalog,
+			"app/Info.strings":          "/* Shown " + em + " once */\n\"Photos " + em + " key\" = \"Photos\";\n",
+			"app/main.go":               "package main\n\n// main runs the app " + em + " once.\nfunc main() {}\n",
+			"app/main_test.go":          "package main\n\nconst want = \"Saved " + em + " share it\"\n",
+			"site/copy.test.ts":         "export const want = 'Int. Kitchen " + em + " Morning';\n",
+		})
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+	})
+	t.Run("0001.2.4 a hyphen between spaces in source code passes", func(t *testing.T) {
+		t.Parallel()
+		out, code := noDashes(t, map[string]string{
+			"app/main.go":  "package main\n\nconst row = \"left - right\"\n\nfunc main() { println(len(row) - 1) }\n",
+			"site/copy.ts": "export const width = `calc(100% - 2rem)`;\nexport const gap = 4 - 1;\n",
+		})
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+	})
+}

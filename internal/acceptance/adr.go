@@ -16,7 +16,7 @@ func VerdictScript(verdict string) string {
 }
 
 // HeldDecision is a check README that still holds its decision.
-const HeldDecision = "# 0001 — Small files\n\nSmall files read fast.\n\n## Context\n\nLong files hide their point.\n\n" +
+const HeldDecision = "# 0001: Small files\n\nSmall files read fast.\n\n## Context\n\nLong files hide their point.\n\n" +
 	"## Decision\n\n1. Every Markdown file stays small.\n\n## Consequences\n\n1. Readers find the point fast.\n\n" +
 	"## Check\n\nFails a long Markdown file.\n"
 

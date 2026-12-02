@@ -21,7 +21,7 @@ const rows = all.filter((r) => r.status === 'active');
 It fails with:
 
 ```
-"active" appears 3 times (src/a.ts:1, src/a.ts:1, src/b.ts:2) — extract a shared constant
+"active" appears 3 times (src/a.ts:1, src/a.ts:1, src/b.ts:2): extract a shared constant
 ```
 
 ## Behavior
@@ -30,7 +30,7 @@ It fails with:
 
 ## Allow list
 
-Allow a value for the rare repeat no constant can fix. That means a value that must live once per runtime island — TS sources, published bin scripts, or automation scripts. Or one spelling shared by genuinely different things:
+Allow a value for the rare repeat no constant can fix. That means a value that must live once per runtime island: TS sources, published bin scripts, or automation scripts. Or one spelling shared by genuinely different things:
 
 ```
 {
@@ -42,7 +42,7 @@ Keep the list a shrinking baseline; the fix is to centralize the constant. A `.f
 
 ## Limitations
 
-- Template literals are out of scope — only plain `'…'` and `"…"` literals count.
+- Template literals are out of scope; only plain `'…'` and `"…"` literals count.
 - Thresholds and the idiomatic-token set are fixed in the binary; there is no inline marker and no enum-candidate detection yet (tracked in #44).
 
 ## Example

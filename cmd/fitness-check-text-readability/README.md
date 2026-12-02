@@ -1,8 +1,8 @@
 # text-readability
 
-Fails a text file whose prose scores as hard to read. It is a document-level readability smoke detector. Each Markdown file is scored with three character-based formulas — Coleman-Liau, ARI, and LIX. A file fails only when at least two of the three sit in alarm territory.
+Fails a text file whose prose scores as hard to read. It is a document-level readability smoke detector. Each Markdown file is scored with three character-based formulas: Coleman-Liau, ARI, and LIX. A file fails only when at least two of the three sit in alarm territory.
 
-The bands, the ensemble vote, and the masking rules come from this repo's own corpus in [docs/research/0001-prose-cognitive-complexity.md](https://github.com/may-journal/fitness-runner/blob/main/docs/research/0001-prose-cognitive-complexity.md). Well-written technical prose here runs grade 11-15 and LIX 40-48. The alarms fire on genuine outliers — a 60-word run-on, notation masquerading as prose — never on ordinary dense prose.
+The bands, the ensemble vote, and the masking rules come from this repo's own corpus in [docs/research/0001-prose-cognitive-complexity.md](https://github.com/may-journal/fitness-runner/blob/main/docs/research/0001-prose-cognitive-complexity.md). Well-written technical prose here runs grade 11-15 and LIX 40-48. The alarms fire on genuine outliers, such as a 60-word run-on or notation masquerading as prose, and never on ordinary dense prose.
 
 Lower scores are not better. Readability formulas reward chatty filler and punish information density. On this repo's plans they rank the preferred style as harder. This check is a ceiling on absurdity, not a target to optimize.
 
@@ -15,9 +15,9 @@ Lower scores are not better. Readability formulas reward chatty filler and punis
 Per-file alarms come first. A failing run appends three guidance lines: the formulas, the edits that lower them, and where the methodology lives. An LLM or human can fix the prose from the error output alone:
 
 ```
-docs/foo.md: readability alarm on 412 prose words — Coleman-Liau 19.2 and ARI 18.6 (grade bands, alarm at 18), LIX 63.0 (alarm at 60)
+docs/foo.md: readability alarm on 412 prose words; Coleman-Liau 19.2 and ARI 18.6 (grade bands, alarm at 18), LIX 63.0 (alarm at 60)
 formulas: Coleman-Liau = 5.88(letters/word) - 29.6(sentences/word) - 15.8; ARI = 4.71(letters/word) + 0.5(words/sentence) - 21.43; LIX = words/sentence + 100(share of 7+ letter words); all three rise with long words and long sentences, and a file fails when 2 of 3 exceed their band
-to fix: split sentences over ~25 words (semicolon and em-dash chains count as ONE sentence — end them with periods); wrap identifiers, file names, and check names in backticks (code spans are masked to one short word before scoring, so unbackticked notation reads as very long words); move quoted tool output and name lists into fenced code blocks, which are never scored
+to fix: split sentences over ~25 words (semicolon and em-dash chains count as ONE sentence; end them with periods); wrap identifiers, file names, and check names in backticks (code spans are masked to one short word before scoring, so unbackticked notation reads as very long words); move quoted tool output and name lists into fenced code blocks, which are never scored
 methodology: cmd/fitness-check-text-readability/README.md (behavior, masking spec, bands) and docs/research/0001-prose-cognitive-complexity.md (why these formulas, calibration on this repo, their limits)
 ```
 

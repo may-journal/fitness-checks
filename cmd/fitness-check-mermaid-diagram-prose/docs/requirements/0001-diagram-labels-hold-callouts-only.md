@@ -19,6 +19,7 @@ Mermaid diagrams
       1. WHEN a C4 relationship label has prose after its callout
          1. THEN it fails naming the label
          2. THEN it names the diagram line
+         3. THEN the message holds no dash
       2. WHEN a flowchart pipe label or a colon edge label has prose after its callout
          1. THEN it fails naming each label
       3. WHEN every edge label is a bare number or letter

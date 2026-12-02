@@ -52,7 +52,7 @@ func validate(body string, required []int) []string {
 	for _, n := range required {
 		if !closed[n] {
 			errors = append(errors, fmt.Sprintf(
-				"PR closes a Plan that closes #%d, so the PR must also close #%d — add a closing keyword for it", n, n))
+				"PR closes a Plan that closes #%d, so the PR must also close #%d; add a closing keyword for it", n, n))
 		}
 	}
 	return errors
@@ -64,7 +64,7 @@ func baseErrors(body string, closed map[int]bool) []string {
 	var errors []string
 	if len(gitx.ClosedRefs(body)) == 0 {
 		errors = append(errors,
-			"PR description has no GitHub closing keyword (close/fix/resolve + #NN) — every PR must close at least one issue on merge")
+			"PR description has no GitHub closing keyword (close/fix/resolve + #NN); every PR must close at least one issue on merge")
 	}
 	for _, n := range implementedIssues(body) {
 		if !closed[n] {

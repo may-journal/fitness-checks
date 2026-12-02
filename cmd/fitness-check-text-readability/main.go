@@ -70,7 +70,7 @@ func walkFiles(root string, th thresholds, report bool) checkkit.Result {
 func guidance() []string {
 	return []string{
 		"formulas: Coleman-Liau = 5.88(letters/word) - 29.6(sentences/word) - 15.8; ARI = 4.71(letters/word) + 0.5(words/sentence) - 21.43; LIX = words/sentence + 100(share of 7+ letter words); all three rise with long words and long sentences, and a file fails when 2 of 3 exceed their band",
-		"to fix: split sentences over ~25 words (semicolon and em-dash chains count as ONE sentence — end them with periods); wrap identifiers, file names, and check names in backticks (code spans are masked to one short word before scoring, so unbackticked notation reads as very long words); move quoted tool output and name lists into fenced code blocks, which are never scored",
+		"to fix: split sentences over ~25 words (semicolon and em-dash chains count as ONE sentence; end them with periods); wrap identifiers, file names, and check names in backticks (code spans are masked to one short word before scoring, so unbackticked notation reads as very long words); move quoted tool output and name lists into fenced code blocks, which are never scored",
 		"methodology: go/cmd/fitness-check-text-readability/README.md (behavior, masking spec, bands) and docs/research/0001-prose-cognitive-complexity.md (why these formulas, calibration on this repo, their limits)",
 	}
 }
@@ -135,7 +135,7 @@ func verdict(rel string, c counts, th thresholds) []string {
 		return nil
 	}
 	return []string{fmt.Sprintf(
-		"%s: readability alarm on %d prose words — Coleman-Liau %.1f and ARI %.1f (grade bands, alarm at %.0f), LIX %.1f (alarm at %.0f)",
+		"%s: readability alarm on %d prose words; Coleman-Liau %.1f and ARI %.1f (grade bands, alarm at %.0f), LIX %.1f (alarm at %.0f)",
 		rel, c.words, cli, ari, th.maxGrade, lix, th.maxLix)}
 }
 
@@ -157,7 +157,7 @@ func overCount(cli, ari, lix float64, th thresholds) int {
 // printScore writes one file's scores to stderr for --report mode.
 func printScore(rel string, c counts, th thresholds) {
 	if c.words < th.minWords {
-		fmt.Fprintf(os.Stderr, "%-64s %5d words (below %d — not judged)\n", rel, c.words, th.minWords)
+		fmt.Fprintf(os.Stderr, "%-64s %5d words (below %d; not judged)\n", rel, c.words, th.minWords)
 		return
 	}
 	cli, ari, lix := formulas(c)

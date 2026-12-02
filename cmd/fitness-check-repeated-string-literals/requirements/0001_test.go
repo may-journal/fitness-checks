@@ -41,7 +41,7 @@ func Test0001_1(t *testing.T) {
 			"src/a.ts": "if (order.status === 'active') setStatus('active');\n",
 			"src/b.ts": "export const rows = all.filter((r) => r.status === 'active');\n",
 		})
-		acceptance.Sees(t, out, code, 1, `"active" appears 3 times (src/a.ts:1, src/a.ts:1, src/b.ts:1) — extract a shared constant`)
+		acceptance.Sees(t, out, code, 1, `"active" appears 3 times (src/a.ts:1, src/a.ts:1, src/b.ts:1); extract a shared constant`)
 	})
 	t.Run("0001.1.2 a value used twice passes", func(t *testing.T) {
 		t.Parallel()

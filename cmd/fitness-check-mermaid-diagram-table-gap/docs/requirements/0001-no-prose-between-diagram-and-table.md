@@ -19,6 +19,7 @@ Diagrams with a callout table
    2. GIVEN each diagram has a callout table
       1. WHEN a paragraph sits in the gap from a diagram or a legend to its table
          1. THEN it fails naming the line
+         2. THEN the message holds no dash
       2. WHEN the only line between them is a caption starting with `Numbers` plus the claim they `match the callout table` or prose sits outside the gap
          1. THEN the diagram passes
       3. WHEN a paragraph follows the caption

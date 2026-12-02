@@ -25,7 +25,7 @@ Numbers match the callout table. "Screen" is terminal output, since each check i
 
 | #   | Description | Why                                                        |
 | --- | ----------- | ---------------------------------------------------------- |
-| 1   | Persona     | Developer or AI agent — same command, same exit codes.     |
+| 1   | Persona     | Developer or AI agent; same command, same exit codes.     |
 | 2   | Screen      | What the invoker sees printed to the terminal.             |
 | 3   | Action      | A command or file edit the invoker performs.               |
 | 4   | System      | A check program's step: judge, report, exit.               |
