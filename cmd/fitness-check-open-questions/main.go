@@ -72,7 +72,7 @@ const rule = "questions-in-chat"
 // fix says how to pass.
 const fix = "ask the owner in chat, or turn each unknown into a checklist step"
 
-// errorLine renders a finding as "<path>:<line>: <message> — <fix>".
+// errorLine renders a finding as "<path>:<line>: <message>; <fix>".
 func errorLine(f checkkit.Finding) string {
-	return fmt.Sprintf("%s:%d: %s — %s", f.File, f.Line, f.Message, f.Fix)
+	return fmt.Sprintf("%s:%d: %s; %s", f.File, f.Line, f.Message, f.Fix)
 }

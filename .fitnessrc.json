@@ -62,6 +62,7 @@
     "cmd/fitness-check-mermaid-level-bleed",
     "cmd/fitness-check-mermaid-syntax",
     "cmd/fitness-check-no-contrastive-reframing",
+    "cmd/fitness-check-no-dashes",
     "cmd/fitness-check-no-eslint-disable",
     "cmd/fitness-check-no-fitness-front-matter",
     "cmd/fitness-check-no-plans-dir",

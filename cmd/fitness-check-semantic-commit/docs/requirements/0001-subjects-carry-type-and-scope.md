@@ -23,6 +23,7 @@ commit subjects judged
          1. THEN it fails quoting the subject
          2. THEN it gives the suggested format
          3. THEN it gives the allowed types
+         4. THEN the message holds no dash
       3. WHEN the subject has an unlisted type or a breaking mark
          1. THEN it fails naming the subject with the format to use
       4. WHEN the message is empty or no repo can be read

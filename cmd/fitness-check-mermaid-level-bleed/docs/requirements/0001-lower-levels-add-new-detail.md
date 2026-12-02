@@ -21,6 +21,7 @@ Architecture level files
          1. THEN it fails naming the file
          2. THEN it names the text
          3. THEN it names the level
+         4. THEN the message holds no dash
       2. WHEN the repeat differs only in case or spacing
          1. THEN it is reported once
       3. WHEN every description is distinct or blank

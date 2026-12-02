@@ -37,7 +37,7 @@ func doc(parts ...string) string {
 
 // finding is the message a reader sees for prose at line in file.
 func finding(file, line string) string {
-	return file + ": prose between the diagram and its callout table (line " + line + ") — move detail into the callout table"
+	return file + ": prose between the diagram and its callout table (line " + line + "); move detail into the callout table"
 }
 
 func Test0001_1(t *testing.T) {

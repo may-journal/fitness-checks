@@ -18,7 +18,7 @@ text files and comment blocks judged
    1. GIVEN Developer has Markdown files with plain or dense prose
       1. WHEN a file scores in alarm on at least two of the three formulas
          1. THEN it fails naming the file
-         2. THEN it names its prose words plus its scores
+         2. THEN it names its prose words plus its scores with no dash
          3. THEN it adds the formulas plus the fix
          4. THEN it adds the methodology
       2. WHEN a file is plain or short or in alarm on one formula or dense only in fenced code
