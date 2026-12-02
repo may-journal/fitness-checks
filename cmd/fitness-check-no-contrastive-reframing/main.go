@@ -23,7 +23,7 @@ func main() {
 }
 
 // run judges every in-scope markdown file, then each comment block the run
-// judges.
+// judges, for the reframing and the tics in tics.go.
 func run(root string, _ []string) (checkkit.Result, error) {
 	return comments.Judge(walkfs.ScanFiles(root, mdx.Exts, fileErrors), root, fileErrors), nil
 }
@@ -36,9 +36,12 @@ var (
 	// negRe matches a negation anywhere in the sentence: "not" or any n't
 	// contraction (matched generically so no word fragment is spelled out).
 	negRe = regexp.MustCompile(`(?i)\b(not|[a-z]+n['’]t)\b`)
-	// pivotRe matches the single-sentence contrast pivot after a comma or
-	// semicolon: "…, but Y", "…; it's Y".
-	pivotRe = regexp.MustCompile(`(?i)[,;]\s+(but|rather|it['’]s|it is|that['’]s)\b`)
+	// pivotRe matches the single-sentence contrast pivot after a comma,
+	// semicolon or dash: "…, but Y", "…; it's Y", "… — it's Y".
+	pivotRe = regexp.MustCompile(`(?i)(?:[,;]|\s[—–])\s*(but|rather|it['’]s|it is|that['’]s)\b`)
+	// notJustRe matches "X isn't just Y, it's Z" under any subject. Its pivot
+	// restates, so "not only X but also Y" passes.
+	notJustRe = regexp.MustCompile(`(?i)\b(not|[a-z]+n['’]t) (just|merely|simply)\b.*(?:[,;]|\s[—–])\s*(it['’]s|it is|they['’]re|they are)\b`)
 	// quotedRe and curlyRe drop quoted spans, which may cross a sentence
 	// boundary, so an example in quotes is never scanned as prose.
 	quotedRe = regexp.MustCompile(`"[^"]*"`)
@@ -47,14 +50,15 @@ var (
 
 // fileErrors returns the reframing errors for one markdown file's prose.
 func fileErrors(rel, content string) []string {
-	sentences := mdx.Sentences(stripQuoted(mdx.Prose(content)))
+	prose := stripQuoted(mdx.Prose(content))
+	sentences := mdx.Sentences(prose)
 	var errs []string
 	for i := range sentences {
 		if snippet := reframeAt(sentences, i); snippet != "" {
 			errs = append(errs, msgFor(rel, snippet))
 		}
 	}
-	return errs
+	return append(errs, ticErrors(rel, prose, mdx.Headings(content))...)
 }
 
 // reframeAt returns the offending snippet at sentence i — the single-sentence
@@ -69,10 +73,10 @@ func reframeAt(sentences []string, i int) string {
 	return ""
 }
 
-// isSingle reports the one-sentence form: a demonstrative opening that both
-// negates and pivots — "It's not a workout, but a lifestyle."
+// isSingle reports one sentence that negates and pivots: a demonstrative
+// opening with a contrast, or any subject that is "not just" one thing.
 func isSingle(s string) bool {
-	return leadRe.MatchString(s) && negRe.MatchString(s) && pivotRe.MatchString(s)
+	return leadRe.MatchString(s) && negRe.MatchString(s) && pivotRe.MatchString(s) || notJustRe.MatchString(s)
 }
 
 // isSplit reports the two-sentence form: a demonstrative negation followed by

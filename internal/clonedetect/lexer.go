@@ -11,7 +11,7 @@ type Token struct {
 	Line int
 }
 
-// The escape-hatch markers, recognized inside any comment. The jscpd:
+// The lexer recognizes these escape-hatch markers inside any comment. The jscpd:
 // spellings are deprecated aliases that repos written before the rename
 // still carry, so both open and close a region.
 var (
