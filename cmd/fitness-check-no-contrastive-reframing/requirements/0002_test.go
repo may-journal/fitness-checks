@@ -63,3 +63,15 @@ func Test0002_1(t *testing.T) {
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 	})
 }
+
+func Test0002_2(t *testing.T) {
+	t.Parallel()
+	tics := "The work, ready before you asked. We delve into it.\n"
+	repo := acceptance.Example(t, "happyRepo", map[string]string{
+		".gitattributes":  "book/** linguist-vendored\ngen/*.go linguist-generated\n",
+		"book/chapter.md": "# Chapter\n\n" + tics,
+		"gen/api.go":      "package gen\n\n// " + tics + "func Run() {}\n",
+	})
+	out, code := acceptance.Fitness(t, repo, nil, "no-contrastive-reframing")
+	acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+}

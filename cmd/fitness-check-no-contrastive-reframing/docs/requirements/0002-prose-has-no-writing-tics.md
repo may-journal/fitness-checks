@@ -34,3 +34,7 @@ Markdown files and code comment blocks
          1. THEN it passes
          2. THEN a question of four words or more passes
          3. THEN a run of No sentences with no Just passes
+2. Third-party text is skipped
+   1. GIVEN Developer has a book or generated code in the repo
+      1. WHEN `.gitattributes` marks the file `linguist-vendored` or `linguist-generated`
+         1. THEN its tics pass as third-party text

@@ -23,9 +23,12 @@ func main() {
 }
 
 // run judges every in-scope markdown file, then each comment block the run
-// judges, for the reframing and the tics in tics.go.
+// judges, for the reframing and the tics in tics.go. Vendored and generated
+// files are skipped.
 func run(root string, _ []string) (checkkit.Result, error) {
-	return comments.Judge(walkfs.ScanFiles(root, mdx.Exts, fileErrors), root, blockErrors), nil
+	skip := thirdParty(root)
+	res := walkfs.ScanFiles(root, mdx.Exts, skipping(skip, fileErrors))
+	return comments.Judge(res, root, skipping(skip, blockErrors)), nil
 }
 
 // fileErrors returns the errors for one markdown file's prose and headings.
