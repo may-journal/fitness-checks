@@ -6,15 +6,14 @@ import (
 	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/config"
-	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/packages"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-checks/internal/requirement"
+	"github.com/may-journal/fitness-checks/internal/textfile"
 	"github.com/may-journal/fitness-runner/go/pkg/bodycheck"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 	"github.com/may-journal/fitness-runner/go/pkg/comments"
 	"github.com/may-journal/fitness-runner/go/pkg/mdx"
-	"github.com/may-journal/fitness-runner/go/pkg/walkfs"
 )
 
 // limits are the hard caps for one run.
@@ -39,10 +38,10 @@ var htmlCommentRe = regexp.MustCompile(`(?s)<!--.*?-->`)
 func main() {
 	program.Configured(docSource, config.Keys(defaults, configSource), checkkit.Check{
 		Describe: checkkit.Describe{
-			Name:  "prose-budget",
-			Scope: checkkit.ScopeFiles,
-			Blob:  true,
-			Files: match.Any(match.Exts(mdx.Exts...), comments.FilesPattern(), match.NoExt(), match.Base(config.FileName)),
+			Name:    "prose-budget",
+			Scope:   checkkit.ScopeFiles,
+			Blob:    true,
+			Exclude: textfile.Exclude(),
 		},
 		Run: run,
 	})
@@ -58,11 +57,11 @@ func run(root string, args []string) (checkkit.Result, error) {
 	return walkFiles(root, lim), nil
 }
 
-// walkFiles applies the budget to every in-scope .md file under root, then
+// walkFiles applies the budget to every in-scope text file under root, then
 // to each comment block the run judges with commentErrors.
 func walkFiles(root string, lim limits) checkkit.Result {
-	res := walkfs.ScanFiles(root, mdx.Exts, func(rel, content string) []string {
-		return check(rel, content, lim)
+	res := textfile.Scan(root, func(f textfile.File) ([]string, bool) {
+		return fileErrors(f, lim)
 	})
 	return comments.JudgeEach(res, root, func(b comments.Block, name, markdown string) []string {
 		return commentErrors(b, name, markdown, lim)

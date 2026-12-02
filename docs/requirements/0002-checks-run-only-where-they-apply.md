@@ -21,7 +21,7 @@ Checks
          1. THEN its patterns compile
          2. THEN its patterns require only known things
          3. THEN it reaches the files it judges in any folder
-         4. THEN it reaches no other files
+         4. THEN it reaches no other files such as vendored ones
 2. Empty repos pass
    1. GIVEN Developer has a repo a check cannot judge
    2. GIVEN no checks are chosen

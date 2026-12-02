@@ -1,6 +1,6 @@
 # prose-budget
 
-Caps how much prose a markdown file holds. It is the volume sibling of [text-readability](../fitness-check-text-readability/README.md), which scores density. Where that check asks whether prose is dense, this one asks whether there is too much of it.
+Caps how much prose a text file holds. It is the volume sibling of [text-readability](../fitness-check-text-readability/README.md), which scores density. Where that check asks whether prose is dense, this one asks whether there is too much of it.
 
 Each Markdown file is masked the same way `text-readability` masks it. Front matter, fenced code, tables, headings, and dash-only lines such as a Measurement's `-` are dropped. Only flowing paragraphs, blockquotes, and list items remain. The check then enforces six hard limits on what is left.
 
@@ -19,6 +19,14 @@ Each nested level holds at most half the items of the level above. A requirement
 ## Notes
 
 It shares its prose extraction and sentence splitting with `text-readability` through `pkg/mdx`. Run `fitness explain prose-budget` for the files it reads.
+
+## Copy in other text files
+
+The check judges every tracked text file, whatever its extension. [Requirement 0013](../../docs/requirements/0013-prose-checks-judge-every-text-file.md) says which files are text and which parsers find their copy.
+
+Copy outside Markdown keeps two limits: the words of a sentence and the words of a list item. A line is one unit, and a line that opens with a bullet is a list item. Short lines, any count of bullets and any count of paragraphs pass, since store copy is laid out that way.
+
+A line that reads as code or data, such as a keyword list, is not judged. Each error names the line as `path:line`.
 
 ## Code comments
 
