@@ -129,7 +129,7 @@ Numbers on nodes and letters on arrows match the callout table. Fitness writes e
 | 14 | Holds the code in `internal/requirement`. | [internal/requirement/doc.go](../../internal/requirement/doc.go#L1) proves it. |
 | 15 | Holds the code in `internal/sharedconf`. | [internal/sharedconf/sharedconf.go](../../internal/sharedconf/sharedconf.go#L3) proves it. |
 | 16 | Holds the code in `internal/spell`. | [internal/spell/dicts.go](../../internal/spell/dicts.go#L1) proves it. |
-| 17 | Holds the code in `internal/textfile`. | [internal/textfile/lines.go](../../internal/textfile/lines.go#L1) proves it. |
+| 17 | Holds the code in `internal/textfile`. | [internal/textfile/encoding.go](../../internal/textfile/encoding.go#L1) proves it. |
 | 18 | Holds the code in `internal/units`. | [internal/units/units.go](../../internal/units/units.go#L6) proves it. |
 | 19 | Holds the code in `internal/waiting`. | [internal/waiting/config.go](../../internal/waiting/config.go#L1) proves it. |
 | 20 | Holds the code in `internal/acceptance`. | [internal/acceptance/acceptance.go](../../internal/acceptance/acceptance.go#L4) proves it. |

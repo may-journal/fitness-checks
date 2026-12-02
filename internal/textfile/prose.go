@@ -6,8 +6,9 @@ import (
 	"unicode"
 )
 
-// plainWord is a word as prose writes it: letters or a number, with quotes or brackets before and punctuation after.
-var plainWord = regexp.MustCompile(`^[("'“‘\[]*(\p{L}[\p{L}\p{N}'’\-]*|\p{N}[\p{N}.,:]*)[)\]"'”’.,;:!?…%]*$`)
+// plainWord is a word as prose writes it, with quotes or brackets before and punctuation after.
+// Marks inside it join its parts, as in `e.g.`, `24/7`, `$4.99` and `well-kept`.
+var plainWord = regexp.MustCompile(`^[("'“‘\[]*[$€£]?[\p{L}\p{N}]+(?:[.,:'’/&\x{2013}\x{2014}-][\p{L}\p{N}]+)*[)\]"'”’.,;:!?…%]*$`)
 
 // minProseWords is the fewest plain words a line of prose holds.
 const minProseWords = 3
@@ -25,8 +26,8 @@ func wordy(text string) bool {
 	return plain > 0 && plain*5 >= tokens*4
 }
 
-// proseMark is a lone mark prose sets between words, such as a dash, a bullet or an ampersand.
-var proseMark = regexp.MustCompile(`^[-\x{2013}\x{2014}\x{2022}\x{00B7}&\/|#*>]+$`)
+// proseMark is a lone mark prose sets between words: a dash, a bullet, an ampersand or a symbol such as an emoji.
+var proseMark = regexp.MustCompile(`^(?:[^\x00-\x7F\p{L}\p{N}]|[-&/|#*>])+$`)
 
 // shape counts the tokens of text other than prose marks, those that are plain words, and those ending in a comma.
 func shape(text string) (tokens, plain, commas int) {
