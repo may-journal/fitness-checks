@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/may-journal/fitness-checks/internal/packages"
 	"github.com/may-journal/fitness-checks/internal/requirement"
@@ -44,12 +45,9 @@ func Load(root string) (Model, error) {
 }
 
 // LoadJourney reads what the journey check judges in the package root dir: its journey view and requirement docs, under their repo paths.
-// The repo root loads as Load does, and its model leaves out every package's files, since their paths fall outside its docs.
+// The repo root moves as Load decides and leaves out every package's files, and no root reads the source inventory.
 func LoadJourney(root, dir string) (Model, error) {
-	if dir == packages.Root {
-		return Load(root)
-	}
-	if untouched(dir) {
+	if dir == packages.Root && Unmoved(root) || dir != packages.Root && untouched(dir) {
 		return Model{}, nil
 	}
 	return readJourney(root, dir)
@@ -79,11 +77,37 @@ func untouched(dir string) bool {
 // packageFiles lists the tracked files the package root dir owns, by their
 // repo paths, leaving out those of a package nested inside it.
 func packageFiles(root, dir string) []string {
-	files := walkfs.FilesByExt(root, "")
+	list := listed(root)
 	if dir == packages.Root || dir == "" {
-		return files
+		return list.all
 	}
-	return packages.Owned(packages.Roots(), dir, files)
+	return list.owned[dir]
+}
+
+// listing is a repo's tracked files, those each package root owns, and the
+// step limit its requirement docs parse with.
+type listing struct {
+	all      []string
+	owned    map[string][]string
+	maxSteps int
+}
+
+// listings holds each repo root's listing, read once for a run that judges
+// many package roots.
+var listings sync.Map
+
+// listed is root's listing, read on first use. Its lists are shared, so a caller only reads them.
+func listed(root string) listing {
+	once, _ := listings.LoadOrStore(root, sync.OnceValue(func() listing {
+		list := listing{all: walkfs.FilesByExt(root, ""), owned: map[string][]string{}, maxSteps: requirement.MaxSteps(root)}
+		roots := packages.Roots()
+		for _, file := range list.all {
+			owner := packages.Of(roots, file)
+			list.owned[owner] = append(list.owned[owner], file)
+		}
+		return list
+	}))
+	return once.(func() listing)()
 }
 
 func (m *Model) readViews(root string, files []string) (map[string]bool, error) {
@@ -129,7 +153,7 @@ func (m *Model) readRequirements(root string, files []string) error {
 	}
 	// The requirements check owns doc shape errors; this check only resolves
 	// references against the parsed docs.
-	docs, _, skipped := requirement.Load(root, paths)
+	docs, _, skipped := requirement.LoadWith(root, paths, listed(root).maxSteps)
 	m.Requirements = docs
 	if len(skipped) > 0 {
 		return errors.New(skipped[0])
