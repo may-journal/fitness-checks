@@ -19,8 +19,7 @@ repos with JavaScript or TypeScript sources
       1. WHEN a value appears three times across files
          1. THEN `repeated-string-literals` fails with one error for the value
          2. THEN it lists each location
-         3. THEN it asks for a shared constant
-         4. THEN the message holds no dash
+         3. THEN it asks to extract a shared constant
       2. WHEN a value appears only twice
          1. THEN it passes
       3. WHEN a value is shorter than three characters
