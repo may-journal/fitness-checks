@@ -15,7 +15,7 @@ pinned workflow calls read
 ## Requirements
 
 1. Pinned paths exist
-   1. GIVEN Developer has workflow files with `uses:` lines
+   1. GIVEN Developer has workflow files with `uses:` lines no earlier run verified
    2. GIVEN GitHub answers for each repo
       1. WHEN each path exists at its tag or sha
          1. THEN it passes
@@ -35,7 +35,7 @@ pinned workflow calls read
       5. WHEN the repo has no workflow files
          1. THEN it passes with no files
 2. GitHub cannot always answer
-   1. GIVEN Developer has pinned calls that GitHub cannot always answer
+   1. GIVEN Developer has unverified pinned calls that GitHub cannot always answer
       1. WHEN a repo answers 404 for the token
          1. THEN its calls are skipped with a note
       2. WHEN GitHub refuses a call or fails to answer
