@@ -30,9 +30,18 @@ const (
 // listing is where fastlane keeps the App Store subtitle.
 const listing = "fastlane/metadata/en-US/subtitle.txt"
 
-// noDashes runs the check on happyRepo with files written over it.
+// rc is the config file the check reads its characters from.
+const rc = ".fitnessrc.json"
+
+// everyDash chooses the em dash, the en dash and the hyphen.
+const everyDash = `{"noDashes": {"characters": ["U+2014", "U+2013", "-"]}}` + "\n"
+
+// noDashes runs the check on happyRepo with files written over it, choosing every dash unless files sets the config.
 func noDashes(t *testing.T, files map[string]string) (string, int) {
 	t.Helper()
+	if _, ok := files[rc]; !ok {
+		files[rc] = everyDash
+	}
 	return acceptance.Fitness(t, acceptance.Example(t, "happyRepo", files), nil, "no-dashes")
 }
 
@@ -135,5 +144,40 @@ func Test0001_2(t *testing.T) {
 			"package.json":             "{\n  \"scripts\": {\"lint\": \"npm run eslint -- src\"},\n  \"width\": \"calc(100% - 2rem)\"\n}\n",
 		})
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+	})
+}
+
+// mixed holds an em dash, an en dash, a hyphen used as a dash, a bullet and a compound, one per line.
+const mixed = "# App\n\nSave " + em + " share.\n\nOpen 9" + en + "5 daily.\n\nCaptions - a photo journal.\n\nTap \u2022 save.\n\nA full-screen view.\n"
+
+func Test0001_3(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.3.1 with no characters listed only the em dash fails", func(t *testing.T) {
+		t.Parallel()
+		out, code := noDashes(t, map[string]string{rc: "{}\n", "README.md": mixed})
+		acceptance.Sees(t, out, code, 1, `README.md:3`+emDash)
+		for _, line := range []string{"README.md:5", "README.md:7", "README.md:9", "README.md:11"} {
+			if strings.Contains(out, line) {
+				t.Errorf("want only the em dash to fail, got %s:\n%s", line, out)
+			}
+		}
+	})
+	t.Run("0001.3.2 the listed en dash and hyphen and bullet fail and the em dash passes", func(t *testing.T) {
+		t.Parallel()
+		config := `{"noDashes": {"characters": ["\u2013", "-", "U+2022"]}}` + "\n"
+		out, code := noDashes(t, map[string]string{rc: config, "README.md": mixed})
+		acceptance.Sees(t, out, code, 1,
+			`README.md:5`+enDash, `README.md:7`+hyphenDash,
+			"README.md:9: the character \u2022 (U+2022); write it another way: \"Tap \u2022 save.\"")
+		for _, line := range []string{"README.md:3", "README.md:11"} {
+			if strings.Contains(out, line) {
+				t.Errorf("want the em dash and the compound to pass, got %s:\n%s", line, out)
+			}
+		}
+	})
+	t.Run("0001.3.3 an entry that is neither one character nor a code point fails the run", func(t *testing.T) {
+		t.Parallel()
+		out, code := noDashes(t, map[string]string{rc: `{"noDashes": {"characters": ["dash"]}}` + "\n", "README.md": mixed})
+		acceptance.Sees(t, out, code, 1, `.fitnessrc.json: noDashes.characters: "dash" is neither one character nor a code point such as U+2014`)
 	})
 }

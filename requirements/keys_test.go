@@ -20,4 +20,5 @@ var checkKeys = map[string]map[string]any{
 	"requirements":                 {"requirements.maxAcceptances": 8.0, "requirements.maxSteps": 7.0},
 	"swift-storybook-requirements": {"swiftStorybookRequirements.maxPagesPerAcceptance": 1.0},
 	"architecture-contract":        {"architecture.componentFolders": nil, "architecture.groups": nil},
+	"no-dashes":                    {"noDashes.characters": []any{"U+2014"}},
 }

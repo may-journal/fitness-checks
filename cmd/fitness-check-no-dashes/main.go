@@ -1,17 +1,21 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
+	"unicode/utf8"
 
+	"github.com/may-journal/fitness-checks/internal/config"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-checks/internal/textfile"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 )
 
 func main() {
-	program.Main(docSource, checkkit.Check{
+	program.Configured(docSource, config.Keys(defaults, configSource), checkkit.Check{
 		Describe: checkkit.Describe{
 			Name:    "no-dashes",
 			Scope:   checkkit.ScopeFiles,
@@ -21,24 +25,31 @@ func main() {
 	})
 }
 
-// run judges the copy of every in-scope text file.
+// run judges the copy of every in-scope text file for the characters the repo chose.
+// A config it cannot read fails the run, so a typo never passes every dash.
 func run(root string, _ []string) (checkkit.Result, error) {
+	var c fileConfig
+	err := config.Read(root, &c)
+	r, bad := chosen(c.NoDashes.Characters)
+	if err = cmp.Or(err, bad); err != nil {
+		return checkkit.Result{Errors: []string{err.Error()}}, nil
+	}
 	return textfile.Scan(root, func(f textfile.File) ([]string, bool) {
-		lines, kinds := copyLines(f)
-		return fileErrors(f.Rel, lines, kinds), len(lines) > 0
+		lines, kinds := r.copyLines(f)
+		return r.fileErrors(f.Rel, lines, kinds), len(lines) > 0
 	}), nil
 }
 
 // copyLines returns the lines of copy in f with the kinds of dash that fail there.
 // Markdown prose and the copy of other files meet every kind, and source code only the glyphs.
-func copyLines(f textfile.File) ([]textfile.Line, []dash) {
+func (r rules) copyLines(f textfile.File) ([]textfile.Line, []dash) {
 	if f.Markdown() {
-		return markdownLines(f.Text), dashes
+		return markdownLines(f.Text), r.dashes
 	}
 	if lines := textfile.Lines(f); len(lines) > 0 {
-		return lines, dashes
+		return lines, r.dashes
 	}
-	return glyphLines(f), glyphs
+	return glyphLines(f, r.glyphs), r.glyphs
 }
 
 // dash is one kind of dash the check fails: what finds it, its name in a message, and what to write instead.
@@ -64,24 +75,83 @@ const (
 	respell = `write "to" or a hyphen with no space instead`
 )
 
-// The kinds of dash, each with the glyphs that look like it, and the lists a line is judged by.
+// The kinds of dash, each with the glyphs that look like it.
 var (
 	emDash = dash{regexp.MustCompile(`[\x{2014}\x{2015}\x{2E3A}\x{2E3B}]`), "an em dash", rewrite}
 	enDash = dash{regexp.MustCompile(`[\x{2012}\x{2013}]`), "an en dash", respell}
 	hyphen = dash{regexp.MustCompile(spaced + `|` + doubled), "a hyphen used as a dash", rewrite}
 	// lone is a single hyphen between spaces, the one form judged in a parsed value.
 	lone = dash{regexp.MustCompile(before + space + `+-` + space + `+` + after), hyphen.name, rewrite}
-
-	glyphs = []dash{emDash, enDash}
-	dashes = []dash{emDash, enDash, hyphen}
-	values = []dash{emDash, enDash, lone}
 )
 
+// rules are the lists a line is judged by, built from the characters a repo chose.
+type rules struct {
+	// dashes meet prose and plain copy, values a parsed value of plain words, and glyphs code or any other value.
+	dashes, values, glyphs []dash
+}
+
+// codePoint is a character written as its code point, such as U+2014.
+var codePoint = regexp.MustCompile(`^[Uu]\+([0-9A-Fa-f]{4,6})$`)
+
+// chosen builds the rules for the characters listed in config, or for the default when the list is empty.
+func chosen(chars []string) (rules, error) {
+	if len(chars) == 0 {
+		chars = defaults.NoDashes.Characters
+	}
+	var r rules
+	seen := map[string]bool{}
+	for _, c := range chars {
+		ch, err := parseChar(c)
+		if err != nil {
+			return rules{}, err
+		}
+		d := kindOf(ch)
+		if seen[d.name] {
+			continue
+		}
+		seen[d.name] = true
+		r.dashes = append(r.dashes, d)
+		if d.name == hyphen.name {
+			r.values = append(r.values, lone)
+			continue
+		}
+		r.values = append(r.values, d)
+		r.glyphs = append(r.glyphs, d)
+	}
+	return r, nil
+}
+
+// parseChar reads one entry of noDashes.characters: a code point or a single character.
+func parseChar(c string) (rune, error) {
+	if m := codePoint.FindStringSubmatch(c); m != nil {
+		if n, err := strconv.ParseUint(m[1], 16, 32); err == nil && utf8.ValidRune(rune(n)) {
+			return rune(n), nil
+		}
+	} else if runes := []rune(c); len(runes) == 1 {
+		return runes[0], nil
+	}
+	return 0, fmt.Errorf("%s: noDashes.characters: %q is neither one character nor a code point such as U+2014", config.FileName, c)
+}
+
+// kindOf returns the kind of dash a chosen character stands for, or a kind that finds just that character.
+func kindOf(ch rune) dash {
+	s := string(ch)
+	switch {
+	case ch == '-':
+		return hyphen
+	case emDash.find.MatchString(s):
+		return emDash
+	case enDash.find.MatchString(s):
+		return enDash
+	}
+	return dash{regexp.MustCompile(regexp.QuoteMeta(s)), fmt.Sprintf("the character %s (U+%04X)", s, ch), "write it another way"}
+}
+
 // fileErrors reports each kind of dash once for each line that holds it.
-func fileErrors(rel string, lines []textfile.Line, kinds []dash) []string {
+func (r rules) fileErrors(rel string, lines []textfile.Line, kinds []dash) []string {
 	var errs []string
 	for _, l := range lines {
-		for _, d := range kindsOf(l, kinds) {
+		for _, d := range r.kindsOf(l, kinds) {
 			if at := d.find.FindStringIndex(l.Text); at != nil {
 				errs = append(errs, fmt.Sprintf("%s:%d: %s; %s: %q", rel, l.Num, d.name, d.fix, around(l.Text, at[0])))
 			}
@@ -92,14 +162,14 @@ func fileErrors(rel string, lines []textfile.Line, kinds []dash) []string {
 
 // kindsOf narrows kinds for a parsed value, which may hold a command or a formula.
 // Only a lone hyphen is judged there, and only when the value is made of plain words.
-func kindsOf(l textfile.Line, kinds []dash) []dash {
+func (r rules) kindsOf(l textfile.Line, kinds []dash) []dash {
 	switch {
 	case !l.Value:
 		return kinds
 	case textfile.Wordy(l.Text):
-		return values
+		return r.values
 	}
-	return glyphs
+	return r.glyphs
 }
 
 // reach is how many characters of a line a message shows on each side of a dash.
