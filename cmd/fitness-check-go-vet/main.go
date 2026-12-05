@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/describe"
+	"github.com/may-journal/fitness-checks/internal/lang/golang/unchanged"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 	"github.com/may-journal/fitness-runner/go/pkg/lang/golang/toolchain"
@@ -17,7 +18,7 @@ func main() {
 	})
 }
 
-func run(root string, _ []string) (checkkit.Result, error) {
+func run(root string, args []string) (checkkit.Result, error) {
 	mods := toolchain.ScopedModules(root)
 	if len(mods) == 0 {
 		return checkkit.Pass(0), nil
@@ -26,8 +27,10 @@ func run(root string, _ []string) (checkkit.Result, error) {
 	if err != nil {
 		return checkkit.Result{}, toolchain.Missing()
 	}
-	return toolchain.EachModule(mods, func(dir string) ([]string, error) {
-		return vet(root, dir, bin)
+	return unchanged.Run("go-vet", root, bin, args, mods, func() (checkkit.Result, error) {
+		return toolchain.EachModule(mods, func(dir string) ([]string, error) {
+			return vet(root, dir, bin)
+		})
 	})
 }
 

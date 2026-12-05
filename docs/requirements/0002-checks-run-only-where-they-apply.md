@@ -46,6 +46,8 @@ Checks
       1. WHEN the repo checks judge it
          1. THEN each gives its verdict with only a few git calls in all
          2. THEN the journey check starts git as often for many package folders as for one
+      2. WHEN a Go check judges again a repo it passed with nothing changed
+         1. THEN it starts go only to read its settings
 7. Removed in 2026.11.26.0400: moved to the requirements and requirements-changed checks' own requirements
 8. Bullet docs fail once
    1. GIVEN Developer has a requirement doc in the retired bullet form
