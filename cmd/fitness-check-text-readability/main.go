@@ -8,13 +8,12 @@ import (
 	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/config"
-	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
+	"github.com/may-journal/fitness-checks/internal/textfile"
 	"github.com/may-journal/fitness-runner/go/pkg/bodycheck"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 	"github.com/may-journal/fitness-runner/go/pkg/comments"
 	"github.com/may-journal/fitness-runner/go/pkg/mdx"
-	"github.com/may-journal/fitness-runner/go/pkg/walkfs"
 )
 
 // thresholds are the resolved alarm bands for one run.
@@ -27,10 +26,10 @@ type thresholds struct {
 func main() {
 	program.Configured(docSource, config.Keys(defaults, configSource), checkkit.Check{
 		Describe: checkkit.Describe{
-			Name:  "text-readability",
-			Scope: checkkit.ScopeFiles,
-			Blob:  true,
-			Files: match.Any(match.Exts(mdx.Exts...), comments.FilesPattern(), match.NoExt(), match.Base(config.FileName)),
+			Name:    "text-readability",
+			Scope:   checkkit.ScopeFiles,
+			Blob:    true,
+			Exclude: textfile.Exclude(),
 		},
 		Run: run,
 	})
@@ -47,13 +46,20 @@ func run(root string, args []string) (checkkit.Result, error) {
 	return walkFiles(root, loadThresholds(root), hasFlag(args, "--report")), nil
 }
 
-// walkFiles scores every in-scope markdown file, then each comment block
-// the run judges. A file it cannot read is skipped and named as info.
+// walkFiles scores every in-scope text file, then each comment block the run
+// judges. A file it cannot read is skipped and named as info.
 func walkFiles(root string, th thresholds, report bool) checkkit.Result {
 	judge := func(rel, content string) []string {
 		return judgeContent(rel, content, th, report)
 	}
-	result := comments.Judge(walkfs.ScanFiles(root, mdx.Exts, judge), root, judge)
+	files := textfile.Scan(root, func(f textfile.File) ([]string, bool) {
+		prose, ok := fileProse(f)
+		if !ok {
+			return nil, false
+		}
+		return judgeProse(f.Rel, prose, th, report), true
+	})
+	result := comments.Judge(files, root, judge)
 	if len(result.Errors) > 0 {
 		result.Errors = append(result.Errors, guidance()...)
 	}
@@ -105,9 +111,14 @@ func hasFlag(args []string, flag string) bool {
 	return false
 }
 
-// judgeContent scores already-read markdown under name and returns its alarm, if any, for the file walk and body mode.
+// judgeContent scores already-read markdown under name and returns its alarm, if any, for comment blocks and body mode.
 func judgeContent(name, content string, th thresholds, report bool) []string {
-	c := measure(mdx.Prose(content))
+	return judgeProse(name, mdx.Prose(content), th, report)
+}
+
+// judgeProse scores masked prose under name and returns its alarm, if any.
+func judgeProse(name, prose string, th thresholds, report bool) []string {
+	c := measure(prose)
 	if report {
 		printScore(name, c, th)
 	}

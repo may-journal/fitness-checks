@@ -88,6 +88,30 @@ func Test0001_3(t *testing.T) {
 		"app/main.go:3: readability alarm on 104 prose words")
 }
 
+func Test0001_4(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.4.1 dense copy in a text file that is not Markdown fails naming the file", func(t *testing.T) {
+		t.Parallel()
+		out, code := textReadability(t, map[string]string{
+			"fastlane/metadata/en-US/description.txt": strings.ReplaceAll(hardToRead, ". ", ".\n"),
+			"store/copy.json":                         `{"lead": "` + strings.TrimSpace(hardToRead) + `"}` + "\n",
+		})
+		acceptance.Sees(t, out, code, 1,
+			"fastlane/metadata/en-US/description.txt: readability alarm on 104 prose words",
+			"store/copy.json: readability alarm on 104 prose words")
+	})
+	t.Run("0001.4.2 dense words in JSON keys or in lines of data pass", func(t *testing.T) {
+		t.Parallel()
+		words := strings.Fields(strings.ReplaceAll(strings.ReplaceAll(hardToRead, ",", ""), ".", ""))
+		out, code := textReadability(t, map[string]string{
+			"store/keys.json": `{"` + strings.TrimSpace(hardToRead) + `": "Short"}` + "\n",
+			"store/terms.txt": strings.Join(words, "\n") + "\n",
+			"store/rows.dat":  strings.Join(words, "=1;\n") + "=1;\n",
+		})
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+	})
+}
+
 // textReadability runs text-readability with args on happyRepo with files
 // written over it.
 func textReadability(t *testing.T, files map[string]string, args ...string) (string, int) {

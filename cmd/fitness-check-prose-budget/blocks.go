@@ -11,6 +11,9 @@ import (
 type block struct {
 	section     int
 	sectionName string
+	// sectionLine and line are where the section and the block start, or 0 in Markdown, whose errors name the path alone.
+	sectionLine int
+	line        int
 	isList      bool
 	text        string
 	items       []string
@@ -18,6 +21,10 @@ type block struct {
 	depths []int
 	// ordered marks each numbered item, such as "2. When".
 	ordered []bool
+	// lines holds the line each item or paragraph line starts on, when the file numbers its blocks.
+	lines []int
+	// parts holds each line of a paragraph.
+	parts []string
 }
 
 // words returns the block's masked prose word count.
@@ -48,11 +55,13 @@ func parse(content string) []block {
 type builder struct {
 	section     int
 	sectionName string
+	sectionLine int
 	blocks      []block
 	para        []string
 	items       []string
 	depths      []int
 	ordered     []bool
+	lines       []int
 	indents     []int
 	inFence     bool
 }
@@ -99,14 +108,26 @@ func (b *builder) breakLine(t string) bool {
 // item adds one content line, extending the list for a list marker and the paragraph otherwise.
 func (b *builder) item(raw, t string) {
 	if text, ok := mdx.ListItem(t); ok {
-		b.flushPara()
-		b.items = append(b.items, text)
-		b.depths = append(b.depths, b.depth(len(raw)-len(strings.TrimLeft(raw, " \t"))))
-		b.ordered = append(b.ordered, orderedItem.MatchString(t))
+		b.addItem(text, len(raw)-len(strings.TrimLeft(raw, " \t")), orderedItem.MatchString(t), 0)
 		return
 	}
+	b.addPara(strings.TrimPrefix(t, "> "), 0)
+}
+
+// addItem closes the open paragraph and adds an item at indent to the open list; num is the line it starts on.
+func (b *builder) addItem(text string, indent int, ordered bool, num int) {
+	b.flushPara()
+	b.items = append(b.items, text)
+	b.depths = append(b.depths, b.depth(indent))
+	b.ordered = append(b.ordered, ordered)
+	b.lines = append(b.lines, num)
+}
+
+// addPara closes the open list and adds a line to the open paragraph; num is the line it sits on.
+func (b *builder) addPara(text string, num int) {
 	b.flushList()
-	b.para = append(b.para, strings.TrimPrefix(t, "> "))
+	b.para = append(b.para, text)
+	b.lines = append(b.lines, num)
 }
 
 // depth returns the nesting level of an item at indent, opening a level for a deeper indent and closing levels for a shallower.
@@ -132,9 +153,10 @@ func (b *builder) flushPara() {
 		return
 	}
 	b.blocks = append(b.blocks, block{
-		section: b.section, sectionName: b.sectionName, text: strings.Join(b.para, " "),
+		section: b.section, sectionName: b.sectionName, sectionLine: b.sectionLine, line: b.lines[0],
+		text: strings.Join(b.para, " "), parts: b.para, lines: b.lines,
 	})
-	b.para = nil
+	b.para, b.lines = nil, nil
 }
 
 // flushList emits the buffered list, if any.
@@ -143,9 +165,10 @@ func (b *builder) flushList() {
 		return
 	}
 	b.blocks = append(b.blocks, block{
-		section: b.section, sectionName: b.sectionName, isList: true, items: b.items, depths: b.depths, ordered: b.ordered,
+		section: b.section, sectionName: b.sectionName, sectionLine: b.sectionLine, line: b.lines[0],
+		isList: true, items: b.items, depths: b.depths, ordered: b.ordered, lines: b.lines,
 	})
-	b.items, b.depths, b.ordered, b.indents = nil, nil, nil, nil
+	b.items, b.depths, b.ordered, b.lines, b.indents = nil, nil, nil, nil, nil
 }
 
 // orderedItem is a numbered list item's marker, such as "2. ".
