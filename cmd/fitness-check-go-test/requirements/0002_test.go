@@ -2,6 +2,7 @@ package requirements
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/may-journal/fitness-checks/internal/acceptance"
@@ -58,7 +59,37 @@ func Test0002_1(t *testing.T) {
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed · 1 files scanned")
 		goTestRan(t, r.Judged("test"), 2)
 	})
+	t.Run("0002.1.6 an ignored file in testdata is tested again while one no build reads is not", func(t *testing.T) {
+		t.Parallel()
+		reads := strings.Replace(goTestReads, "want.txt", "local.txt", 1)
+		r := acceptance.NewRerun(t, "go-test", acceptance.With(goTestModule("", reads), map[string]string{".gitignore": "testdata/local.txt\nbuild/\n"}))
+		acceptance.Write(t, r.Repo, map[string]string{"testdata/local.txt": "ok"})
+		r.Fitness(t)
+		acceptance.Write(t, r.Repo, map[string]string{"build/out.txt": "built"})
+		out, code := r.Fitness(t)
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed · 1 files scanned")
+		goTestRan(t, r.Judged("test"), 1)
+		acceptance.Write(t, r.Repo, map[string]string{"testdata/local.txt": "no"})
+		out, code = r.Fitness(t)
+		acceptance.Sees(t, out, code, 1, "--- FAIL: TestReads", "m_test.go:10: read no")
+		goTestRan(t, r.Judged("test"), 2)
+		e := acceptance.NewRerun(t, "go-test", acceptance.With(goTestModule("", goTestEmbeds), map[string]string{".gitignore": "assets/\n", "m.go": goTestEmbedder}))
+		acceptance.Write(t, e.Repo, map[string]string{"assets/local.txt": "ok"})
+		e.Fitness(t)
+		acceptance.Write(t, e.Repo, map[string]string{"assets/local.txt": "no"})
+		out, code = e.Fitness(t)
+		acceptance.Sees(t, out, code, 1, "--- FAIL: TestEmbeds", "m_test.go:7: embedded no")
+		goTestRan(t, e.Judged("test"), 2)
+	})
 }
+
+// goTestEmbedder is Go source that embeds assets/local.txt, which the repo
+// ignores.
+const goTestEmbedder = "package m\n\nimport _ \"embed\"\n\n//go:embed assets/local.txt\nvar Local string\n"
+
+// goTestEmbeds is a test that fails on line 7 unless the embedded file holds
+// "ok".
+const goTestEmbeds = "func TestEmbeds(t *testing.T) {\n\tif Local != \"ok\" {\n\t\tt.Errorf(\"embedded %s\", Local)\n\t}\n}\n"
 
 // goTestTwice runs go-test twice on a repo holding module. It returns what the
 // second run printed, its exit code, and how often go test ran.

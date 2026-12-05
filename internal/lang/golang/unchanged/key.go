@@ -13,13 +13,14 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/may-journal/fitness-runner/go/pkg/lang/golang/toolchain"
 	"github.com/may-journal/fitness-runner/go/pkg/par"
 )
 
 // format numbers the key's layout; a change to what the key covers raises it.
-const format = "1"
+const format = "2"
 
 // input is one run of a check: what it judges and how.
 type input struct {
@@ -34,19 +35,43 @@ type input struct {
 	skip string
 }
 
-// key names everything a run reads: this program, its arguments, the
-// environment, go's settings in each module and every file in the repo. It
-// is false when something is unreadable or lies outside the repo.
-func (in input) key() (string, bool) {
+// snapshot is one reading of all a run depends on.
+type snapshot struct {
+	// key names it, program stamps the check and settings are go's answers.
+	key, program, settings string
+	files                  files
+	// ignored are the ignored files the build may read, and settled is false
+	// when one was written at or after since.
+	ignored []string
+	settled bool
+}
+
+// key reads all a run depends on, with the ignored files the build may read.
+// It takes the program and settings from prior when given, and is false for
+// a file it cannot read.
+func (in input) key(e embeds, since time.Time, prior *snapshot) (snapshot, bool) {
 	root, err := filepath.Abs(in.root)
 	if err != nil {
-		return "", false
+		return snapshot{}, false
 	}
+	var s snapshot
 	parts, err := par.MapErr(context.Background(), 3, 3, func(_ context.Context, i int) (string, error) {
-		return in.part(root, i)
+		switch {
+		case i < 2 && prior != nil:
+			return []string{prior.program, prior.settings}[i], nil
+		case i < 2:
+			return in.part(root, i)
+		}
+		got, err := tree(root, in.skip)
+		if err != nil {
+			return "", err
+		}
+		sum, ignored, err := e.hash(root, got)
+		s.files, s.ignored, s.settled = got, ignored, writtenBefore(root, ignored, since)
+		return got.sum + sum, err
 	})
 	if err != nil {
-		return "", false
+		return snapshot{}, false
 	}
 	h := sha256.New()
 	write(h, format, in.check, root, in.bin)
@@ -54,20 +79,17 @@ func (in input) key() (string, bool) {
 	write(h, in.mods...)
 	write(h, environment()...)
 	write(h, parts...)
-	return hex.EncodeToString(h.Sum(nil)), true
+	s.key, s.program, s.settings = hex.EncodeToString(h.Sum(nil)), parts[0], parts[1]
+	return s, true
 }
 
-// part is one of the three parts of the key that read the disk or start go,
-// which key reads side by side.
+// part is the program's stamp or go's settings, which key reads side by
+// side with the files.
 func (in input) part(root string, i int) (string, error) {
-	switch i {
-	case 0:
+	if i == 0 {
 		return program()
-	case 1:
-		return in.settings(root)
-	default:
-		return tree(root, in.skip)
 	}
+	return in.settings(root)
 }
 
 // write adds fields to h, each with its length, then their count, so no two

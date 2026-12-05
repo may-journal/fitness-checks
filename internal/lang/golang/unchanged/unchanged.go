@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
@@ -30,11 +31,33 @@ func Run(check, root, bin string, args, mods []string, judge func() (checkkit.Re
 	if past.passed() {
 		return checkkit.Pass(len(mods)), nil
 	}
+	start := time.Now()
+	embedded := past.embedded()
 	res, err := judge()
 	if err == nil && clean(res) {
-		past.remember()
+		past.remember(embedded, start)
 	}
 	return res, err
+}
+
+// embedded starts go list beside the check when a changed Go file may
+// embed more. It returns a wait for the embeds that key the pass, or nil
+// embeds for the kept ones.
+func (m memory) embedded() func() (*embeds, error) {
+	if !m.embeds.stale(m.root, m.now.files, m.now.settings) {
+		return func() (*embeds, error) { return nil, nil }
+	}
+	var e embeds
+	listed := make(chan error, 1)
+	go func() {
+		var err error
+		e, err = m.in.listed(m.root, m.now.files.known)
+		listed <- err
+	}()
+	return func() (*embeds, error) {
+		err := <-listed
+		return &e, err
+	}
 }
 
 // clean reports whether res is a pass that says nothing else.
@@ -44,9 +67,13 @@ func clean(res checkkit.Result) bool {
 
 // memory is where one run's pass is remembered: a file named by its key.
 type memory struct {
-	in   input
-	key  string
-	path string
+	in input
+	// root is the repo's absolute path, cache the runner's cache folder.
+	root, cache string
+	// embeds are the kept embedded files, and now what the run began with.
+	embeds embeds
+	now    snapshot
+	path   string
 }
 
 // recall finds the memory of in, and is false in CI, with no cache folder,
@@ -58,8 +85,13 @@ func recall(in input) (memory, bool) {
 	}
 	// A cache folder inside the repo changes with each pass, so no key reads it.
 	in.skip = cache
-	key, ok := in.key()
-	return memory{in: in, key: key, path: filepath.Join(cache, folder, in.check, key)}, ok
+	root, err := filepath.Abs(in.root)
+	if err != nil {
+		return memory{}, false
+	}
+	e := recallEmbeds(cache, root)
+	now, ok := in.key(e, time.Time{}, nil)
+	return memory{in: in, root: root, cache: cache, embeds: e, now: now, path: filepath.Join(cache, folder, in.check, now.key)}, ok
 }
 
 // store is the runner's cache folder, and false in CI or when none is known.
@@ -98,20 +130,56 @@ func (m memory) passed() bool {
 	return true
 }
 
-// remember records the pass and deletes the passes unused for 30 days. It
-// records nothing when a file changed while go ran, since go then judged a
-// repo no key names.
-func (m memory) remember() {
-	if after, still := m.in.key(); !still || after != m.key {
+// remember records the pass under the key embedded gives, and deletes passes
+// unused for 30 days. A file changed after start leaves the pass unrecorded.
+func (m memory) remember(embedded func() (*embeds, error), start time.Time) {
+	e, after, ok := m.after(embedded, start)
+	if !ok {
 		return
 	}
-	dir := filepath.Dir(m.path)
+	e.Settings, e.Go = after.settings, after.files.goSums
+	keepEmbeds(m.cache, m.root, e)
+	path := filepath.Join(m.cache, folder, m.in.check, after.key)
+	dir := filepath.Dir(path)
 	if os.MkdirAll(dir, 0o755) != nil {
 		return
 	}
 	note, _ := json.Marshal(map[string]any{"check": m.in.check, "root": m.in.root, "modules": m.in.mods})
-	save(m.path, append(note, '\n'))
+	save(path, append(note, '\n'))
 	forget(dir, time.Now().Add(-unusedFor))
+}
+
+// after reads the repo again once the check ran, with the embeds it waits
+// for. It is false when go list failed or a file changed after start.
+func (m memory) after(embedded func() (*embeds, error), start time.Time) (embeds, snapshot, bool) {
+	fresh, err := embedded()
+	if err != nil {
+		return embeds{}, snapshot{}, false
+	}
+	if fresh == nil {
+		return m.embeds, m.now, m.still(start)
+	}
+	s, ok := m.in.key(*fresh, start, &m.now)
+	return *fresh, s, ok && s.settled && s.files.sum == m.now.files.sum
+}
+
+// still reports whether the repo is as the run found it, reading stamps and
+// folders but no file. Git must see the same edited paths, and the build the
+// same ignored files, none written at or after start.
+func (m memory) still(start time.Time) bool {
+	paths, err := gitList(m.root, "ls-files", "-z", "-m", "-o", "--exclude-standard")
+	if err != nil {
+		return false
+	}
+	edited := files{known: map[string]bool{}}.changed(m.root, m.in.skip, paths)
+	found, err := m.embeds.found(m.root, m.now.files)
+	return err == nil && m.same(edited, found) &&
+		writtenBefore(m.root, edited, start) && writtenBefore(m.root, found, start)
+}
+
+// same reports whether edited and found list what the run began with.
+func (m memory) same(edited, found []string) bool {
+	return slices.Equal(edited, m.now.files.edited) && slices.Equal(found, m.now.ignored)
 }
 
 // save writes data at path in one step, so no run reads half a file. A

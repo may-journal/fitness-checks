@@ -30,3 +30,7 @@ runs on an unchanged repo
          1. THEN every run runs `go test`
       5. WHEN `GOFLAGS` holds `-count`
          1. THEN no pass is remembered
+      6. WHEN a file git ignores has changed since the tests passed
+         1. THEN a file in testdata counts
+         2. THEN a file the code embeds counts
+         3. THEN a file no build reads does not count
