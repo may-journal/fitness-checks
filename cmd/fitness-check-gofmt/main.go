@@ -1,10 +1,12 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
 	"regexp"
+	"slices"
 	"strconv"
 
 	"github.com/may-journal/fitness-checks/internal/match"
@@ -12,6 +14,7 @@ import (
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 	"github.com/may-journal/fitness-runner/go/pkg/lang/golang"
 	"github.com/may-journal/fitness-runner/go/pkg/lang/golang/toolchain"
+	"github.com/may-journal/fitness-runner/go/pkg/par"
 	"github.com/may-journal/fitness-runner/go/pkg/walkfs"
 )
 
@@ -40,16 +43,15 @@ func run(root string, _ []string) (checkkit.Result, error) {
 	if err != nil {
 		return checkkit.Result{}, toolchain.Missing()
 	}
-	var found []checkkit.Finding
-	for start := 0; start < len(files); start += batch {
-		end := min(start+batch, len(files))
-		batchFound, err := unformatted(root, bin, files[start:end])
-		if err != nil {
-			return checkkit.Result{}, err
-		}
-		found = append(found, batchFound...)
+	batches := slices.Collect(slices.Chunk(files, batch))
+	// The batches run side by side, and their findings keep the order of the files.
+	found, err := par.MapErr(context.Background(), len(batches), 0, func(_ context.Context, i int) ([]checkkit.Finding, error) {
+		return unformatted(root, bin, batches[i])
+	})
+	if err != nil {
+		return checkkit.Result{}, err
 	}
-	return checkkit.Found(len(files), errorLine, found...), nil
+	return checkkit.Found(len(files), errorLine, slices.Concat(found...)...), nil
 }
 
 // rule names what gofmt enforces: Go files stay as gofmt writes them.

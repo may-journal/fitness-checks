@@ -146,7 +146,7 @@ func proseBlocks(blocks []block) []block {
 // sentenceErrors reports each sentence of text over the word limit.
 func sentenceErrors(name, text string, lim limits) []string {
 	var errs []string
-	for _, s := range mdx.Sentences(mdx.MaskInline(text)) {
+	for _, s := range mdx.Sentences(textfile.MaskInline(text)) {
 		if n := mdx.WordCount(s); n > lim.sentenceWords {
 			errs = append(errs, fmt.Sprintf("%s: a sentence has %d words (max %d): %q",
 				name, n, lim.sentenceWords, snippet(strings.TrimSpace(s))))

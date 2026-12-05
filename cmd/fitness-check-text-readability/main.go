@@ -52,7 +52,7 @@ func walkFiles(root string, th thresholds, report bool) checkkit.Result {
 	judge := func(rel, content string) []string {
 		return judgeContent(rel, content, th, report)
 	}
-	files := textfile.Scan(root, func(f textfile.File) ([]string, bool) {
+	files := textfile.ScanCopy(root, func(f textfile.File) ([]string, bool) {
 		prose, ok := fileProse(f)
 		if !ok {
 			return nil, false
@@ -113,7 +113,16 @@ func hasFlag(args []string, flag string) bool {
 
 // judgeContent scores already-read markdown under name and returns its alarm, if any, for comment blocks and body mode.
 func judgeContent(name, content string, th thresholds, report bool) []string {
+	if !report && tooShort(content, th) {
+		return nil
+	}
 	return judgeProse(name, mdx.Prose(content), th, report)
+}
+
+// tooShort reports content that cannot hold the fewest words a verdict needs, so its prose is never extracted.
+// Each word takes a character and each gap between two words another.
+func tooShort(content string, th thresholds) bool {
+	return (len(content)+1)/2 < th.minWords
 }
 
 // judgeProse scores masked prose under name and returns its alarm, if any.

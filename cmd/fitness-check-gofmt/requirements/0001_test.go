@@ -4,6 +4,7 @@
 package requirements
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -68,6 +69,21 @@ func Test0001_1(t *testing.T) {
 			t.Errorf("a crash must not read as an unformatted file:\n%s", out)
 		}
 	})
+}
+
+func Test0001_2(t *testing.T) {
+	t.Parallel()
+	files := map[string]string{}
+	for i := range 450 {
+		files[fmt.Sprintf("pkg/f%03d.go", i)] = gofmtTidy
+	}
+	files["pkg/f007.go"], files["pkg/f250.go"], files["pkg/f449.go"] = gofmtMessy, gofmtMessy, gofmtMessy
+	out, code := gofmtCheck(t, nil, files)
+	acceptance.Sees(t, out, code, 1, "pkg/f007.go: not gofmt-formatted", "pkg/f250.go: not gofmt-formatted", "pkg/f449.go: not gofmt-formatted")
+	first, second, third := strings.Index(out, "pkg/f007.go:"), strings.Index(out, "pkg/f250.go:"), strings.Index(out, "pkg/f449.go:")
+	if first > second || second > third || strings.Count(out, ": not gofmt-formatted") != 3 {
+		t.Errorf("want the three files once each in path order:\n%s", out)
+	}
 }
 
 // gofmtCheck runs `fitness-install -- gofmt` on happyRepo with files written
