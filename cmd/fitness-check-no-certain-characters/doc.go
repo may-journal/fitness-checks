@@ -1,4 +1,4 @@
-// Command fitness-check-no-dashes is documented in README.md.
+// Command fitness-check-no-certain-characters is documented in README.md.
 package main
 
 import _ "embed"

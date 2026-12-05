@@ -11,7 +11,7 @@ import (
 
 // glyphLines returns each line of a source file that holds one of glyphs outside its comments, which are no copy.
 // A test gives none, since its strings are fixtures.
-func glyphLines(f textfile.File, glyphs []dash) []textfile.Line {
+func glyphLines(f textfile.File, glyphs []kind) []textfile.Line {
 	if !f.Code() || isTest(f.Rel) {
 		return nil
 	}
@@ -26,9 +26,9 @@ func glyphLines(f textfile.File, glyphs []dash) []textfile.Line {
 }
 
 // hasGlyph reports a line that holds one of glyphs, which code holds only inside a string literal.
-func hasGlyph(line string, glyphs []dash) bool {
-	for _, d := range glyphs {
-		if d.find.MatchString(line) {
+func hasGlyph(line string, glyphs []kind) bool {
+	for _, k := range glyphs {
+		if k.find.MatchString(line) {
 			return true
 		}
 	}

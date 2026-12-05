@@ -1,10 +1,10 @@
-# no-dashes
+# no-certain-characters
 
-Fails the dash characters a repo chooses in copy, and the em dash alone by default. User-facing copy holds no dash, and a dashed line once reached App Store screenshots. The check reads the copy source files, so a dash fails before any script composes it into an image.
+Fails the characters a repo chooses in copy, and the em dash alone by default. A repo's copy may ban a character, and a dashed line once reached App Store screenshots. The check reads the copy source files, so a banned character fails before any script composes it into an image.
 
 ## Characters
 
-A repo lists the characters that fail under `noDashes.characters` in `.fitnessrc.json`. Each entry is a code point such as `U+2014` or the character itself. With no list, only the em dash fails.
+A repo lists the characters that fail under `noCertainCharacters.characters` in `.fitnessrc.json`. Each entry is a code point such as `U+2014` or the character itself. With no list, only the em dash fails.
 
 - `U+2014`, the em dash, also fails a look-alike such as a horizontal bar.
 - `U+2013`, the en dash, also fails a figure dash, even in a number range: write `3 to 5` or `3-5`.
@@ -13,7 +13,7 @@ A repo lists the characters that fail under `noDashes.characters` in `.fitnessrc
 
 ## What fails
 
-- A chosen dash anywhere in a line of copy.
+- A chosen character anywhere in a line of copy. The message names the character it found.
 - With the hyphen chosen, a hyphen between two words with a space on both sides, as in `Captions - Photo Journal`.
 - With the hyphen chosen, a double hyphen between two words, with spaces or without.
 
@@ -33,19 +33,19 @@ A hyphen in source code is never judged, since it may be a minus sign. A parsed 
 
 ## Behavior
 
-[Requirement 0001](docs/requirements/0001-copy-holds-no-dash.md)
+[Requirement 0001](docs/requirements/0001-copy-holds-no-chosen-character.md)
 
 ## Example
 
 ```
-fitness no-dashes
+fitness no-certain-characters
 ```
 
-Run `fitness explain no-dashes` for what each key does. This sets each key to its default:
+Run `fitness explain no-certain-characters` for what each key does. This sets each key to its default:
 
 ```json
 {
-  "noDashes": {
+  "noCertainCharacters": {
     "characters": ["U+2014"]
   }
 }
@@ -55,7 +55,7 @@ This fails the em dash, the en dash and a hyphen used as a dash:
 
 ```json
 {
-  "noDashes": {
+  "noCertainCharacters": {
     "characters": ["U+2014", "U+2013", "-"]
   }
 }

@@ -18,7 +18,7 @@ import (
 func main() {
 	program.Configured(docSource, config.Keys(defaults, configSource), checkkit.Check{
 		Describe: checkkit.Describe{
-			Name:    "no-dashes",
+			Name:    "no-certain-characters",
 			Scope:   checkkit.ScopeFiles,
 			Exclude: textfile.Exclude(),
 		},
@@ -27,11 +27,11 @@ func main() {
 }
 
 // run judges the copy of every in-scope text file for the characters the repo chose.
-// A config it cannot read fails the run, so a typo never passes every dash.
+// A config it cannot read fails the run, so a typo never passes every character.
 func run(root string, _ []string) (checkkit.Result, error) {
 	var c fileConfig
 	err := config.Read(root, &c)
-	r, bad := chosen(c.NoDashes.Characters)
+	r, bad := chosen(c.NoCertainCharacters.Characters)
 	if err = cmp.Or(err, bad); err != nil {
 		return checkkit.Result{Errors: []string{err.Error()}}, nil
 	}
@@ -41,14 +41,14 @@ func run(root string, _ []string) (checkkit.Result, error) {
 	}), nil
 }
 
-// copyLines returns the lines of copy in f with the kinds of dash that fail there.
+// copyLines returns the lines of copy in f with the kinds of character that fail there.
 // Markdown prose and the copy of other files meet every kind, and source code only the glyphs.
-func (r rules) copyLines(f textfile.File) ([]textfile.Line, []dash) {
+func (r rules) copyLines(f textfile.File) ([]textfile.Line, []kind) {
 	if f.Markdown() {
-		return markdownLines(f.Text), r.dashes
+		return markdownLines(f.Text), r.copy
 	}
 	if lines := textfile.Lines(f); len(lines) > 0 {
-		return lines, r.dashes
+		return lines, r.copy
 	}
 	if len(r.glyphs) == 0 {
 		return nil, nil
@@ -56,8 +56,9 @@ func (r rules) copyLines(f textfile.File) ([]textfile.Line, []dash) {
 	return glyphLines(f, r.glyphs), r.glyphs
 }
 
-// dash is one kind of dash the check fails: what finds it, its name in a message, and what to write instead.
-type dash struct {
+// kind is one kind of character the check fails: what finds it, and what to write instead.
+// A kind with no name names each character it finds; the hyphen kinds name its use.
+type kind struct {
 	find      *regexp.Regexp
 	name, fix string
 }
@@ -73,25 +74,38 @@ const (
 	doubled = `[\p{L}\p{N}]{2,}--[\p{L}\p{N}]{2,}|[\p{L}\p{N}]-{2,3}` + space
 )
 
-// The fix each kind of dash names.
+// The fix each kind names.
 const (
 	rewrite = "write a comma, a colon or a period instead"
 	respell = `write "to" or a hyphen with no space instead`
+	reword  = "write it another way"
+	// asDash names a hyphen that stands where a dash would.
+	asDash = "a hyphen used as a dash"
 )
 
-// The kinds of dash, each with the glyphs that look like it.
+// The kinds with rules of their own, each with the glyphs that look like its character.
 var (
-	emDash = dash{regexp.MustCompile(`[\x{2014}\x{2015}\x{2E3A}\x{2E3B}]`), "an em dash", rewrite}
-	enDash = dash{regexp.MustCompile(`[\x{2012}\x{2013}]`), "an en dash", respell}
-	hyphen = dash{regexp.MustCompile(spaced + `|` + doubled), "a hyphen used as a dash", rewrite}
+	emDash = kind{find: regexp.MustCompile(`[\x{2014}\x{2015}\x{2E3A}\x{2E3B}]`), fix: rewrite}
+	enDash = kind{find: regexp.MustCompile(`[\x{2012}\x{2013}]`), fix: respell}
+	hyphen = kind{regexp.MustCompile(spaced + `|` + doubled), asDash, rewrite}
 	// lone is a single hyphen between spaces, the one form judged in a parsed value.
-	lone = dash{regexp.MustCompile(before + space + `+-` + space + `+` + after), hyphen.name, rewrite}
+	lone = kind{regexp.MustCompile(before + space + `+-` + space + `+` + after), asDash, rewrite}
 )
+
+// names are the characters a message calls by name; any other is shown with its code point.
+var names = map[rune]string{
+	0x2012: "a figure dash",
+	0x2013: "an en dash",
+	0x2014: "an em dash",
+	0x2015: "a horizontal bar",
+	0x2E3A: "a two-em dash",
+	0x2E3B: "a three-em dash",
+}
 
 // rules are the lists a line is judged by, built from the characters a repo chose.
 type rules struct {
-	// dashes meet prose and plain copy, values a parsed value of plain words, and glyphs code or any other value.
-	dashes, values, glyphs []dash
+	// copy meets prose and plain copy, values a parsed value of plain words, and glyphs code or any other value.
+	copy, values, glyphs []kind
 }
 
 // codePoint is a character written as its code point, such as U+2014.
@@ -100,7 +114,7 @@ var codePoint = regexp.MustCompile(`^[Uu]\+([0-9A-Fa-f]{4,6})$`)
 // chosen builds the rules for the characters listed in config, or for the default when the list is empty.
 func chosen(chars []string) (rules, error) {
 	if len(chars) == 0 {
-		chars = defaults.NoDashes.Characters
+		chars = defaults.NoCertainCharacters.Characters
 	}
 	var r rules
 	for _, c := range chars {
@@ -113,21 +127,21 @@ func chosen(chars []string) (rules, error) {
 	return r, nil
 }
 
-// add puts kind d on each list once, judging a parsed value for a lone hyphen in place of the hyphen rule.
-func (r *rules) add(d dash) {
-	if slices.ContainsFunc(r.dashes, func(o dash) bool { return o.name == d.name }) {
+// add puts kind k on each list once, judging a parsed value for a lone hyphen in place of the hyphen rule.
+func (r *rules) add(k kind) {
+	if slices.ContainsFunc(r.copy, func(o kind) bool { return o.find.String() == k.find.String() }) {
 		return
 	}
-	r.dashes = append(r.dashes, d)
-	if d.name == hyphen.name {
+	r.copy = append(r.copy, k)
+	if k.name == asDash {
 		r.values = append(r.values, lone)
 		return
 	}
-	r.values = append(r.values, d)
-	r.glyphs = append(r.glyphs, d)
+	r.values = append(r.values, k)
+	r.glyphs = append(r.glyphs, k)
 }
 
-// parseChar reads one entry of noDashes.characters: a code point or a single character.
+// parseChar reads one entry of noCertainCharacters.characters: a code point or a single character.
 func parseChar(c string) (rune, error) {
 	if m := codePoint.FindStringSubmatch(c); m != nil {
 		if n, err := strconv.ParseUint(m[1], 16, 32); err == nil && utf8.ValidRune(rune(n)) {
@@ -136,11 +150,11 @@ func parseChar(c string) (rune, error) {
 	} else if runes := []rune(c); len(runes) == 1 {
 		return runes[0], nil
 	}
-	return 0, fmt.Errorf("%s: noDashes.characters: %q is neither one character nor a code point such as U+2014", config.FileName, c)
+	return 0, fmt.Errorf("%s: noCertainCharacters.characters: %q is neither one character nor a code point such as U+2014", config.FileName, c)
 }
 
-// kindOf returns the kind of dash a chosen character stands for, or a kind that finds just that character.
-func kindOf(ch rune) dash {
+// kindOf returns the kind a chosen character falls under, or a kind that finds just that character.
+func kindOf(ch rune) kind {
 	s := string(ch)
 	switch {
 	case ch == '-':
@@ -150,16 +164,28 @@ func kindOf(ch rune) dash {
 	case enDash.find.MatchString(s):
 		return enDash
 	}
-	return dash{regexp.MustCompile(regexp.QuoteMeta(s)), fmt.Sprintf("the character %s (U+%04X)", s, ch), "write it another way"}
+	return kind{find: regexp.MustCompile(regexp.QuoteMeta(s)), fix: reword}
 }
 
-// fileErrors reports each kind of dash once for each line that holds it.
-func (r rules) fileErrors(rel string, lines []textfile.Line, kinds []dash) []string {
+// named returns what a message calls the match that starts found: the kind's name, or the character itself.
+func (k kind) named(found string) string {
+	if k.name != "" {
+		return k.name
+	}
+	ch, _ := utf8.DecodeRuneInString(found)
+	if name, ok := names[ch]; ok {
+		return name
+	}
+	return fmt.Sprintf("the character %c (U+%04X)", ch, ch)
+}
+
+// fileErrors reports each kind once for each line that holds it, naming the character found.
+func (r rules) fileErrors(rel string, lines []textfile.Line, kinds []kind) []string {
 	var errs []string
 	for _, l := range lines {
-		for _, d := range r.kindsOf(l, kinds) {
-			if at := d.find.FindStringIndex(l.Text); at != nil {
-				errs = append(errs, fmt.Sprintf("%s:%d: %s; %s: %q", rel, l.Num, d.name, d.fix, around(l.Text, at[0])))
+		for _, k := range r.kindsOf(l, kinds) {
+			if at := k.find.FindStringIndex(l.Text); at != nil {
+				errs = append(errs, fmt.Sprintf("%s:%d: %s; %s: %q", rel, l.Num, k.named(l.Text[at[0]:]), k.fix, around(l.Text, at[0])))
 			}
 		}
 	}
@@ -168,7 +194,7 @@ func (r rules) fileErrors(rel string, lines []textfile.Line, kinds []dash) []str
 
 // kindsOf narrows kinds for a parsed value, which may hold a command or a formula.
 // Only a lone hyphen is judged there, and only when the value is made of plain words.
-func (r rules) kindsOf(l textfile.Line, kinds []dash) []dash {
+func (r rules) kindsOf(l textfile.Line, kinds []kind) []kind {
 	switch {
 	case !l.Value:
 		return kinds
@@ -178,7 +204,7 @@ func (r rules) kindsOf(l textfile.Line, kinds []dash) []dash {
 	return r.glyphs
 }
 
-// reach is how many characters of a line a message shows on each side of a dash.
+// reach is how many characters of a line a message shows on each side of the character found.
 const reach = 30
 
 // around returns the part of text within reach of byte at, with an ellipsis where it is cut.
