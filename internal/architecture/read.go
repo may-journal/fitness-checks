@@ -31,7 +31,7 @@ func Load(root string) (Model, error) {
 	}
 	files := walkfs.FilesByExt(root, "")
 	m := Model{repo: newRepository(root, files)}
-	if err := m.readRequirements(root, files); err != nil {
+	if err := m.readRequirements(root, files, requirement.MaxSteps(root)); err != nil {
 		return m, err
 	}
 	present, err := m.readViews(root, files)
@@ -58,7 +58,7 @@ func LoadJourney(root, dir string) (Model, error) {
 func readJourney(root, dir string) (Model, error) {
 	files := packageFiles(root, dir)
 	m := Model{repo: newRepository(root, files), dir: dir}
-	if err := m.readRequirements(root, files); err != nil {
+	if err := m.readRequirements(root, files, listed(root).maxSteps); err != nil {
 		return m, err
 	}
 	if _, err := m.readViews(root, files); err != nil || len(m.Files) == 0 {
@@ -144,7 +144,7 @@ func (m *Model) missingViews(present map[string]bool) {
 	}
 }
 
-func (m *Model) readRequirements(root string, files []string) error {
+func (m *Model) readRequirements(root string, files []string, maxSteps int) error {
 	var paths []string
 	for _, file := range files {
 		if requirementFile(packages.Rel(m.dir, file)) {
@@ -153,7 +153,7 @@ func (m *Model) readRequirements(root string, files []string) error {
 	}
 	// The requirements check owns doc shape errors; this check only resolves
 	// references against the parsed docs.
-	docs, _, skipped := requirement.LoadWith(root, paths, listed(root).maxSteps)
+	docs, _, skipped := requirement.LoadWith(root, paths, maxSteps)
 	m.Requirements = docs
 	if len(skipped) > 0 {
 		return errors.New(skipped[0])

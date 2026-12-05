@@ -98,14 +98,16 @@ func Test0002_2(t *testing.T) {
 	})
 }
 
-// ajStaged stages a new section in the first journey doc of n package
+// ajStaged stages a new section in the journey doc of each of n package
 // folders. It runs the check and counts the times git started.
 func ajStaged(t *testing.T, n int) (calls int, out string, code int) {
 	t.Helper()
 	files := acceptance.AjPackages(n)
 	repo := example(t, "happyRepo", files)
-	view := acceptance.AjPackage(0) + ajView
-	acceptance.Write(t, repo, map[string]string{view: files[view] + ajSection})
+	for i := range n {
+		view := acceptance.AjPackage(i) + ajView
+		acceptance.Write(t, repo, map[string]string{view: files[view] + ajSection})
+	}
 	acceptance.Git(t, repo, "add", "-A")
 	path, log := acceptance.LoggedGit(t)
 	out, code = fitness(t, repo, []string{path}, ajCheck)

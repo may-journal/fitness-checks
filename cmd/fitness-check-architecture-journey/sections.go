@@ -34,8 +34,11 @@ var replayHeads = []string{"MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD"}
 // baseDocs reads each of docs as its base holds it, leaving out a doc the base lacks.
 // One git call answers for the whole run, and a commit that replays changes reads none.
 func baseDocs(root string, docs []string) map[string]string {
+	if len(docs) == 0 {
+		return nil
+	}
 	base, replays := scope(root)
-	if len(docs) == 0 || base == "" {
+	if base == "" {
 		return nil
 	}
 	objects := make([]string, len(docs))
