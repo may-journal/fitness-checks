@@ -46,10 +46,10 @@ var (
 	negRe = regexp.MustCompile(`(?i)\b(not|[a-z]+n['’]t)\b`)
 	// pivotRe matches the single-sentence contrast pivot after a comma,
 	// semicolon or dash: "…, but Y", "…; it's Y", "… — it's Y".
-	pivotRe = regexp.MustCompile(`(?i)(?:[,;]|\s[—–])\s*(but|rather|it['’]s|it is|that['’]s)\b`)
+	pivotRe = regexp.MustCompile(`(?i)(?:[,;]|\s[\x{2014}\x{2013}])\s*(but|rather|it['’]s|it is|that['’]s)\b`)
 	// notJustRe matches "X isn't just Y, it's Z" under any subject. Its pivot
 	// restates, so "not only X but also Y" passes.
-	notJustRe = regexp.MustCompile(`(?i)\b(not|[a-z]+n['’]t) (just|merely|simply)\b.*(?:[,;]|\s[—–])\s*(it['’]s|it is|they['’]re|they are)\b`)
+	notJustRe = regexp.MustCompile(`(?i)\b(not|[a-z]+n['’]t) (just|merely|simply)\b.*(?:[,;]|\s[\x{2014}\x{2013}])\s*(it['’]s|it is|they['’]re|they are)\b`)
 	// quotedRe and curlyRe drop quoted spans, which may cross a sentence
 	// boundary, so an example in quotes is never scanned as prose.
 	quotedRe = regexp.MustCompile(`"[^"]*"`)

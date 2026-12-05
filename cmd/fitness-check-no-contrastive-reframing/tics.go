@@ -221,7 +221,7 @@ func isShortQuestion(s sentence) bool {
 }
 
 // revealRe matches a sentence that opens by announcing its point.
-var revealRe = regexp.MustCompile(`(?i)^here(['’]s| is) (why|the (thing|catch|kicker|twist|truth|deal|trick|secret|best part|good news|bad news|short version))(\s*[:—–]|$)`)
+var revealRe = regexp.MustCompile(`(?i)^here(['’]s| is) (why|the (thing|catch|kicker|twist|truth|deal|trick|secret|best part|good news|bad news|short version))(\s*[:\x{2014}\x{2013}]|$)`)
 
 // reveals returns each sentence that opens with a "Here's the thing" reveal.
 func reveals(ss []sentence) []string {

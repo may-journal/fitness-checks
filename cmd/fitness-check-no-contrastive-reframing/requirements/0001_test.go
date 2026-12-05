@@ -31,10 +31,10 @@ func Test0001_1(t *testing.T) {
 		acceptance.Sees(t, out, code, 1, hint+`"It's not a workout It's a lifestyle"`,
 			hint+`"They’re not bugs They’re features"`)
 	})
-	t.Run("0001.1.2 one sentence that negates plus pivots fails", func(t *testing.T) {
+	t.Run("0001.1.2 one sentence that negates plus pivots after a semicolon or a dash fails", func(t *testing.T) {
 		t.Parallel()
-		out, code := reframing(t, "This isn't about speed; it's about consistency.\n")
-		acceptance.Sees(t, out, code, 1, hint+`"This isn't about speed; it's about consistency"`)
+		out, code := reframing(t, "This isn't about speed; it's about consistency.\n\nIt isn't a tool \u2013 it's a habit.\n")
+		acceptance.Sees(t, out, code, 1, hint+`"This isn't about speed; it's about consistency"`, hint+"\"It isn't a tool \u2013 it's a habit\"")
 	})
 	t.Run("0001.1.3 ordinary negations and the pattern in code or front matter or a quote pass", func(t *testing.T) {
 		t.Parallel()
