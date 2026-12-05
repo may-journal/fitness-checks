@@ -23,7 +23,7 @@ func Test0001_1(t *testing.T) {
 			doc := "# Sync\n\n## Open Questions\n\n- Which wins?\n\n**unresolved questions**\n\n- When?\n"
 			out, code := openQuestions(t, map[string]string{"docs/sync.md": doc})
 			acceptance.Sees(t, out, code, 1,
-				`docs/sync.md:3: a heading opens a list of open questions: "## Open Questions" — `+askInChat,
+				`docs/sync.md:3: a heading opens a list of open questions: "## Open Questions"; `+askInChat,
 				`docs/sync.md:7: a bold line opens a list of open questions: "**unresolved questions**"`)
 			out, code = openQuestions(t, map[string]string{"docs/sync.md": "# Sync\n\n## Decisions\n\n- The server wins.\n"})
 			acceptance.Sees(t, out, code, 0, "All 1 checks passed")
@@ -38,7 +38,7 @@ func Test0001_1(t *testing.T) {
 		{
 			page := "<!doctype html>\n<main>\n  <h1>Sync</h1>\n  <h2 class=\"x\">Open <em>questions</em></h2>\n  <ul><li>Which wins?</li></ul>\n</main>\n"
 			out, code := openQuestions(t, map[string]string{"site/index.html": page})
-			acceptance.Sees(t, out, code, 1, `site/index.html:4: a heading opens a list of open questions: "Open questions" — `+askInChat)
+			acceptance.Sees(t, out, code, 1, `site/index.html:4: a heading opens a list of open questions: "Open questions"; `+askInChat)
 			out, code = openQuestions(t, map[string]string{"site/index.html": "<main>\n  <h1>Sync</h1>\n  <p>We have no open questions.</p>\n  <pre>Open questions:</pre>\n</main>\n"})
 			acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 		}

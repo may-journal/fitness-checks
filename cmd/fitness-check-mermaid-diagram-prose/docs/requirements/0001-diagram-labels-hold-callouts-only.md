@@ -18,7 +18,7 @@ Mermaid diagrams
    1. GIVEN Developer has Markdown files or a PR body with mermaid diagrams
       1. WHEN a C4 relationship label has prose after its callout
          1. THEN it fails naming the label
-         2. THEN it names the diagram line
+         2. THEN it names the diagram line plus where descriptions go
       2. WHEN a flowchart pipe label or a colon edge label has prose after its callout
          1. THEN it fails naming each label
       3. WHEN every edge label is a bare number or letter

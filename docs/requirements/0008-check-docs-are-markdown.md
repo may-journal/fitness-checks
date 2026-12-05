@@ -29,7 +29,7 @@ checks
          2. THEN it leaves both files as they were
 3. Every check is moved
    1. GIVEN Developer has every check moved to Markdown
-      1. WHEN the README test reads each folder
+      1. WHEN the README test reads each check folder
          1. THEN each doc.go is one line that names the README it embeds
          2. THEN the repo README alone links the architecture page
 4. Summaries read cleanly

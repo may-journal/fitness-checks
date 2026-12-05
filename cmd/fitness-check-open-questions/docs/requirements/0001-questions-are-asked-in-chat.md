@@ -19,7 +19,7 @@ docs, pages and bodies
    2. GIVEN bodies may list open questions
       1. WHEN a heading or a bold line or a label line or an HTML heading names open questions
          1. THEN `open-questions` fails naming the file with its line
-         2. THEN it gives the fix to ask in chat
+         2. THEN it gives the fix to ask in chat after the finding
       2. WHEN open questions appear only in a sentence or code or a comment
          1. THEN it passes
       3. WHEN a body read with `--body-file` holds a label line of open questions

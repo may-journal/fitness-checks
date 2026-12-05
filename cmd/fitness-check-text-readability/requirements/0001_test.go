@@ -32,7 +32,7 @@ func Test0001_1(t *testing.T) {
 			"dense.md: readability alarm on 141 prose words",
 			"(grade bands, alarm at 18)", "(alarm at 60)",
 			"to fix: split sentences over ~25 words",
-			"methodology: go/cmd/fitness-check-text-readability/README.md")
+			"methodology: cmd/fitness-check-text-readability/README.md")
 	})
 	t.Run("0001.1.2 a plain or short file or one formula in alarm or dense text only in fenced code passes", func(t *testing.T) {
 		t.Parallel()
@@ -69,7 +69,7 @@ func Test0001_2(t *testing.T) {
 	t.Run("0001.2.3 the report flag prints word counts with scores and leaves the verdict", func(t *testing.T) {
 		t.Parallel()
 		out, code := textReadability(t, map[string]string{"plain.md": plain}, "--report")
-		acceptance.Sees(t, out, code, 0, "README.md 3 words (below 100 — not judged)", "plain.md 140 words", "All 1 checks passed")
+		acceptance.Sees(t, out, code, 0, "README.md 3 words (below 100; not judged)", "plain.md 140 words", "All 1 checks passed")
 	})
 }
 

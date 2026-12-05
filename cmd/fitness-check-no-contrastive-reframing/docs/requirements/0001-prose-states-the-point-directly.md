@@ -22,6 +22,7 @@ Markdown files and code comment blocks
          2. THEN it quotes the snippet
       2. WHEN one sentence negates plus pivots with a contrast
          1. THEN it fails quoting the snippet
+         2. THEN a pivot after an em dash or an en dash counts
       3. WHEN a negation has no restatement or the pattern sits in front matter or fenced code or a heading
          1. THEN it passes
          2. THEN the form `not only X but also Y` passes

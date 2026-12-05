@@ -24,6 +24,8 @@ type Line struct {
 	Heading bool
 	// Indent is the width of the white space before the line, which tells how deep a list item sits.
 	Indent int
+	// Value marks a value a parser found, which may hold a command or a formula.
+	Value bool
 }
 
 // bullet is a list marker that opens a line of plain copy.
@@ -50,10 +52,10 @@ var byExt = map[string]func(text string) ([]Line, bool){
 	".yaml":    yamlLines,
 }
 
-// The first characters that tell a format by content: JSON opens with a bracket, and markup with a tag or declaration.
+// The first characters that tell a format by content: JSON opens with a bracket, and markup with a tag or an XML declaration.
 var (
 	jsonLead   = regexp.MustCompile(`^\s*[{\[]`)
-	markupLead = regexp.MustCompile(`^\s*<[A-Za-z!?]`)
+	markupLead = regexp.MustCompile(`^\s*<(?:[A-Za-z]|!--|!(?i:doctype)|\?xml)`)
 )
 
 // structured reads f with the parser its content or extension names, and reports whether one read it.
@@ -90,7 +92,7 @@ func plainLines(text string) []Line {
 	out := split(text, func(i int) int { return i + 1 })
 	worded := 0
 	for _, line := range out {
-		if wordy(line.Text) {
+		if Wordy(line.Text) {
 			worded++
 		}
 	}
@@ -115,7 +117,15 @@ func copyLine(num int, raw string) (Line, bool) {
 
 // valueLines returns the lines of one extracted value that sits on line num, where each line break starts a new line of copy.
 func valueLines(num int, value string) []Line {
-	return split(value, func(int) int { return num })
+	return values(split(value, func(int) int { return num }))
+}
+
+// values marks each of lines as a value a parser found, and returns lines.
+func values(lines []Line) []Line {
+	for i := range lines {
+		lines[i].Value = true
+	}
+	return lines
 }
 
 // split returns the lines of copy in one value, the i-th raw line on line numOf(i).

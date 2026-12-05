@@ -61,6 +61,7 @@
     "cmd/fitness-check-mermaid-legend",
     "cmd/fitness-check-mermaid-level-bleed",
     "cmd/fitness-check-mermaid-syntax",
+    "cmd/fitness-check-no-certain-characters",
     "cmd/fitness-check-no-contrastive-reframing",
     "cmd/fitness-check-no-eslint-disable",
     "cmd/fitness-check-no-fitness-front-matter",

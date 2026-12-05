@@ -4,8 +4,8 @@ Makes each markdown document match the shape of a template that governs it. A te
 
 ## What is a template
 
-- `template.md` or `*.template.md` — a template that governs its neighbors.
-- Any `*.md` directly in a `templates` subfolder — a template for that subfolder's parent folder.
+- `template.md` or `*.template.md`: a template that governs its neighbors.
+- Any `*.md` directly in a `templates` subfolder; a template for that subfolder's parent folder.
 - A GitHub PR or Issue template under `.github` (`PULL_REQUEST_TEMPLATE.md`, `ISSUE_TEMPLATE/*.md`).
 
 ## Rules

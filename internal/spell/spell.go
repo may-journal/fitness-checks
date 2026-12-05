@@ -322,7 +322,7 @@ func letterFollows(text string, masked []bool, i int) bool {
 // camelSuffixes suppress the Upper-run camel break before an English suffix,
 // keeping LSTMs or URLs whole instead of splitting off "Ms"/"Ls".
 var camelSuffixes = map[string]bool{
-	// cspell:ignore ings ning — suffix fragments, not words
+	// cspell:ignore ings ning
 	"s": true, "ing": true, "ies": true, "es": true, "ings": true, "ed": true, "ning": true,
 }
 

@@ -26,8 +26,8 @@ func Worded(text string) bool {
 	return plain > 0
 }
 
-// wordy reports a line made of plain words, as a line of code or data is not.
-func wordy(text string) bool {
+// Wordy reports a line made of plain words, as a line of code or data is not.
+func Wordy(text string) bool {
 	tokens, plain, _ := shape(text)
 	return plain > 0 && plain*5 >= tokens*4
 }

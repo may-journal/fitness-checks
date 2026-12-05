@@ -47,6 +47,7 @@ fitness-check-mermaid-diagram-table-gap	4194466
 fitness-check-mermaid-legend	4194466
 fitness-check-mermaid-level-bleed	4194466
 fitness-check-mermaid-syntax	4260002
+fitness-check-no-certain-characters	6750370
 fitness-check-no-contrastive-reframing	4718754
 fitness-check-no-eslint-disable	4718754
 fitness-check-no-fitness-front-matter	4128930
@@ -69,7 +70,7 @@ fitness-check-semantic-commit	4128930
 fitness-check-spotless	4718754
 fitness-check-swift-storybook-requirements	5308578
 fitness-check-swiftlint	4784290
-fitness-check-text-readability	6750370
+fitness-check-text-readability	6815906
 fitness-check-toggle-owned-variants	4849826
 fitness-check-vitest-coverage-exclude	4718754
 fitness-check-vitest-coverage-full	4718754

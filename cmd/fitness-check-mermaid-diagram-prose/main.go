@@ -20,11 +20,11 @@ func main() {
 // jsWS is the JavaScript \s character class as an RE2 class body.
 const jsWS = diagrams.JSWhitespace
 
-// trimJS trims JavaScript whitespace from both ends — String.prototype.trim.
+// trimJS trims JavaScript whitespace from both ends; String.prototype.trim.
 var trimJS = diagrams.TrimJS
 
 // calloutThenProse matches a callout, a number or capital letters, followed
-// by prose, e.g. `6 Uses` or `A calls` — the duplication #20 targets.
+// by prose, e.g. `6 Uses` or `A calls`; the duplication #20 targets.
 var calloutThenProse = regexp.MustCompile(`^(\d+|[A-Z]+)[` + jsWS + `]+[A-Za-z]`)
 
 // isCalloutProse reports a label that starts with a node number or a
@@ -114,7 +114,7 @@ func validateDoc(file, content string) []string {
 	for _, diagram := range mermaid.Judged(mermaid.ParseDoc(content)) {
 		for _, label := range proseLabels(diagram) {
 			errors = append(errors, fmt.Sprintf(
-				`%s: diagram at line %d has a relationship label with prose ("%s") — put descriptions in the callout table`,
+				`%s: diagram at line %d has a relationship label with prose ("%s"); put descriptions in the callout table`,
 				file, diagram.Line, label))
 		}
 	}

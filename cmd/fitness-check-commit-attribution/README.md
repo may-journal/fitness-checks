@@ -48,7 +48,7 @@ A trailer with an empty value does not count as present. An empty message (no su
 
 ## Advanced
 
-Merge and revert commits are exempt — the subject prefix is matched literally:
+Merge and revert commits are exempt; the subject prefix is matched literally:
 
 ```
 Merge branch 'feature' into main    → exempt
