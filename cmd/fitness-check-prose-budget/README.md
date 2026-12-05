@@ -24,9 +24,15 @@ It shares its prose extraction and sentence splitting with `text-readability` th
 
 The check judges every tracked text file, whatever its extension. [Requirement 0013](../../docs/requirements/0013-prose-checks-judge-every-text-file.md) says which files are text and which parsers find their copy.
 
-Copy outside Markdown keeps two limits: the words of a sentence and the words of a list item. A line is one unit, and a line that opens with a bullet is a list item. Short lines, any count of bullets and any count of paragraphs pass, since store copy is laid out that way.
+Copy outside Markdown keeps all six limits, found the way Markdown finds them:
 
-A line that reads as code or data, such as a keyword list, is not judged. Each error names the line as `path:line`.
+- A paragraph is a run of lines between blank lines.
+- A line with no closing stop ends its sentence when the next line opens with a capital.
+- A list is a run of lines that open with a bullet or a number, and an item's indent sets its level.
+- A section starts at an HTML heading or a heading line: a lone line with no stop before more copy.
+- Each value a parser reads, such as one JSON string, starts its own section, so short values never add up.
+
+A heading line also keeps the sentence limit. A paragraph that reads as code or data, such as a keyword list, is not judged. Each error names the line as `path:line`.
 
 ## Code comments
 

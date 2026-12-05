@@ -20,6 +20,12 @@ func Prose(text string) bool {
 	return plain >= minProseWords && plain*5 >= tokens*4 && commas*2 < tokens
 }
 
+// Worded reports text that holds a plain word, which a path or a row of symbols lacks.
+func Worded(text string) bool {
+	_, plain, _ := shape(text)
+	return plain > 0
+}
+
 // wordy reports a line made of plain words, as a line of code or data is not.
 func wordy(text string) bool {
 	tokens, plain, _ := shape(text)

@@ -16,6 +16,14 @@ type Line struct {
 	Item bool
 	// Cont marks a line that carries on the paragraph of the line before it.
 	Cont bool
+	// Gap marks a line after a blank line, or the first line of a value, which opens a new paragraph or list.
+	Gap bool
+	// Start marks the first line of one value a parser read, which stands apart from every other value.
+	Start bool
+	// Heading marks a line that heads the copy after it, as a section heading does in Markdown.
+	Heading bool
+	// Indent is the width of the white space before the line, which tells how deep a list item sits.
+	Indent int
 }
 
 // bullet is a list marker that opens a line of plain copy.
@@ -79,14 +87,11 @@ func Paragraphs(lines []Line) []Line {
 // plainLines returns each line of a file no parser reads, or none when the file reads as code or data.
 // It reads as text when two in three of its lines are made of plain words.
 func plainLines(text string) []Line {
-	var out []Line
+	out := split(text, func(i int) int { return i + 1 })
 	worded := 0
-	for i, raw := range strings.Split(text, "\n") {
-		if line, ok := copyLine(i+1, raw); ok {
-			out = append(out, line)
-			if wordy(line.Text) {
-				worded++
-			}
+	for _, line := range out {
+		if wordy(line.Text) {
+			worded++
 		}
 	}
 	if worded*3 < len(out)*2 {
@@ -101,19 +106,56 @@ func copyLine(num int, raw string) (Line, bool) {
 	if !hasWordRune(text) {
 		return Line{}, false
 	}
+	indent := len(raw) - len(strings.TrimLeft(raw, " \t"))
 	if m := bullet.FindStringSubmatch(text); m != nil {
-		return Line{Num: num, Text: m[1], Item: true}, true
+		return Line{Num: num, Text: m[1], Item: true, Indent: indent}, true
 	}
-	return Line{Num: num, Text: text}, true
+	return Line{Num: num, Text: text, Indent: indent}, true
 }
 
 // valueLines returns the lines of one extracted value that sits on line num, where each line break starts a new line of copy.
 func valueLines(num int, value string) []Line {
+	return split(value, func(int) int { return num })
+}
+
+// split returns the lines of copy in one value, the i-th raw line on line numOf(i).
+// The first line starts the value, a line after one with no word opens a paragraph, and headings are marked.
+func split(value string, numOf func(i int) int) []Line {
 	var out []Line
-	for _, raw := range strings.Split(value, "\n") {
-		if line, ok := copyLine(num, raw); ok {
-			out = append(out, line)
+	gap := true
+	for i, raw := range strings.Split(value, "\n") {
+		line, ok := copyLine(numOf(i), raw)
+		if !ok {
+			gap = true
+			continue
 		}
+		line.Gap, line.Start, gap = gap, len(out) == 0, false
+		out = append(out, line)
 	}
-	return out
+	return headings(out)
+}
+
+// stop is the mark that closes a sentence or a clause, before any closing quote or bracket.
+var stop = regexp.MustCompile(`[.!?…,;]["'”’)\]]*$`)
+
+// headings marks each line that heads copy as a heading, and returns lines.
+func headings(lines []Line) []Line {
+	for i := range lines {
+		lines[i].Heading = lines[i].Heading || heads(lines, i)
+	}
+	return lines
+}
+
+// heads reports whether line i stands alone and comes before a paragraph or a list of the same value.
+func heads(lines []Line, i int) bool {
+	if !alone(lines[i]) || i+1 == len(lines) {
+		return false
+	}
+	next := lines[i+1]
+	return !next.Start && (next.Gap || next.Item)
+}
+
+// alone reports a line that could head copy: no list item, after a gap, and with no closing stop.
+func alone(l Line) bool {
+	return !l.Item && l.Gap && !stop.MatchString(l.Text)
 }

@@ -34,8 +34,10 @@ tracked text files a person wrote
          1. THEN it fails at the line of the value
          2. THEN a key or a catalog comment of that length passes
          3. THEN a UTF-16 `.strings` file is read the same
+         4. THEN an entry after a line or block comment in a `.strings` file still fails
       2. WHEN an HTML paragraph holds it across inline tags
          1. THEN it fails at the line the paragraph starts on
          2. THEN text in a script or a style or a code element passes
+         3. THEN a heading element starts a section that counts its paragraphs
       3. WHEN a cell of a delimited file holds it
          1. THEN it fails at the line of the cell

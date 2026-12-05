@@ -95,27 +95,30 @@ func Test0013_3(t *testing.T) {
 		out, code := proseBudgetOn(t, map[string]string{
 			"store/screenshots.json":     "{\n  \"" + key + "\": \"Short\",\n  // A note.\n  \"lines\": [\n    \"" + longCopy + "\",\n  ],\n}\n",
 			"app/Localizable.xcstrings":  catalog,
-			"app/Base/Info.strings":      "/* " + longCopy + " */\n\"" + longCopy + "\" = \"" + longCopy + "\";\nCFBundleName = \"Short\n" + longCopy + "\";\n",
+			"app/Base/Info.strings":      "/* " + longCopy + " */\n\"" + longCopy + "\" = \"" + longCopy + "\";\nCFBundleName = \"Short.\n" + longCopy + "\";\n",
 			"app/Base/Old.strings":       utf16File("\"key\" = \"" + longCopy + "\";\n"),
+			"app/Base/Notes.strings":     "// A note.\n\"a\" = \"Short\";\n/* A\nblock */\n\"b\" = \"" + longCopy + "\";\n",
 			"app/Products.shop":          "{\"products\": [{\"description\": \"Short\"}]}\n",
 			"app/Assets/Contents.config": "{\"" + longCopy + "\": 1}\n",
 			"site/copy.yml":              "\"" + longCopy + "\": Short\ntitle: Short\nlead: " + longCopy + "\nbody: |\n  Short line.\n  " + longCopy + "\n---\nmore: " + longCopy + "\n",
 		})
 		sees(t, out, code, 1, "store/screenshots.json:5"+tooLong, "app/Localizable.xcstrings:6"+tooLong, "app/Base/Info.strings:2"+tooLong,
 			"site/copy.yml:3"+tooLong, "site/copy.yml:6"+tooLong, "site/copy.yml:8"+tooLong,
-			"app/Base/Info.strings:3"+tooLong, "app/Base/Old.strings:1"+tooLong)
-		if n := strings.Count(out, tooLong); n != 8 {
-			t.Errorf("want 8 long sentences, one per value, got %d:\n%s", n, out)
+			"app/Base/Info.strings:3"+tooLong, "app/Base/Old.strings:1"+tooLong, "app/Base/Notes.strings:5"+tooLong)
+		if n := strings.Count(out, tooLong); n != 9 {
+			t.Errorf("want 9 long sentences, one per value, got %d:\n%s", n, out)
 		}
 	})
-	t.Run("0013.3.2 an HTML paragraph across inline tags fails at its first line and code passes", func(t *testing.T) {
+	t.Run("0013.3.2 an HTML paragraph across inline tags fails at its first line, code passes and a heading starts a section", func(t *testing.T) {
 		t.Parallel()
 		half := strings.Repeat("word ", 15)
 		page := "<!doctype html>\n<html>\n<head><style>/* " + longCopy + " */</style></head>\n<body>\n" +
 			"<p>" + half + "<a href=\"/more\">link</a> <img src=\"a.png\" alt=\"A photo\">\n" + half + "end.</p>\n" +
 			"<script>const s = '" + longCopy + "';</script>\n<p>Use <code>" + longCopy + "</code> here.</p>\n</body>\n</html>\n"
-		out, code := proseBudgetOn(t, map[string]string{"site/index.html": page})
-		sees(t, out, code, 1, "site/index.html:5: a sentence has 32 words (max 23)")
+		features := "<h2>Features</h2>\n" + strings.Repeat("<p>Keep it with the photo.</p>\n", 4)
+		out, code := proseBudgetOn(t, map[string]string{"site/index.html": page, "site/features.html": features})
+		sees(t, out, code, 1, "site/index.html:5: a sentence has 32 words (max 23)",
+			`site/features.html:1: section "Features" has 4 paragraphs (max 3)`)
 		if n := strings.Count(out, "site/index.html:"); n != 1 {
 			t.Errorf("want only the paragraph to fail, got %d errors:\n%s", n, out)
 		}

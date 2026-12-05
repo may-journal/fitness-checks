@@ -109,7 +109,11 @@ func over(dst *int, v int) {
 // check returns every limit violation in one file, in a stable order:
 // section, then paragraph, then list violations.
 func check(rel, content string, lim limits) []string {
-	blocks := parse(content)
+	return judge(rel, parse(content), lim)
+}
+
+// judge returns every limit violation in the blocks of one file: section, then paragraph, then list violations.
+func judge(rel string, blocks []block, lim limits) []string {
 	errs := sectionErrors(rel, blocks, lim)
 	errs = append(errs, paragraphErrors(rel, blocks, lim)...)
 	errs = append(errs, listErrors(rel, blocks, lim)...)
@@ -123,11 +127,11 @@ func sectionErrors(rel string, blocks []block, lim limits) []string {
 	for _, s := range countSections(blocks) {
 		if s.words > lim.words {
 			errs = append(errs, fmt.Sprintf(
-				"%s: section %q has %d prose words (max %d)", rel, s.name, s.words, lim.words))
+				"%s: section %q has %d prose words (max %d)", at(rel, s.line), s.name, s.words, lim.words))
 		}
 		if s.paras > lim.sectionParagraphs {
 			errs = append(errs, fmt.Sprintf(
-				"%s: section %q has %d paragraphs (max %d)", rel, s.name, s.paras, lim.sectionParagraphs))
+				"%s: section %q has %d paragraphs (max %d)", at(rel, s.line), s.name, s.paras, lim.sectionParagraphs))
 		}
 	}
 	return errs
@@ -138,6 +142,7 @@ func sectionErrors(rel string, blocks []block, lim limits) []string {
 // heading forms a section named "".
 type section struct {
 	name  string
+	line  int
 	words int
 	paras int
 }
@@ -151,7 +156,7 @@ func countSections(blocks []block) []section {
 		if !ok {
 			i = len(secs)
 			idx[bl.section] = i
-			secs = append(secs, section{name: bl.sectionName})
+			secs = append(secs, section{name: bl.sectionName, line: bl.sectionLine})
 		}
 		secs[i].words += bl.words()
 		if !bl.isList {
@@ -180,15 +185,28 @@ func paragraphError(rel string, bl block, lim limits) []string {
 	var errs []string
 	if len(sentences) > lim.paragraphSentences {
 		errs = append(errs, fmt.Sprintf("%s: a paragraph has %d sentences (max %d): %q",
-			rel, len(sentences), lim.paragraphSentences, snippet(bl.text)))
+			at(rel, bl.line), len(sentences), lim.paragraphSentences, snippet(bl.text)))
 	}
+	word := 0
 	for _, s := range sentences {
 		if n := mdx.WordCount(s); n > lim.sentenceWords {
 			errs = append(errs, fmt.Sprintf("%s: a sentence has %d words (max %d): %q",
-				rel, n, lim.sentenceWords, snippet(s)))
+				at(rel, bl.wordLine(word)), n, lim.sentenceWords, snippet(s)))
 		}
+		word += mdx.WordCount(s)
 	}
 	return errs
+}
+
+// wordLine is the line that holds word n of a paragraph, or its first line when its lines are not kept.
+func (b block) wordLine(n int) int {
+	for i, part := range b.parts {
+		n -= mdx.WordCount(mdx.MaskInline(part))
+		if n < 0 {
+			return b.lines[i]
+		}
+	}
+	return b.line
 }
 
 // listErrors reports item-count and item-length violations.
@@ -208,13 +226,29 @@ func listErrors(rel string, blocks []block, lim limits) []string {
 func listError(rel string, bl block, lim limits) []string {
 	var errs []string
 	errs = append(errs, nestingErrors(rel, bl, lim.listItems, lim.maxSteps)...)
-	for _, it := range bl.items {
+	for i, it := range bl.items {
 		if n := mdx.WordCount(mdx.MaskInline(it)); n > lim.listItemWords {
 			errs = append(errs, fmt.Sprintf("%s: a list item has %d words (max %d): %q",
-				rel, n, lim.listItemWords, snippet(it)))
+				at(rel, bl.itemLine(i)), n, lim.listItemWords, snippet(it)))
 		}
 	}
 	return errs
+}
+
+// at names a place in a file: the path alone when line is 0, and path:line otherwise.
+func at(rel string, line int) string {
+	if line == 0 {
+		return rel
+	}
+	return fmt.Sprintf("%s:%d", rel, line)
+}
+
+// itemLine is the line item i of b starts on, or 0 when b's file numbers no blocks.
+func (b block) itemLine(i int) int {
+	if i < len(b.lines) {
+		return b.lines[i]
+	}
+	return 0
 }
 
 // snippet collapses whitespace and truncates to a readable preview.
@@ -241,7 +275,7 @@ func nestingErrors(rel string, bl block, top, maxSteps int) []string {
 		limit := levelLimit(steps && bl.ordered[i], d, top, maxSteps)
 		if counts[d] > limit && !flagged[d] {
 			flagged[d] = true
-			errs = append(errs, fmt.Sprintf("%s: a list has more than %d items at level %d: %q", rel, limit, d+1, snippet(bl.items[i])))
+			errs = append(errs, fmt.Sprintf("%s: a list has more than %d items at level %d: %q", at(rel, bl.itemLine(i)), limit, d+1, snippet(bl.items[i])))
 		}
 	}
 	return errs

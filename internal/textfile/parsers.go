@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -136,13 +137,7 @@ func scalarLines(n *yaml.Node) []Line {
 	if n.Style&yaml.LiteralStyle == 0 {
 		return valueLines(n.Line, n.Value)
 	}
-	var out []Line
-	for i, raw := range strings.Split(n.Value, "\n") {
-		if line, ok := copyLine(n.Line+1+i, raw); ok {
-			out = append(out, line)
-		}
-	}
-	return out
+	return split(n.Value, func(i int) int { return n.Line + 1 + i })
 }
 
 // tabLines returns each cell of a tab-separated file, which quotes nothing.
@@ -181,6 +176,9 @@ var (
 	copyAttrs = set("alt", "title", "placeholder", "aria-label")
 )
 
+// headingTag names a heading element, h1 to h6.
+var headingTag = regexp.MustCompile(`^h[1-6]$`)
+
 // set is the set of names.
 func set(names ...string) map[string]bool {
 	out := make(map[string]bool, len(names))
@@ -201,6 +199,8 @@ type markup struct {
 	unread int
 	// item and open say the text sits in a list item, and carries on an open paragraph.
 	item, open bool
+	// heading says the text sits in a heading element.
+	heading bool
 }
 
 // markupLines returns the text a reader of an HTML or XML document sees, with the attributes read aloud or shown.
@@ -211,7 +211,7 @@ func markupLines(text string) []Line {
 	for {
 		kind := z.Next()
 		if kind == html.ErrorToken {
-			return append(m.lines, m.labels...)
+			return append(headings(m.lines), m.labels...)
 		}
 		raw := string(z.Raw())
 		m.token(z, kind, raw)
@@ -239,9 +239,16 @@ func (m *markup) text(raw string) {
 		if !ok {
 			continue
 		}
-		line.Item, line.Cont = line.Item || m.item, m.open
-		m.lines, m.open = append(m.lines, line), true
+		m.lines, m.open = append(m.lines, m.place(line)), true
 	}
+}
+
+// place marks where line sits: in a list item or a heading, and whether it carries on the open paragraph.
+// A line opens a block unless it carries one on, though an item stays in its list.
+func (m *markup) place(line Line) Line {
+	line.Item, line.Cont, line.Heading = line.Item || m.item, m.open, m.heading
+	line.Gap, line.Start = !m.open && !line.Item, len(m.lines) == 0
+	return line
 }
 
 // tag follows one tag, then adds the copy its attributes hold.
@@ -273,6 +280,8 @@ func (m *markup) nest(name string, step int) {
 		m.unread = max(0, m.unread+step)
 	case name == "li":
 		m.item, m.open = step >= 0, false
+	case headingTag.MatchString(name):
+		m.heading, m.open = step > 0, false
 	case !inline[name]:
 		m.open = false
 	}

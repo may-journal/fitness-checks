@@ -7,7 +7,8 @@ import (
 
 // What a `.strings` file holds: comments, which are blanked first, and entries.
 var (
-	stringsComment = regexp.MustCompile(`(?s)/\*.*?\*/|(?m)^\s*//.*$`)
+	// stringsComment is a block comment over any lines, or a line comment up to its line break.
+	stringsComment = regexp.MustCompile(`/\*(?s:.*?)\*/|(?m)^[ \t]*//[^\n]*`)
 	// stringsEntry is one `key = "value";` entry, whose value in group 1 may run over lines.
 	stringsEntry = regexp.MustCompile(`(?m)^\s*(?:"(?:[^"\\]|\\.)*"|[\w.-]+)\s*=\s*"((?:[^"\\]|\\.)*)"\s*;`)
 )
