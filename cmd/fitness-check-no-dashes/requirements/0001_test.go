@@ -162,7 +162,7 @@ func Test0001_3(t *testing.T) {
 			}
 		}
 	})
-	t.Run("0001.3.2 the listed en dash and hyphen and bullet fail and the em dash passes", func(t *testing.T) {
+	t.Run("0001.3.2 the listed en dash plus hyphen plus bullet fail while the em dash passes", func(t *testing.T) {
 		t.Parallel()
 		config := `{"noDashes": {"characters": ["\u2013", "-", "U+2022"]}}` + "\n"
 		out, code := noDashes(t, map[string]string{rc: config, "README.md": mixed})
@@ -175,7 +175,7 @@ func Test0001_3(t *testing.T) {
 			}
 		}
 	})
-	t.Run("0001.3.3 an entry that is neither one character nor a code point fails the run", func(t *testing.T) {
+	t.Run("0001.3.3 an entry that is no single character or code point fails the run", func(t *testing.T) {
 		t.Parallel()
 		out, code := noDashes(t, map[string]string{rc: `{"noDashes": {"characters": ["dash"]}}` + "\n", "README.md": mixed})
 		acceptance.Sees(t, out, code, 1, `.fitnessrc.json: noDashes.characters: "dash" is neither one character nor a code point such as U+2014`)

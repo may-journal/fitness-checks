@@ -12,7 +12,7 @@ import (
 // glyphLines returns each line of a source file that holds one of glyphs outside its comments, which are no copy.
 // A test gives none, since its strings are fixtures.
 func glyphLines(f textfile.File, glyphs []dash) []textfile.Line {
-	if len(glyphs) == 0 || !f.Code() || isTest(f.Rel) {
+	if !f.Code() || isTest(f.Rel) {
 		return nil
 	}
 	var out []textfile.Line

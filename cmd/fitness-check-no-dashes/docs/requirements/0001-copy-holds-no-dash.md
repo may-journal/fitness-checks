@@ -15,7 +15,7 @@ lines of copy the check judges
 ## Requirements
 
 1. Dashes fail
-   1. GIVEN Developer has copy in tracked text files and chose the em dash, the en dash and the hyphen
+   1. GIVEN Developer chose every dash
       1. WHEN a line holds an em dash or an en dash or a look-alike or the entity of one
          1. THEN it fails naming the file with the line
          2. THEN it names the dash plus what to write instead
@@ -33,15 +33,14 @@ lines of copy the check judges
       2. WHEN a dash sits in code or a CLI flag or a URL or front matter or a rule
          1. THEN no finding names that line
       3. WHEN a string catalog key or a catalog comment or a code comment or a test holds a dash
-         1. THEN no key or comment or test is judged
+         1. THEN none is judged
       4. WHEN source code or a command in a parsed value sets a hyphen between spaces
-         1. THEN it passes since it may be a minus sign or an option
+         1. THEN it passes as a minus or an option
 3. The repo chooses the characters
-   1. GIVEN Developer has copy with an em dash, an en dash and a hyphen used as a dash
-      1. WHEN `.fitnessrc.json` lists no characters
+   1. GIVEN Developer has copy with every kind of dash plus a bullet
+      1. WHEN `.fitnessrc.json` lists none
          1. THEN only the em dash fails
-      2. WHEN `.fitnessrc.json` lists the en dash and the hyphen and a bullet
-         1. THEN each of them fails and the em dash passes
-         2. THEN a hyphen with no space around it still passes
-      3. WHEN an entry is neither one character nor a code point
-         1. THEN the run fails naming the entry
+      2. WHEN it lists the en dash plus the hyphen plus the bullet
+         1. THEN those fail while the em dash passes
+      3. WHEN an entry is no single character or code point
+         1. THEN the run fails naming it

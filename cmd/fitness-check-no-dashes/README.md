@@ -14,8 +14,8 @@ A repo lists the characters that fail under `noDashes.characters` in `.fitnessrc
 ## What fails
 
 - A chosen dash anywhere in a line of copy.
-- When the hyphen is chosen, a hyphen between two words with a space on both sides, as in `Captions - Photo Journal`.
-- When the hyphen is chosen, a double hyphen between two words, with spaces or without.
+- With the hyphen chosen, a hyphen between two words with a space on both sides, as in `Captions - Photo Journal`.
+- With the hyphen chosen, a double hyphen between two words, with spaces or without.
 
 A hyphen with no space around it passes. That covers a compound such as full-screen, a date, a number range and a locale code such as en-US. A CLI flag such as `--version` passes too, since no word sits right before its hyphens.
 

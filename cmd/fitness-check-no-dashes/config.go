@@ -10,10 +10,8 @@ type fileConfig struct {
 
 // options holds what a repo sets under noDashes.
 type options struct {
-	// Characters lists each character that fails in copy, written as a code
-	// point such as U+2014 or as the character itself. U+2014 brings the em
-	// dash look-alikes, U+2013 the figure dash, and a hyphen fails only when
-	// used as a dash. An empty list keeps the default, the em dash alone.
+	// Characters lists each character that fails in copy, such as U+2014 or
+	// the character itself. A hyphen fails only when used as a dash.
 	Characters []string `json:"characters"`
 }
 

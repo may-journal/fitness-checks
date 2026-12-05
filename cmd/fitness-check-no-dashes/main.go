@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -48,6 +49,9 @@ func (r rules) copyLines(f textfile.File) ([]textfile.Line, []dash) {
 	}
 	if lines := textfile.Lines(f); len(lines) > 0 {
 		return lines, r.dashes
+	}
+	if len(r.glyphs) == 0 {
+		return nil, nil
 	}
 	return glyphLines(f, r.glyphs), r.glyphs
 }
@@ -99,26 +103,28 @@ func chosen(chars []string) (rules, error) {
 		chars = defaults.NoDashes.Characters
 	}
 	var r rules
-	seen := map[string]bool{}
 	for _, c := range chars {
 		ch, err := parseChar(c)
 		if err != nil {
 			return rules{}, err
 		}
-		d := kindOf(ch)
-		if seen[d.name] {
-			continue
-		}
-		seen[d.name] = true
-		r.dashes = append(r.dashes, d)
-		if d.name == hyphen.name {
-			r.values = append(r.values, lone)
-			continue
-		}
-		r.values = append(r.values, d)
-		r.glyphs = append(r.glyphs, d)
+		r.add(kindOf(ch))
 	}
 	return r, nil
+}
+
+// add puts kind d on each list once, judging a parsed value for a lone hyphen in place of the hyphen rule.
+func (r *rules) add(d dash) {
+	if slices.ContainsFunc(r.dashes, func(o dash) bool { return o.name == d.name }) {
+		return
+	}
+	r.dashes = append(r.dashes, d)
+	if d.name == hyphen.name {
+		r.values = append(r.values, lone)
+		return
+	}
+	r.values = append(r.values, d)
+	r.glyphs = append(r.glyphs, d)
 }
 
 // parseChar reads one entry of noDashes.characters: a code point or a single character.
