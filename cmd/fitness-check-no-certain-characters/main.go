@@ -35,7 +35,7 @@ func run(root string, _ []string) (checkkit.Result, error) {
 	if err = cmp.Or(err, bad); err != nil {
 		return checkkit.Result{Errors: []string{err.Error()}}, nil
 	}
-	return textfile.Scan(root, func(f textfile.File) ([]string, bool) {
+	return textfile.ScanCode(root, r.codeFree, func(f textfile.File) ([]string, bool) {
 		lines, kinds := r.copyLines(f)
 		return r.fileErrors(f.Rel, lines, kinds), len(lines) > 0
 	}), nil
@@ -61,7 +61,20 @@ func (r rules) copyLines(f textfile.File) ([]textfile.Line, []kind) {
 type kind struct {
 	find      *regexp.Regexp
 	name, fix string
+	// lead is a byte every match holds, so text without it is never searched.
+	lead byte
 }
+
+// index returns where k first sits in text, or nil.
+func (k kind) index(text string) []int {
+	if strings.IndexByte(text, k.lead) < 0 {
+		return nil
+	}
+	return k.find.FindStringIndex(text)
+}
+
+// glyphLead is the first byte in UTF-8 of every glyph that looks like an em dash or an en dash.
+const glyphLead = 0xE2
 
 // The parts of a hyphen used as a dash: the spaces around it, and what it stands between.
 // A pipe, another hyphen or an arrow head beside it marks a table, a flag or an arrow.
@@ -85,11 +98,11 @@ const (
 
 // The kinds with rules of their own, each with the glyphs that look like its character.
 var (
-	emDash = kind{find: regexp.MustCompile(`[\x{2014}\x{2015}\x{2E3A}\x{2E3B}]`), fix: rewrite}
-	enDash = kind{find: regexp.MustCompile(`[\x{2012}\x{2013}]`), fix: respell}
-	hyphen = kind{regexp.MustCompile(spaced + `|` + doubled), asDash, rewrite}
+	emDash = kind{find: regexp.MustCompile(`[\x{2014}\x{2015}\x{2E3A}\x{2E3B}]`), fix: rewrite, lead: glyphLead}
+	enDash = kind{find: regexp.MustCompile(`[\x{2012}\x{2013}]`), fix: respell, lead: glyphLead}
+	hyphen = kind{regexp.MustCompile(spaced + `|` + doubled), asDash, rewrite, '-'}
 	// lone is a single hyphen between spaces, the one form judged in a parsed value.
-	lone = kind{regexp.MustCompile(before + space + `+-` + space + `+` + after), asDash, rewrite}
+	lone = kind{regexp.MustCompile(before + space + `+-` + space + `+` + after), asDash, rewrite, '-'}
 )
 
 // names are the characters a message calls by name; any other is shown with its code point.
@@ -164,7 +177,7 @@ func kindOf(ch rune) kind {
 	case enDash.find.MatchString(s):
 		return enDash
 	}
-	return kind{find: regexp.MustCompile(regexp.QuoteMeta(s)), fix: reword}
+	return kind{find: regexp.MustCompile(regexp.QuoteMeta(s)), fix: reword, lead: s[0]}
 }
 
 // named returns what a message calls the match that starts found: the kind's name, or the character itself.
@@ -184,7 +197,7 @@ func (r rules) fileErrors(rel string, lines []textfile.Line, kinds []kind) []str
 	var errs []string
 	for _, l := range lines {
 		for _, k := range r.kindsOf(l, kinds) {
-			if at := k.find.FindStringIndex(l.Text); at != nil {
+			if at := k.index(l.Text); at != nil {
 				errs = append(errs, fmt.Sprintf("%s:%d: %s; %s: %q", rel, l.Num, k.named(l.Text[at[0]:]), k.fix, around(l.Text, at[0])))
 			}
 		}

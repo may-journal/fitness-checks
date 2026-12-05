@@ -94,13 +94,24 @@ func Test0001_1(t *testing.T) {
 	})
 	t.Run("0001.1.4 a string literal in source code with an em dash or an en dash fails naming the line", func(t *testing.T) {
 		t.Parallel()
-		out, code := noCertainCharacters(t, map[string]string{
+		files := map[string]string{
 			"site/copy.ts":  "export const lead = 'Int. Kitchen " + em + " Morning';\n",
 			"app/App.swift": "import Foundation\n\nlet range = \"Pages 1" + en + "4\"\n",
 			"app/main.go":   "package main\n\nconst hint = `Saved " + em + " share it`\n\nfunc main() {}\n",
-		})
+			"app/plain.go":  "package main\n\n// plain holds a dash " + em + " in its comment alone.\nconst plain = \"Saved\"\n",
+			rc:              everyChar,
+		}
+		out, code := noCertainCharacters(t, files)
 		acceptance.Sees(t, out, code, 1,
 			`site/copy.ts:1`+emDash, `app/App.swift:3`+enDash, `app/main.go:3`+emDash)
+		// Two checks in one run make the runner share each file's code view.
+		repo := acceptance.Example(t, "happyRepo", files)
+		out, code = acceptance.Fitness(t, repo, nil, "--all", "--policy=external", "--checks=no-certain-characters,gofmt")
+		acceptance.Sees(t, out, code, 1,
+			`site/copy.ts:1`+emDash, `app/App.swift:3`+enDash, `app/main.go:3`+emDash)
+		if strings.Contains(out, "app/plain.go") {
+			t.Errorf("a dash in a comment alone must pass:\n%s", out)
+		}
 	})
 }
 
