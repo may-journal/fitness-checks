@@ -18,6 +18,8 @@ type options struct {
 	MaxAcceptances int `json:"maxAcceptances"`
 	// MaxSteps is the most When and Then steps one acceptance may chain.
 	MaxSteps int `json:"maxSteps"`
+	// TestCommand is the shell command that runs the repo's requirement tests, such as make requirements. The check runs it once the docs and tests map, and fails on any failed test.
+	TestCommand string `json:"testCommand"`
 }
 
 // defaults hold the caps when the config sets none.
