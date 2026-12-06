@@ -3,25 +3,54 @@
 package requirements
 
 import (
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
 
 func Test0015_3(t *testing.T) {
 	t.Parallel()
+	read := checkoutPaths(t, scriptTestLog(t))
 	runCases(t, []edgeCase{
-		{"the script tests read no doc, so they stay cached", func(t *testing.T) {
+		{"0015.3.1 the script tests read no doc, so they stay cached", func(t *testing.T) {
 			t.Parallel()
-			embedded := embeddedFiles(t)
-			for _, rel := range checkoutPaths(t, scriptTestLog(t)) {
+			embedded := moduleFiles(t, "EmbedFiles")
+			for _, rel := range read {
 				if docRead(rel, embedded) {
 					t.Errorf("the script tests read %s, so an edit to it runs them again", rel)
 				}
 			}
 		}},
+		{"0015.3.2 the script tests read each script and Go file they start", func(t *testing.T) {
+			t.Parallel()
+			for _, rel := range unread(read, startedFiles(t)) {
+				t.Errorf("the script tests start %s unread, so an edit to it keeps a stale pass", rel)
+			}
+		}},
+	})
+}
+
+// startedFiles lists, from the checkout's top folder, each script the tests
+// start and each Go file a build of what they start reads.
+func startedFiles(t *testing.T) []string {
+	t.Helper()
+	scripts, err := filepath.Glob(filepath.Join(root, "scripts", "*.sh"))
+	mustDo(t, err)
+	files := slices.Collect(maps.Keys(moduleFiles(t, "GoFiles")))
+	for _, script := range scripts {
+		files = append(files, filepath.ToSlash(strings.TrimPrefix(script, root+"/")))
+	}
+	return files
+}
+
+// unread lists each of want that read leaves out.
+func unread(read, want []string) []string {
+	return slices.DeleteFunc(slices.Clone(want), func(rel string) bool {
+		return slices.Contains(read, rel)
 	})
 }
 
@@ -85,22 +114,26 @@ func inside(top, path string) (string, bool) {
 	return filepath.ToSlash(rel), err == nil && !strings.HasPrefix(rel, "..")
 }
 
-// embeddedFiles lists, from the checkout's top folder, each file a check
-// program or script embeds, which a build of it reads.
-func embeddedFiles(t *testing.T) map[string]bool {
+// moduleFiles lists each file of a go list field, such as GoFiles, that a
+// build of a check program or script reads. Each path starts at the
+// checkout's top folder.
+func moduleFiles(t *testing.T, field string) map[string]bool {
 	t.Helper()
-	list := exec.Command("go", "list", "-deps", "-f", `{{if .Module}}{{if .Module.Main}}{{$d := .Dir}}{{range .EmbedFiles}}{{$d}}/{{.}}{{"\n"}}{{end}}{{end}}{{end}}`, "../cmd/...", "./...")
+	list := exec.Command("go", "list", "-deps", "-f", `{{if .Module}}{{if .Module.Main}}{{$d := .Dir}}{{range .`+field+`}}{{$d}}/{{.}}{{"\n"}}{{end}}{{end}}{{end}}`, "../cmd/...", "./...")
 	list.Dir = scriptsDir
 	out, err := list.Output()
 	mustDo(t, err)
 	top, err := filepath.Abs(root)
 	mustDo(t, err)
-	embedded := map[string]bool{}
+	files := map[string]bool{}
 	for _, file := range strings.Fields(string(out)) {
 		rel, _ := inside(top, file)
-		embedded[rel] = true
+		files[rel] = true
 	}
-	return embedded
+	if len(files) == 0 {
+		t.Fatalf("go list names no %s, so the check proves nothing", field)
+	}
+	return files
 }
 
 // docRead reports whether rel is a doc no program embeds, or the top

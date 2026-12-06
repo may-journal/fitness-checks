@@ -30,3 +30,5 @@ checks started again by an edit
    1. GIVEN Developer has the release script tests passing in go test's cache
       1. WHEN a doc changes that no program embeds
          1. THEN the script tests stay cached
+      2. WHEN a script or Go file they start changes
+         1. THEN go test runs the script tests again
