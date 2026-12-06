@@ -26,3 +26,7 @@ checks started again by an edit
          1. THEN the Go check starts go just for its settings
       2. WHEN the embedded file changed since the pass
          1. THEN the Go check runs go again
+3. Script tests keep their pass across a doc edit
+   1. GIVEN Developer has the release script tests passing in go test's cache
+      1. WHEN a doc changes that no program embeds
+         1. THEN the script tests stay cached

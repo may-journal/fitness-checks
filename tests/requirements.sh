@@ -4,15 +4,15 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-# The repo root's requirements folder and each package's own, such as
+# The repo root's requirements folder, the scripts' one and each package's own, such as
 # cmd/<check>/requirements, hold the requirement tests. REQUIREMENT_SHARD
-# <i>/<n> runs share i of n of the root folder, and checks runs the folders
+# <i>/<n> runs share i of n of the root and scripts folders, and checks runs the folders
 # of the checks REQUIREMENT_CHECKS names.
 case "${REQUIREMENT_SHARD:-}" in
 "") folders="$(go list ./... | grep '/requirements$')" ;;
 checks) folders="$(scripts/requirement-shard.sh checks "${REQUIREMENT_CHECKS:-}" ${REQUIREMENT_CHECK_SHARE:+"$REQUIREMENT_CHECK_SHARE"})" ;;
 *)
-  folders=./requirements
+  folders="./requirements ./scripts/requirements"
   pattern="$(scripts/requirement-shard.sh "$REQUIREMENT_SHARD")"
   set -- -run "$pattern" "$@"
   ;;

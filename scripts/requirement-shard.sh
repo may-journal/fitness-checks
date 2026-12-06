@@ -82,7 +82,7 @@ if [ "${1:-}" = checks ]; then
   exit 0
 fi
 
-# <i>/<n> prints the -run pattern for share i of n of the root requirements package.
+# <i>/<n> prints the -run pattern for share i of n of the root requirements package and the scripts' one.
 share="${1:?usage: scripts/requirement-shard.sh <i>/<n> or checks <JSON array>}"
 case "$share" in */*/* | */ | /*) echo "requirement-shard.sh: $share is not <i>/<n>" >&2; exit 1 ;; */*) ;; *) echo "requirement-shard.sh: $share is not <i>/<n>" >&2; exit 1 ;; esac
 i="${share%/*}"
@@ -97,7 +97,7 @@ esac
 
 # The test names come from the source, so no test binary is built to pick.
 [ -f tests/requirement-times.tsv ] || { echo "requirement-shard.sh: tests/requirement-times.tsv is missing" >&2; exit 1; }
-names="$(grep -ho '^func Test[A-Za-z0-9_]*' requirements/*_test.go | sed 's/^func //' | grep -vx TestMain | sort)"
+names="$(grep -ho '^func Test[A-Za-z0-9_]*' requirements/*_test.go scripts/requirements/*_test.go | sed 's/^func //' | grep -vx TestMain | sort)"
 # Each test weighs the seconds tests/requirement-times.tsv gives it, or their
 # mean when it has no row. The heaviest goes first to the lightest share.
 printf '%s\n' "$names" | awk -F'\t' '

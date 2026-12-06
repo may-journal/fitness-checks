@@ -21,9 +21,12 @@ mkdir -p "$work"
 gover="$(awk '/^go / { print $2 }' go.mod)"
 case "$gover" in *.*.*) ;; *) gover="$gover.0" ;; esac
 export GOTOOLCHAIN="go$gover"
-if ! ls "$work"/fitness-check-* > /dev/null 2>&1; then
-  CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -buildvcs=false -ldflags="-s -w" -o "$work/" ./cmd/...
-fi
+# A kept SIZE_BUILD_DIR loses the program of a removed check, and go links
+# again only a program whose code changed.
+for program in "$work"/fitness-check-*; do
+  if [ -e "$program" ] && [ ! -d "cmd/$(basename "$program")" ]; then rm -f "$program"; fi
+done
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -buildvcs=false -ldflags="-s -w" -o "$work/" ./cmd/...
 
 sizes="$work/sizes.tsv"
 for program in "$work"/fitness-check-*; do

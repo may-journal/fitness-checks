@@ -94,9 +94,9 @@ jobs:
         run: printf '### %s (%s)\n' "$CHECK" "${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
 
   requirements:
-    # Twelve jobs share the root requirements package, balanced by the times
-    # in tests/requirement-times.tsv, so a pull request waits on a twelfth
-    # of it. The suite step fails once it passes two minutes.
+    # Twelve jobs share the requirement tests by tests/requirement-times.tsv,
+    # so a pull request waits on a twelfth of them. The suite step fails once
+    # it passes two minutes.
     name: requirements ${{ matrix.shard }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
