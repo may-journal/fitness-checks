@@ -53,6 +53,8 @@ var (
 	blockRe = regexp.MustCompile(`:\s*[|>][-+0-9]*\s*(?:#.*)?$`)
 	// shaRe matches a full commit sha.
 	shaRe = regexp.MustCompile(`(?i)^[0-9a-f]{40}$`)
+	// versionRe matches a ref whose last segment reads like a version, such as v1, 2.3 or go/v0.3.
+	versionRe = regexp.MustCompile(`^(?:.*/)?v?[0-9][^/]*$`)
 )
 
 // call is one `uses:` line naming a may-journal repo.
@@ -93,7 +95,7 @@ func run(root string, _ []string) (checkkit.Result, error) {
 	if len(calls) > 0 {
 		ctx, cancel := context.WithTimeout(context.Background(), askBudget)
 		defer cancel()
-		result = judge(read, calls, &github{ctx: ctx, answers: map[string]*cached{}})
+		result = judge(read, calls, newGitHub(ctx), openKept())
 	}
 	result.Info = append(unread, result.Info...)
 	return result, nil
@@ -112,12 +114,12 @@ func workflowFiles(root string) []string {
 }
 
 // judge checks every call against GitHub and fails each missing path, keeping findings so far and noting calls it could not verify.
-func judge(files int, calls []call, gh *github) checkkit.Result {
+func judge(files int, calls []call, gh *github, known *kept) checkkit.Result {
 	if note := checkkit.Offline("the workflow ref reads"); note != "" {
 		return checkkit.Info(files, note)
 	}
 	var errs, notes []string
-	for i, o := range verifyAll(calls, gh) {
+	for i, o := range verifyAll(calls, gh, known) {
 		if o.err != nil {
 			notes = append(notes, skipNote(calls, i, o.err))
 			break
@@ -139,15 +141,49 @@ type outcome struct {
 	err     error
 }
 
-// verifyAll judges every call side by side and returns the outcomes in call order.
-func verifyAll(calls []call, gh *github) []outcome {
-	return par.Map(len(calls), askWorkers, func(i int) outcome {
-		if err := gh.stopped(); err != nil {
-			return outcome{err: err}
-		}
-		v, err := gh.verify(calls[i])
-		return outcome{verdict: v, err: err}
+// verifyAll judges each distinct call once, side by side, and returns the outcomes in call order.
+func verifyAll(calls []call, gh *github, known *kept) []outcome {
+	distinct, where := distinctCalls(calls)
+	judged := par.Map(len(distinct), askWorkers, func(i int) outcome {
+		return verifyOne(distinct[i], gh, known)
 	})
+	out := make([]outcome, len(calls))
+	for i := range calls {
+		out[i] = judged[where[i]]
+	}
+	return out
+}
+
+// distinctCalls returns the calls that differ in repo, path or ref, in first-seen order, and where[i], the index of calls[i] among them.
+func distinctCalls(calls []call) (distinct []call, where []int) {
+	seen := map[string]int{}
+	for _, c := range calls {
+		key := keptKey(c)
+		at, ok := seen[key]
+		if !ok {
+			at = len(distinct)
+			seen[key] = at
+			distinct = append(distinct, c)
+		}
+		where = append(where, at)
+	}
+	return distinct, where
+}
+
+// verifyOne judges one call: from an earlier run's answer if it still holds, else by asking GitHub.
+// Only a call GitHub verified with no finding and no note is remembered.
+func verifyOne(c call, gh *github, known *kept) outcome {
+	if known.verified(c) {
+		return outcome{}
+	}
+	if err := gh.stopped(); err != nil {
+		return outcome{err: err}
+	}
+	v, err := gh.verify(c)
+	if err == nil && v == (verdict{}) {
+		known.remember(c)
+	}
+	return outcome{verdict: v, err: err}
 }
 
 // appendAt appends msg, placed at c, to list unless msg is empty.
@@ -243,7 +279,9 @@ func isWorkflow(dir string) bool {
 // github answers ref and path questions through `gh api`, remembering each
 // answer so a ref shared by many lines costs one read.
 type github struct {
-	ctx     context.Context
+	ctx context.Context
+	// slots bounds the `gh api` runs alive at once.
+	slots   chan struct{}
 	mu      sync.Mutex
 	answers map[string]*cached
 	// stop is the first failure to reach GitHub, after which no new call starts.
@@ -265,8 +303,21 @@ type answer struct {
 	err      error
 }
 
-// get reads one API path, which calls verified side by side share.
+// newGitHub is a github whose reads all end with ctx.
+func newGitHub(ctx context.Context) *github {
+	return &github{ctx: ctx, slots: make(chan struct{}, askWorkers), answers: map[string]*cached{}}
+}
+
+// get reads one API path, which calls verified side by side share. A
+// failure to reach GitHub stops new calls once a call needs the answer.
 func (g *github) get(api string) answer {
+	a := g.fetch(api)
+	g.halt(a.err)
+	return a
+}
+
+// fetch asks GitHub for one API path once, however many callers want it.
+func (g *github) fetch(api string) answer {
 	g.mu.Lock()
 	c := g.answers[api]
 	if c == nil {
@@ -274,11 +325,14 @@ func (g *github) get(api string) answer {
 		g.answers[api] = c
 	}
 	g.mu.Unlock()
-	c.once.Do(func() {
-		c.answer = g.ask(api)
-		g.halt(c.answer.err)
-	})
+	c.once.Do(func() { c.answer = g.ask(api) })
 	return c.answer
+}
+
+// ahead starts reading an API path the call will likely need next, beside the read in progress.
+// Its answer counts only if the call comes to need it.
+func (g *github) ahead(api string) {
+	go g.fetch(api)
 }
 
 // halt keeps err as the reason no new call starts, unless an earlier failure did.
@@ -300,6 +354,8 @@ func (g *github) stopped() error {
 // ask runs `gh api` once and sorts its outcome: found, a 404, a refusal of
 // this request, or an environment that cannot reach GitHub.
 func (g *github) ask(api string) answer {
+	g.slots <- struct{}{}
+	defer func() { <-g.slots }()
 	o := checkkit.Exec(exec.CommandContext(g.ctx, "gh", "api", api))
 	err := checkkit.GHErr(g.ctx, o)
 	stderr := firstLine(o.Stderr, err)
@@ -349,6 +405,7 @@ func (g *github) read(api string) (answer, error) {
 // judgeRef checks the ref, then the path at it.
 func (g *github) judgeRef(c call) (verdict, error) {
 	if !shaRe.MatchString(c.ref) {
+		g.ahead(nextRead(c))
 		tag, err := g.read(fmt.Sprintf("repos/%s/git/ref/tags/%s", c.repo, c.ref))
 		if err != nil || !tag.found {
 			return g.notTag(c, err)
@@ -357,12 +414,26 @@ func (g *github) judgeRef(c call) (verdict, error) {
 	return g.atRef(c)
 }
 
+// nextRead is the API path a call at a tag or branch most likely reads after its tag.
+// A ref that reads like a version, such as v1 or go/v0.3, is likely a tag, and any other a branch.
+func nextRead(c call) string {
+	if versionRe.MatchString(c.ref) {
+		return contentsAPI(c)
+	}
+	return branchAPI(c)
+}
+
+// branchAPI is the API path of the branch the call's ref may name.
+func branchAPI(c call) string {
+	return fmt.Sprintf("repos/%s/git/ref/heads/%s", c.repo, c.ref)
+}
+
 // notTag explains a non-tag ref: a branch is out of scope, and any other ref fails unless the repo is hidden.
 func (g *github) notTag(c call, err error) (verdict, error) {
 	if err != nil {
 		return verdict{}, err
 	}
-	branch, err := g.read(fmt.Sprintf("repos/%s/git/ref/heads/%s", c.repo, c.ref))
+	branch, err := g.read(branchAPI(c))
 	if err != nil || branch.found {
 		return verdict{}, err
 	}

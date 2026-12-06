@@ -106,7 +106,12 @@ func At(file string, n int, msg string) string {
 // Load reads and parses every requirement doc. A doc it cannot read is left
 // out and named in skipped.
 func Load(root string, paths []string) (docs []Document, errs, skipped []string) {
-	limit := MaxSteps(root)
+	return LoadWith(root, paths, MaxSteps(root))
+}
+
+// LoadWith is Load with the step limit given, for a caller that loads many
+// times in one run and reads the limit once.
+func LoadWith(root string, paths []string, limit int) (docs []Document, errs, skipped []string) {
 	for _, p := range paths {
 		b, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(p)))
 		if err != nil {

@@ -147,7 +147,7 @@ func loadDocs(root, dir string) ([]requirement.Document, []string, []string) {
 			paths = append(paths, file)
 		}
 	}
-	docs, _, skipped := requirement.Load(root, paths)
+	docs, _, skipped := requirement.LoadWith(root, paths, listed(root).maxSteps)
 	return docs, files, skipped
 }
 

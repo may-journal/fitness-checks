@@ -88,7 +88,7 @@ func judge(subject string) checkkit.Result {
 		return checkkit.Pass(1)
 	}
 	return checkkit.Fail(1, fmt.Sprintf(
-		"Commit message: \"%s\" — use type(scope): description (types: %s)",
+		"Commit message: \"%s\"; use type(scope): description (types: %s)",
 		subject, strings.Join(semanticTypes, ", ")))
 }
 

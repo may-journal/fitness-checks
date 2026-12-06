@@ -170,12 +170,19 @@ func notFound(match string) acceptance.Response {
 }
 
 // refCheck runs workflow-ref-exists on happyRepo with .github/workflows/ci.yml
-// set to workflow, GitHub answering from saved responses.
+// set to workflow, GitHub answering from saved responses, and no call remembered.
 func refCheck(t *testing.T, workflow string, saved []acceptance.Response) (string, int, acceptance.Replays) {
 	t.Helper()
+	return refRun(t, ownCache(t), map[string]string{".github/workflows/ci.yml": workflow}, saved)
+}
+
+// refRun runs workflow-ref-exists on happyRepo with files over it and env added,
+// GitHub answering from saved responses, remembering calls in cache.
+func refRun(t *testing.T, cache string, files map[string]string, saved []acceptance.Response, env ...string) (string, int, acceptance.Replays) {
+	t.Helper()
 	rp := acceptance.StandIn(t, map[string][]acceptance.Response{"gh": saved})
-	repo := acceptance.Example(t, "happyRepo", map[string]string{".github/workflows/ci.yml": workflow})
-	out, code := acceptance.Fitness(t, repo, rp.Env, "workflow-ref-exists")
+	repo := acceptance.Example(t, "happyRepo", files)
+	out, code := acceptance.Fitness(t, repo, append(append(rp.Env, "FITNESS_CACHE_DIR="+cache), env...), "workflow-ref-exists")
 	return out, code, rp
 }
 

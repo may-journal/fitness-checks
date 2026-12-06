@@ -1,6 +1,7 @@
 package acceptance
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 	"testing"
@@ -55,6 +56,23 @@ func AcFixture(root string) map[string]string {
 		"tools/check.sh":          "#!/bin/sh\nexit 0\n",
 		AcDoc:                     AcDocWith("User opens the app"),
 	}
+}
+
+// AjPackage is the folder of package i of AjPackages, such as pkgs/p03/.
+func AjPackage(i int) string {
+	return fmt.Sprintf("pkgs/p%02d/", i)
+}
+
+// AjPackages is a monorepo whose .fitnessrc.json names n package folders.
+// Each holds a journey view whose steps name its own requirement 0001.
+func AjPackages(n int) map[string]string {
+	tag := strings.NewReplacer("open(2 Open the app)", "open(2 Open the app<br/>Req 0001)", "done[3 Record saved]", "done[3 Record saved<br/>Req 0001]")
+	files := map[string]string{".fitnessrc.json": "{\"packages\": [\"pkgs/*\"]}\n"}
+	for i := range n {
+		files[AjPackage(i)+AcRoot+AcJourney] = tag.Replace(AcFixture(AcRoot)[AcRoot+AcJourney])
+		files[AjPackage(i)+AcDoc] = AcDocWith("User opens the app")
+	}
+	return files
 }
 
 // AcEdit replaces old with new in one view of the default fixture.

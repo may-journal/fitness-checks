@@ -17,7 +17,7 @@ dist/
 .env
 ```
 
-The rule is strict: one comment per pattern, on the line immediately above. Two patterns under one heading each need their own comment — a single comment does not cover both:
+The rule is strict: one comment per pattern, on the line immediately above. Two patterns under one heading each need their own comment; a single comment does not cover both:
 
 ```
 # Editor swap files
@@ -46,7 +46,7 @@ produce one error per pattern:
 .gitignore:3: pattern ".env" has no explanatory # comment on the line above
 ```
 
-Other failures include a bare `#` (no text) above a pattern, another pattern directly above, or a pattern as the very first line. A comment not directly above the pattern also fails — the blank line breaks the pairing, so line 3 is flagged:
+Other failures include a bare `#` (no text) above a pattern, another pattern directly above, or a pattern as the very first line. A comment not directly above the pattern also fails; the blank line breaks the pairing, so line 3 is flagged:
 
 ```
 # Dependencies

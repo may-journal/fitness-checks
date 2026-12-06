@@ -760,7 +760,7 @@ func declaredLeaves(config any) map[string]any {
 func schemaLists(t *testing.T, schema map[string]any, keys map[string]any) {
 	t.Helper()
 	for path, want := range keys {
-		if got, ok := schemaDefault(schema, path); !ok || got != want {
+		if got, ok := schemaDefault(schema, path); !ok || !reflect.DeepEqual(got, want) {
 			t.Errorf("the schema lists %s with default %v (found %v), want %v", path, got, ok, want)
 		}
 	}

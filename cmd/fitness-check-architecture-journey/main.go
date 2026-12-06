@@ -23,13 +23,25 @@ func main() {
 const fixFlag = "--fix"
 
 func run(root string, args []string) (checkkit.Result, error) {
-	var errs, notes []string
+	var loaded []judged
+	var docs []string
 	var failed error
-	files := 0
 	for _, dir := range packages.Roots() {
-		found, noted, judged, err := judge(root, dir, slices.Contains(args, fixFlag))
-		errs, notes, files = append(errs, found...), append(notes, noted...), files+judged
+		j, err := load(root, dir, slices.Contains(args, fixFlag))
 		failed = errors.Join(failed, err)
+		loaded = append(loaded, j)
+		docs = append(docs, j.docs...)
+	}
+	before := baseDocs(root, docs)
+	var errs, notes []string
+	files := 0
+	for _, j := range loaded {
+		found, noted := j.model.JourneyErrors()
+		found = append(found, j.model.JourneyRegionErrors()...)
+		for _, doc := range j.docs {
+			found = append(found, docSections(root, before, doc)...)
+		}
+		errs, notes, files = append(errs, found...), append(notes, noted...), files+j.model.JourneyFiles()
 	}
 	return verdict(files, errs, notes), failed
 }
@@ -44,18 +56,21 @@ func verdict(files int, errs, notes []string) checkkit.Result {
 	return result
 }
 
-// judge compares the journey view of the package root dir with its own
-// docs, rewriting its marked region first when fix is set. It returns the
-// findings, notes and number of files judged.
-func judge(root, dir string, fix bool) (errs, notes []string, files int, err error) {
+// judged is the journey model of one package root and the journey docs it holds.
+type judged struct {
+	model architecture.Model
+	docs  []string
+}
+
+// load reads the journey view of the package root dir with its own docs,
+// rewriting its marked region first when fix is set. A region that cannot
+// be rewritten loads nothing.
+func load(root, dir string, fix bool) (judged, error) {
 	if fix {
 		if err := architecture.RewriteJourneyRegion(root, dir); err != nil {
-			return nil, nil, 0, err
+			return judged{}, err
 		}
 	}
 	model, err := architecture.LoadJourney(root, dir)
-	errs, notes = model.JourneyErrors()
-	errs = append(errs, model.JourneyRegionErrors()...)
-	errs = append(errs, sectionErrors(root, dir, model.Files)...)
-	return errs, notes, model.JourneyFiles(), err
+	return judged{model, journeyDocs(dir, model.Files)}, err
 }

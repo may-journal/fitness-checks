@@ -78,3 +78,38 @@ func Test0002_1(t *testing.T) {
 		})
 	})
 }
+
+// ajManyPackages is enough package folders to show a git call made for each.
+const ajManyPackages = 24
+
+func Test0002_2(t *testing.T) {
+	t.Parallel()
+	one, _, _ := ajStaged(t, 1)
+	many, out, code := ajStaged(t, ajManyPackages)
+	t.Run("a section added in a package fails at its heading", func(t *testing.T) {
+		view := acceptance.AjPackages(1)[acceptance.AjPackage(0)+ajView]
+		at := fmt.Sprintf("%s%s:%d: the journey doc gains the new section", acceptance.AjPackage(0), ajView, strings.Count(view, "\n")+2)
+		sees(t, out, code, 1, at)
+	})
+	t.Run("many package folders start git as often as one", func(t *testing.T) {
+		if one == 0 || many != one {
+			t.Errorf("the check started git %d times for %d package folders and %d times for one, want the same", many, ajManyPackages, one)
+		}
+	})
+}
+
+// ajStaged stages a new section in the journey doc of each of n package
+// folders. It runs the check and counts the times git started.
+func ajStaged(t *testing.T, n int) (calls int, out string, code int) {
+	t.Helper()
+	files := acceptance.AjPackages(n)
+	repo := example(t, "happyRepo", files)
+	for i := range n {
+		view := acceptance.AjPackage(i) + ajView
+		acceptance.Write(t, repo, map[string]string{view: files[view] + ajSection})
+	}
+	acceptance.Git(t, repo, "add", "-A")
+	path, log := acceptance.LoggedGit(t)
+	out, code = fitness(t, repo, []string{path}, ajCheck)
+	return acceptance.Occurrences(log, "\n"), out, code
+}

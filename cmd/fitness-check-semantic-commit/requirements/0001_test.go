@@ -43,13 +43,13 @@ func Test0001_1(t *testing.T) {
 	t.Run("0001.1.2 a subject with no scope fails with the format then the types", func(t *testing.T) {
 		t.Parallel()
 		out, code := semanticCommit(t, "--message", "feat: add endpoint")
-		acceptance.Sees(t, out, code, 1, `Commit message: "feat: add endpoint" — use type(scope): description `+types)
+		acceptance.Sees(t, out, code, 1, `Commit message: "feat: add endpoint"; use type(scope): description `+types)
 	})
 	t.Run("0001.1.3 an unlisted type or a breaking mark fails naming the subject with the format to use", func(t *testing.T) {
 		t.Parallel()
 		for _, subject := range []string{`Revert "feat(api): add endpoint"`, "feat(api)!: drop the old endpoint"} {
 			out, code := semanticCommit(t, "--message", subject)
-			acceptance.Sees(t, out, code, 1, `Commit message: "`+subject+`" — use type(scope): description`)
+			acceptance.Sees(t, out, code, 1, `Commit message: "`+subject+`"; use type(scope): description`)
 		}
 	})
 	t.Run("0001.1.4 an empty message or no repo fails with a no-message error", func(t *testing.T) {
@@ -71,7 +71,7 @@ func Test0001_2(t *testing.T) {
 		repo := acceptance.Example(t, "happyRepo", nil)
 		acceptance.Commit(t, repo, nil, "Add notes\n\nBody text")
 		out, code := acceptance.Fitness(t, repo, nil, "semantic-commit")
-		acceptance.Sees(t, out, code, 1, `Commit message: "Add notes" — use type(scope): description `+types)
+		acceptance.Sees(t, out, code, 1, `Commit message: "Add notes"; use type(scope): description `+types)
 	})
 	t.Run("0001.2.2 only commits origin lacks are judged whatever the default branch is called", func(t *testing.T) {
 		t.Parallel()
@@ -129,7 +129,7 @@ func Test0001_4(t *testing.T) {
 		message := filepath.Join(t.TempDir(), "message")
 		acceptance.MustDo(t, os.WriteFile(message, []byte("feat: add endpoint\n\ndocs(readme): not judged"), 0o644))
 		out, code := acceptance.Fitness(t, repo, nil, "hook", "commit-msg", message)
-		acceptance.Sees(t, out, code, 1, `Commit message: "feat: add endpoint" — use type(scope): description `+types)
+		acceptance.Sees(t, out, code, 1, `Commit message: "feat: add endpoint"; use type(scope): description `+types)
 		acceptance.MustDo(t, os.WriteFile(message, []byte("docs(readme): note more\n\nAdd notes"), 0o644))
 		out, _ = acceptance.Fitness(t, repo, nil, "hook", "commit-msg", message)
 		if strings.Contains(out, "Commit message:") {
@@ -201,7 +201,7 @@ func hookedFork(t *testing.T) (string, []string) {
 // inherited one.
 func quotesOnly(t *testing.T, out string, code int, subject string) {
 	t.Helper()
-	acceptance.Sees(t, out, code, 1, `Commit message: "`+subject+`" — use type(scope): description `+types)
+	acceptance.Sees(t, out, code, 1, `Commit message: "`+subject+`"; use type(scope): description `+types)
 	if strings.Contains(out, inherited) {
 		t.Errorf("semantic-commit judged inherited history:\n%s", out)
 	}

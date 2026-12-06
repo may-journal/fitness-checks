@@ -41,7 +41,7 @@ var descriptionHeader = regexp.MustCompile(`(?i)^description$`)
 // jsSpaceRun matches one or more JavaScript whitespace characters.
 var jsSpaceRun = regexp.MustCompile(`[` + diagrams.JSWhitespace + `]+`)
 
-// normalizeDescription lowercases and whitespace-collapses one cell — the
+// normalizeDescription lowercases and whitespace-collapses one cell; the
 // port of `.trim().toLowerCase().replace(/\s+/g, ' ')`.
 func normalizeDescription(cell string) string {
 	text := strings.ToLower(diagrams.TrimJS(cell))
@@ -146,7 +146,7 @@ func bleedErrors(levels []level) []string {
 		for _, text := range levels[i].descriptions.items {
 			if previous.descriptions.has(text) {
 				errors = append(errors, fmt.Sprintf(
-					`%s: description "%s" repeats level %d verbatim — lower levels should add level-specific rationale`,
+					`%s: description "%s" repeats level %d verbatim; lower levels should add level-specific rationale`,
 					levels[i].file, text, previous.level))
 			}
 		}

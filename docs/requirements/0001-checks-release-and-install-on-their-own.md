@@ -18,7 +18,7 @@ Checks
    1. GIVEN Developer has every check folder
       1. WHEN each check is built alone
          1. THEN it holds no engine or other check's code
-         2. THEN it describes itself plus key defaults
+         2. THEN it describes itself plus key defaults of any type
          3. THEN fitness runs it
 2. CI tests changes
    1. GIVEN Developer changes a check

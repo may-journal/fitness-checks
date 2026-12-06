@@ -37,7 +37,7 @@ func Test0001_1(t *testing.T) {
 	t.Run("0001.1.2 a reference only or spaced number fails", func(t *testing.T) {
 		t.Parallel()
 		out, code := prCloses(t, "This addresses #12, is part of #6, and follows #7. Closes # 12, and closes #\n12.\n")
-		acceptance.Sees(t, out, code, 1, prClosesNoKeyword)
+		acceptance.Sees(t, out, code, 1, prClosesNoKeyword, "(close/fix/resolve + #NN); every PR must close at least one issue on merge")
 	})
 	t.Run("0001.1.3 an implemented issue left open fails naming each", func(t *testing.T) {
 		t.Parallel()

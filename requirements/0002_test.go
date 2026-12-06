@@ -87,6 +87,8 @@ func Test0002_1(t *testing.T) {
 				for _, path := range []string{"docs/guide.md", checkkit.PullBodyPath, checkkit.CommentBodyPath, checkkit.BlobPath} {
 					patternReaches(t, check, path, true)
 				}
+			}
+			for _, check := range []string{"markdown-no-bold-italic", "mermaid-syntax", "open-questions"} {
 				patternReaches(t, check, "web/app.css", false)
 			}
 			for _, check := range []string{"prose-budget", "text-readability", "no-contrastive-reframing"} {
@@ -95,6 +97,17 @@ func Test0002_1(t *testing.T) {
 				patternReaches(t, check, checkkit.CommitMessagePath, false)
 			}
 			patternReaches(t, "no-contrastive-reframing", checkkit.PullBodyPath, false)
+		}},
+		{"prose checks reach every path but copied ones", func(t *testing.T) {
+			t.Parallel()
+			for _, check := range []string{"prose-budget", "text-readability", "no-certain-characters"} {
+				for _, path := range []string{"web/app.css", "fastlane/metadata/en-US/description.txt", "app/Localizable.xcstrings"} {
+					patternReaches(t, check, path, true)
+				}
+				for _, path := range []string{"vendor/lib/README.md", "web/node_modules/lib/notes.txt", "LICENSE"} {
+					patternReaches(t, check, path, false)
+				}
+			}
 		}},
 		{"release build rejects bad pattern", func(t *testing.T) {
 			t.Parallel()
@@ -286,6 +299,13 @@ func Test0002_6(t *testing.T) {
 				t.Errorf("the commit checks ran git log %d times on a branch of %d commits, want at most one each", logs, longBranchCommits)
 			}
 		}},
+		{"many package folders start git as often as one", func(t *testing.T) {
+			t.Parallel()
+			one, many := journeyGitCalls(t, 1), journeyGitCalls(t, manyPackages)
+			if one == 0 || many != one {
+				t.Errorf("the journey check started git %d times for %d package folders and %d times for one, want the same", many, manyPackages, one)
+			}
+		}},
 		{"large tree passes with few git calls", func(t *testing.T) {
 			// Not parallel: a 50,000-file tree built beside other tests would time their disk load.
 			repo := generatedTree(t, largeTree(), largeTreeFiles)
@@ -325,7 +345,7 @@ markdown-filename-camel-case
 markdown-filename-kebab-case markdown-links
 markdown-no-bold-italic mermaid-callout-why mermaid-callouts
 mermaid-diagram-prose mermaid-diagram-table-gap mermaid-legend
-mermaid-level-bleed mermaid-syntax no-contrastive-reframing no-fitness-front-matter
+mermaid-level-bleed mermaid-syntax no-certain-characters no-contrastive-reframing no-fitness-front-matter
 no-plans-dir open-questions plan-structure
 plan-trailer pr-closes-issue pr-structure prose-budget read-repo-first readme-behavior
 release-changelog repeated-string-literals requirements requirements-changed
@@ -445,6 +465,20 @@ func largeDiff() map[string]string {
 		pairedDoc:       reworded(goRepo()[pairedDoc]),
 		"changelog/2026-11-08-1400-counter-offset.md": bareEntryText("2026.11.08.1400", "Fix: every counter will return its number plus an offset, by hand."),
 	})
+}
+
+// manyPackages is enough package folders to show a git call made for each.
+const manyPackages = 24
+
+// journeyGitCalls counts the times git starts while the journey check
+// passes a full scan of a monorepo of n package folders.
+func journeyGitCalls(t *testing.T, n int) int {
+	t.Helper()
+	repo := example(t, "happyRepo", acceptance.AjPackages(n))
+	path, calls := loggedGit(t)
+	out, code := fitness(t, repo, []string{path}, "--all", "--policy=external", "--checks=architecture-journey")
+	sees(t, out, code, 0, "All 1 checks passed")
+	return occurrences(calls, "\n")
 }
 
 // maxLargeDiffGitCalls bounds the git calls of a whole run on the large diff,

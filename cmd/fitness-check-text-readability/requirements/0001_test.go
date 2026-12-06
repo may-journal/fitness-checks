@@ -32,7 +32,7 @@ func Test0001_1(t *testing.T) {
 			"dense.md: readability alarm on 141 prose words",
 			"(grade bands, alarm at 18)", "(alarm at 60)",
 			"to fix: split sentences over ~25 words",
-			"methodology: go/cmd/fitness-check-text-readability/README.md")
+			"methodology: cmd/fitness-check-text-readability/README.md")
 	})
 	t.Run("0001.1.2 a plain or short file or one formula in alarm or dense text only in fenced code passes", func(t *testing.T) {
 		t.Parallel()
@@ -69,7 +69,7 @@ func Test0001_2(t *testing.T) {
 	t.Run("0001.2.3 the report flag prints word counts with scores and leaves the verdict", func(t *testing.T) {
 		t.Parallel()
 		out, code := textReadability(t, map[string]string{"plain.md": plain}, "--report")
-		acceptance.Sees(t, out, code, 0, "README.md 3 words (below 100 — not judged)", "plain.md 140 words", "All 1 checks passed")
+		acceptance.Sees(t, out, code, 0, "README.md 3 words (below 100; not judged)", "plain.md 140 words", "All 1 checks passed")
 	})
 }
 
@@ -86,6 +86,30 @@ func Test0001_3(t *testing.T) {
 		"app/App.swift:3: readability alarm on 104 prose words",
 		"app/index.ts:3: readability alarm on 104 prose words",
 		"app/main.go:3: readability alarm on 104 prose words")
+}
+
+func Test0001_4(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.4.1 dense copy in a text file that is not Markdown fails naming the file", func(t *testing.T) {
+		t.Parallel()
+		out, code := textReadability(t, map[string]string{
+			"fastlane/metadata/en-US/description.txt": strings.ReplaceAll(hardToRead, ". ", ".\n"),
+			"store/copy.json":                         `{"lead": "` + strings.TrimSpace(hardToRead) + `"}` + "\n",
+		})
+		acceptance.Sees(t, out, code, 1,
+			"fastlane/metadata/en-US/description.txt: readability alarm on 104 prose words",
+			"store/copy.json: readability alarm on 104 prose words")
+	})
+	t.Run("0001.4.2 dense words in JSON keys or in lines of data pass", func(t *testing.T) {
+		t.Parallel()
+		words := strings.Fields(strings.ReplaceAll(strings.ReplaceAll(hardToRead, ",", ""), ".", ""))
+		out, code := textReadability(t, map[string]string{
+			"store/keys.json": `{"` + strings.TrimSpace(hardToRead) + `": "Short"}` + "\n",
+			"store/terms.txt": strings.Join(words, "\n") + "\n",
+			"store/rows.dat":  strings.Join(words, "=1;\n") + "=1;\n",
+		})
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+	})
 }
 
 // textReadability runs text-readability with args on happyRepo with files
