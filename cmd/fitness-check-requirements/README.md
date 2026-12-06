@@ -142,7 +142,7 @@ The run decides which changes are judged:
 
 Set `requirements.testCommand` in `.fitnessrc.json` to the shell command that runs the repo's requirement tests, such as `make requirements`. Once the docs and tests map, the check runs it from the repo root and fails with each failed test and compile error its output names. A command that fails without naming one reports info, quoting its last lines.
 
-The command does not run in GitHub Actions, where no machine can run an app, or in the commit hook, which would wait on the suite for every commit. Each run says so in info: `requirement tests did not run (<why>): <command>`. A push, or a run by hand, runs it.
+The command does not run in GitHub Actions, where no machine can run an app, or in the commit hook, which would wait on the suite for every commit. Each run says so in info: `requirement tests did not run (<why>): <command>`. A push, or a run by hand, runs it, so the owner sees every skip.
 
 ## Requirement checks
 
