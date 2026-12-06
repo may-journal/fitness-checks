@@ -15,7 +15,7 @@ Checks
 ## Requirements
 
 1. Programs declare their files
-   1. GIVEN Developer has every check program the repo builds
+   1. GIVEN Developer builds every check program anew
    2. GIVEN a release is built
       1. WHEN each program declares the files it judges
          1. THEN its patterns compile

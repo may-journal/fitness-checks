@@ -59,17 +59,16 @@ C4Component
     Rel(internal_architecture, internal_units, "X")
     Rel(internal_architecture, internal_config, "Y")
     Rel(internal_architecture, internal_packages, "Z")
-    Rel(internal_describe, internal_lang, "AA")
-    Rel(internal_describe, internal_match, "BB")
-    Rel(internal_diagrams, internal_match, "CC")
-    Rel(internal_lang, internal_units, "DD")
-    Rel(internal_lang, internal_packages, "EE")
-    Rel(internal_lang, internal_requirement, "FF")
-    Rel(internal_lang, internal_config, "GG")
-    Rel(internal_requirement, internal_packages, "HH")
-    Rel(internal_requirement, internal_config, "II")
-    Rel(internal_textfile, internal_match, "JJ")
-    Rel(internal_waiting, internal_config, "KK")
+    Rel(internal_describe, internal_match, "AA")
+    Rel(internal_diagrams, internal_match, "BB")
+    Rel(internal_lang, internal_units, "CC")
+    Rel(internal_lang, internal_packages, "DD")
+    Rel(internal_lang, internal_requirement, "EE")
+    Rel(internal_lang, internal_config, "FF")
+    Rel(internal_requirement, internal_packages, "GG")
+    Rel(internal_requirement, internal_config, "HH")
+    Rel(internal_textfile, internal_match, "II")
+    Rel(internal_waiting, internal_config, "JJ")
 
     UpdateElementStyle(developer, $bgColor="#334155", $borderColor="#1e293b", $fontColor="#ffffff")
     UpdateElementStyle(check_programs, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
@@ -162,14 +161,13 @@ Numbers on nodes and letters on arrows match the callout table. Fitness writes e
 | X | `internal/architecture` imports `internal/units`. | [internal/architecture/derive.go](../../internal/architecture/derive.go#L12) proves it. |
 | Y | `internal/architecture` imports `internal/config`. | [internal/architecture/generated.go](../../internal/architecture/generated.go#L12) proves it. |
 | Z | `internal/architecture` imports `internal/packages`. | [internal/architecture/journey.go](../../internal/architecture/journey.go#L5) proves it. |
-| AA | `internal/describe` imports `internal/lang`. | [internal/describe/describe.go](../../internal/describe/describe.go#L7) proves it. |
-| BB | `internal/describe` imports `internal/match`. | [internal/describe/describe.go](../../internal/describe/describe.go#L8) proves it. |
-| CC | `internal/diagrams` imports `internal/match`. | [internal/diagrams/diagrams.go](../../internal/diagrams/diagrams.go#L9) proves it. |
-| DD | `internal/lang` imports `internal/units`. | [internal/lang/golang/layout/layout.go](../../internal/lang/golang/layout/layout.go#L15) proves it. |
-| EE | `internal/lang` imports `internal/packages`. | [internal/lang/swift/storybook/storybook.go](../../internal/lang/swift/storybook/storybook.go#L15) proves it. |
-| FF | `internal/lang` imports `internal/requirement`. | [internal/lang/swift/storybook/storybook.go](../../internal/lang/swift/storybook/storybook.go#L16) proves it. |
-| GG | `internal/lang` imports `internal/config`. | [internal/lang/swift/toggle/config.go](../../internal/lang/swift/toggle/config.go#L10) proves it. |
-| HH | `internal/requirement` imports `internal/packages`. | [internal/requirement/paths.go](../../internal/requirement/paths.go#L7) proves it. |
-| II | `internal/requirement` imports `internal/config`. | [internal/requirement/steps.go](../../internal/requirement/steps.go#L3) proves it. |
-| JJ | `internal/textfile` imports `internal/match`. | [internal/textfile/textfile.go](../../internal/textfile/textfile.go#L15) proves it. |
-| KK | `internal/waiting` imports `internal/config`. | [internal/waiting/config.go](../../internal/waiting/config.go#L6) proves it. |
+| AA | `internal/describe` imports `internal/match`. | [internal/describe/describe.go](../../internal/describe/describe.go#L7) proves it. |
+| BB | `internal/diagrams` imports `internal/match`. | [internal/diagrams/diagrams.go](../../internal/diagrams/diagrams.go#L9) proves it. |
+| CC | `internal/lang` imports `internal/units`. | [internal/lang/golang/layout/layout.go](../../internal/lang/golang/layout/layout.go#L15) proves it. |
+| DD | `internal/lang` imports `internal/packages`. | [internal/lang/swift/storybook/storybook.go](../../internal/lang/swift/storybook/storybook.go#L15) proves it. |
+| EE | `internal/lang` imports `internal/requirement`. | [internal/lang/swift/storybook/storybook.go](../../internal/lang/swift/storybook/storybook.go#L16) proves it. |
+| FF | `internal/lang` imports `internal/config`. | [internal/lang/swift/toggle/config.go](../../internal/lang/swift/toggle/config.go#L10) proves it. |
+| GG | `internal/requirement` imports `internal/packages`. | [internal/requirement/paths.go](../../internal/requirement/paths.go#L7) proves it. |
+| HH | `internal/requirement` imports `internal/config`. | [internal/requirement/steps.go](../../internal/requirement/steps.go#L3) proves it. |
+| II | `internal/textfile` imports `internal/match`. | [internal/textfile/textfile.go](../../internal/textfile/textfile.go#L15) proves it. |
+| JJ | `internal/waiting` imports `internal/config`. | [internal/waiting/config.go](../../internal/waiting/config.go#L6) proves it. |

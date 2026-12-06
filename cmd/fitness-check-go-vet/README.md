@@ -8,7 +8,7 @@ Runs `go vet ./...` in every Go module of the repo, catching suspicious code the
 
 ## Unchanged repos
 
-A repo that passed is not vetted again until something `go vet` reads has changed. The check remembers a pass under a hash of the files git sees, reading only a modified or untracked file. Of the ignored files, it reads those beside a Go file, those embedded as `go list` names them, and each testdata folder. It also covers what `go env` answers in each module, the environment, the program and its arguments.
+A repo that passed is not vetted again until something `go vet` reads has changed. It runs no test, so it keys its pass on the sources, module files, vendor list and testdata git sees. Of the other files, it reads those beside a Go file, those embedded as `go list` names them, and each testdata folder. It also covers what `go env` answers in each module, the environment, the program and its arguments.
 
 Only a pass is remembered, and only when no file changed while `go vet` ran. Some runs always run `go vet`: with `CI` set, with `-count` in `GOFLAGS`, or with more than 20000 changed files to read. So does a repo outside git, or one that builds from outside itself through a `replace`, a workspace, a link or `-overlay`. `CI=1 fitness go-vet` judges the repo whatever is remembered.
 

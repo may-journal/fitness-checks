@@ -22,24 +22,34 @@ bump() {
   fi
 }
 
-# Each distinct tagged commit's changed-checks.sh --each lines, read once each.
+# Each distinct tagged commit's changed-checks.sh --each lines, and each
+# commit's bump, are worked out once each.
 cache="$(mktemp -d)"
 trap 'rm -rf "$cache"' EXIT
+# cspell:ignore objectname
+# Each check with its newest tag fitness-check-<check>-vX.Y.Z and the commit
+# it marks, or none. One read of the tags lists them newest first.
+latest="$(git for-each-ref --sort=-v:refname --format='%(refname) %(*objectname) %(objectname)' 'refs/tags/fitness-check-*' |
+  awk -v checks="$(ls -d cmd/fitness-check-* | sed 's|^cmd/fitness-check-||' | tr '\n' ' ')" '
+    BEGIN { n = split(checks, names, " ") }
+    {
+      for (i = 1; i <= n; i++) {
+        if (!(names[i] in found) && $1 ~ ("^refs/tags/fitness-check-" names[i] "-v[0-9].*[.][0-9].*[.][0-9]")) found[names[i]] = substr($1, 11) " " $2
+      }
+    }
+    END { for (i = 1; i <= n; i++) print names[i], (names[i] in found ? found[names[i]] : "") }')"
 tags=""
-for folder in cmd/fitness-check-*; do
-  check="${folder#cmd/fitness-check-}"
-  last="$(git tag -l "fitness-check-$check-v[0-9]*.[0-9]*.[0-9]*" --sort=-v:refname | head -n 1)"
+while read -r check last base; do
   if [ -z "$last" ]; then
     tags="$tags fitness-check-$check-v1.0.0"
     continue
   fi
-  base="$(git rev-parse "$last^{commit}")"
-  [ -f "$cache/$base" ] || "$here/changed-checks.sh" --each "$base" > "$cache/$base"
-  lines="$("$here/check-commits.sh" "$check" < "$cache/$base")"
-
+  [ -f "$cache/$base" ] || "$here/changed-checks.sh" --each "$base" < /dev/null > "$cache/$base"
   level=0
-  for commit in $(printf '%s\n' "$lines" | cut -d' ' -f1); do
-    this="$(bump "$commit")"
+  # The commits that can alter the check, as check-commits.sh finds them.
+  for commit in $(awk -v c="\"$check\"" 'index($0, c) { print $1 }' "$cache/$base"); do
+    [ -f "$cache/bump-$commit" ] || bump "$commit" > "$cache/bump-$commit"
+    read -r this < "$cache/bump-$commit"
     [ "$this" -gt "$level" ] && level="$this"
   done
   version="${last##*-v}"
@@ -54,6 +64,8 @@ for folder in cmd/fitness-check-*; do
   *) continue ;;
   esac
   tags="$tags fitness-check-$check-v$next"
-done
+done <<EOF
+$latest
+EOF
 
 "$here/json-array.sh" $tags

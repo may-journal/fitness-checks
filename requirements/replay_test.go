@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/may-journal/fitness-checks/internal/acceptance"
@@ -52,5 +53,38 @@ func TestMain(m *testing.M) {
 		os.Exit(timedCheck(name, os.Args[1:]))
 	}
 	acceptance.KeepHostGitOut()
-	os.Exit(m.Run())
+	code := m.Run()
+	for _, dir := range sharedDirs {
+		_ = os.RemoveAll(dir)
+	}
+	os.Exit(code)
+}
+
+// sharedDirs are the folders that tests share, such as one build of every
+// check, which TestMain removes once all tests end.
+var sharedDirs []string
+
+// sharedDirMu guards sharedDirs.
+var sharedDirMu sync.Mutex
+
+// keptDir is a folder in this checkout's ignored out folder that keeps
+// builds between runs, so go links again only a changed program. Only
+// scripts and go write there, out of go test's cache's sight.
+func keptDir(name string) (string, error) {
+	dir, err := filepath.Abs(filepath.Join("..", "out", "test-builds", name))
+	if err == nil {
+		err = os.MkdirAll(dir, 0o755)
+	}
+	return dir, err
+}
+
+// sharedDir makes a folder that lasts until every test ends.
+func sharedDir(pattern string) (string, error) {
+	dir, err := os.MkdirTemp("", pattern)
+	if err == nil {
+		sharedDirMu.Lock()
+		sharedDirs = append(sharedDirs, dir)
+		sharedDirMu.Unlock()
+	}
+	return dir, err
 }

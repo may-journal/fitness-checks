@@ -94,7 +94,7 @@ Numbers match the callout table. System context: [01-system-context.md](01-syste
 | 7   | A release's describe answer is compared with the batch's. | System    | A batch of docs and tests moves no check's answer.                    |
 | 8   | The prose checks judge every text file.            | System    | Copy in any format meets the same limits as a doc.                     |
 | 9   | A source file keeps its verdict beside other checks. | System    | A shared view of a file never hides its copy.                          |
-| 10  | An edit starts only the checks that read it.       | System    | A doc edit gives its verdict in a second, with no wait on tests.       |
+| 10  | An edit starts only the checks that read it.       | System    | A doc edit waits only on the checks and tests that read it.           |
 | 11  | A red row in the results table.                    | Finding   | Each finding says where it is and what to change.                      |
 | A   | Run `fitness`, a hook or one check in any repo.    | Connector | The engine installs the latest release first.                          |
 | B   | Every check that fits the change runs.             | Connector | A check that does not fit passes with zero files.                      |

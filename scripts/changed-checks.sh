@@ -56,10 +56,10 @@ json() {
   if printf '%s\n' "$1" | grep -qxE 'go\.(mod|sum)'; then
     chosen="$checks"
   else
-    owners="$(for file in $1; do owner "$file"; done | sort -u)"
-    chosen="$(printf '%s\n' "$pairs" | while read -r check dir; do
-      if printf '%s\n' "$owners" | grep -qxF "$dir"; then echo "$check"; fi
-    done | sort -u)"
+    owners="$(for file in $1; do owner "$file"; done | sort -u | tr '\n' ' ')"
+    chosen="$(printf '%s\n' "$pairs" | awk -v owners="$owners" '
+      BEGIN { n = split(owners, o, " "); for (i = 1; i <= n; i++) own[o[i]] = 1 }
+      $2 in own { print $1 }' | sort -u)"
   fi
   "$here/json-array.sh" $chosen
 }

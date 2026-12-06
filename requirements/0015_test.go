@@ -14,11 +14,14 @@ func Test0015_1(t *testing.T) {
 		{"an edit to a file a check never reads reaches it nowhere", func(t *testing.T) {
 			t.Parallel()
 			for check, paths := range unreadEdits {
-				if all, err := describedChecks(); err == nil && checkkit.Requiring(checkkit.Effective(all[check]), checkkit.RequiresRepo) {
-					t.Errorf("%s requires the repo, so an edit to any file reruns it", check)
-				}
-				patternReaches(t, check, paths[0], true)
-				patternReaches(t, check, paths[1], false)
+				t.Run(check, func(t *testing.T) {
+					t.Parallel()
+					if all, err := describedChecks(); err == nil && checkkit.Requiring(checkkit.Effective(all[check]), checkkit.RequiresRepo) {
+						t.Errorf("%s requires the repo, so an edit to any file reruns it", check)
+					}
+					patternReaches(t, check, paths[0], true)
+					patternReaches(t, check, paths[1], false)
+				})
 			}
 		}},
 	})
@@ -27,31 +30,27 @@ func Test0015_1(t *testing.T) {
 func Test0015_2(t *testing.T) {
 	t.Parallel()
 	runCases(t, []edgeCase{
-		{"0015.2.1 a Go check starts go only for its settings after a doc edit", func(t *testing.T) {
+		{"0015.2.1 go-vet starts go only for its settings after a doc edit", func(t *testing.T) {
 			t.Parallel()
-			for check, sub := range map[string]string{"go-test": "test", "go-vet": "vet"} {
-				r := acceptance.NewRerun(t, check, embeddingModule)
-				r.Fitness(t)
-				acceptance.Write(t, r.Repo, map[string]string{"README.md": "# Example\n\nOne more line.\n"})
-				before := r.Calls()
-				out, code := r.Fitness(t)
-				sees(t, out, code, 0, "All 1 checks passed")
-				if started := strings.TrimPrefix(r.Calls(), before); r.Judged(sub) != 1 || !onlySettings(started) {
-					t.Errorf("%s started go for more than its settings after a doc edit:\n%s", check, started)
-				}
+			r := acceptance.NewRerun(t, "go-vet", embeddingModule)
+			r.Fitness(t)
+			acceptance.Write(t, r.Repo, map[string]string{"README.md": "# Example\n\nOne more line.\n"})
+			before := r.Calls()
+			out, code := r.Fitness(t)
+			sees(t, out, code, 0, "All 1 checks passed")
+			if started := strings.TrimPrefix(r.Calls(), before); r.Judged("vet") != 1 || !onlySettings(started) {
+				t.Errorf("go-vet started go for more than its settings after a doc edit:\n%s", started)
 			}
 		}},
-		{"0015.2.2 a Go check runs go again after an embedded file changes", func(t *testing.T) {
+		{"0015.2.2 go-vet runs go again after an embedded file changes", func(t *testing.T) {
 			t.Parallel()
-			for check, sub := range map[string]string{"go-test": "test", "go-vet": "vet"} {
-				r := acceptance.NewRerun(t, check, embeddingModule)
-				r.Fitness(t)
-				acceptance.Write(t, r.Repo, map[string]string{"note.txt": "Another note.\n"})
-				out, code := r.Fitness(t)
-				sees(t, out, code, 0, "All 1 checks passed")
-				if r.Judged(sub) != 2 {
-					t.Errorf("%s kept its pass after an embedded file changed:\n%s", check, r.Calls())
-				}
+			r := acceptance.NewRerun(t, "go-vet", embeddingModule)
+			r.Fitness(t)
+			acceptance.Write(t, r.Repo, map[string]string{"note.txt": "Another note.\n"})
+			out, code := r.Fitness(t)
+			sees(t, out, code, 0, "All 1 checks passed")
+			if r.Judged("vet") != 2 {
+				t.Errorf("go-vet kept its pass after an embedded file changed:\n%s", r.Calls())
 			}
 		}},
 	})
@@ -68,8 +67,6 @@ var embeddingModule = map[string]string{
 // unreadEdits holds, for each check that names the files it reads, one
 // file it reads and one it never reads.
 var unreadEdits = map[string][2]string{
-	"go-test":                      {"pkg/testdata/in.json", "README.md"},
-	"go-vet":                       {"pkg/run.go", "docs/guide.md"},
 	"doc-template":                 {"docs/guide.md", "pkg/run.go"},
 	"markdown-filename-camel-case": {"docs/guide.md", "pkg/run.go"},
 	"markdown-filename-kebab-case": {"docs/guide.md", "pkg/run.go"},

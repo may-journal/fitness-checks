@@ -1,6 +1,7 @@
 package requirements
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -202,12 +203,15 @@ func Test0008_6(t *testing.T) {
 // --describe declares, nested keys included.
 func declaredKeys(t *testing.T) map[string]map[string]bool {
 	t.Helper()
-	bin := goBuild(t, "./cmd/...")
+	lines, err := describeLines()
+	mustDo(t, err)
 	all := map[string]map[string]bool{}
 	for _, folder := range checkFolders(t, "..") {
 		name := strings.TrimPrefix(filepath.Base(folder), "fitness-check-")
 		keys := map[string]bool{}
-		collectKeys(describeMap(t, filepath.Join(bin, filepath.Base(folder)))["config"], keys)
+		var got map[string]any
+		mustDo(t, json.Unmarshal(lines[filepath.Base(folder)], &got))
+		collectKeys(got["config"], keys)
 		all[name] = keys
 	}
 	return all

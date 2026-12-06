@@ -31,13 +31,20 @@ var errTooLarge = errors.New("the repo holds too many changed files to read on e
 // time, as git knows a file. Hashing build output would cost too much.
 const hashedBelow = 1 << 20
 
-// Reads finds the sources, module files and testdata go builds from, and
-// watch.go keys the embedded files no pattern names.
-var Reads = regexp.MustCompile(`\.(go|c|cc|cxx|cpp|h|hh|hpp|hxx|m|s|S|sx|f|F|for|f90|swig|swigcxx|syso)$|(^|/)(go\.mod|go\.sum|go\.work|go\.work\.sum)$|(^|/)testdata/`)
+// Reads finds the sources, module files, vendor list and testdata go builds
+// from, and watch.go keys the embedded files no pattern names. Tests may read any
+// file, so only a check that runs no test, such as go vet, keys just these.
+var Reads = regexp.MustCompile(`\.(go|c|cc|cxx|cpp|h|hh|hpp|hxx|m|s|S|sx|f|F|for|f90|swig|swigcxx|syso)$|\.mod$|(^|/)(go\.sum|go\.work|go\.work\.sum|vendor/modules\.txt)$|(^|/)testdata/`)
 
-// goRead keeps the paths Reads finds.
-func goRead(paths []string) []string {
-	return slices.DeleteFunc(paths, func(rel string) bool { return !Reads.MatchString(rel) })
+// read reports whether the check reads rel: any path for nil reads, else
+// one reads finds.
+func read(reads *regexp.Regexp, rel string) bool {
+	return reads == nil || reads.MatchString(rel)
+}
+
+// keep keeps the paths the check reads.
+func keep(reads *regexp.Regexp, paths []string) []string {
+	return slices.DeleteFunc(paths, func(rel string) bool { return !read(reads, rel) })
 }
 
 // goFiles end the names of the files go itself reads to pick what to build,
@@ -55,10 +62,10 @@ type files struct {
 	edited []string
 }
 
-// tree hashes the files git sees under root but skip that go reads. It
-// reads only a modified or untracked file, since git keeps a hash of each
-// tracked one.
-func tree(root, skip string) (files, error) {
+// tree hashes the files git sees under root but skip that the check reads,
+// as reads finds them. It reads only a modified or untracked file, since git
+// keeps a hash of each tracked one.
+func tree(root, skip string, reads *regexp.Regexp) (files, error) {
 	lists, err := par.MapErr(context.Background(), 2, 2, func(_ context.Context, i int) ([]string, error) {
 		if i == 0 {
 			return gitList(root, "ls-files", "-s", "-z")
@@ -70,10 +77,10 @@ func tree(root, skip string) (files, error) {
 	}
 	f := files{known: map[string]bool{}, goSums: map[string]string{}}
 	h := sha256.New()
-	staged, err := f.index(root, lists[0])
+	staged, err := f.index(root, lists[0], reads)
 	if err == nil {
 		write(h, staged...)
-		f.edited = goRead(f.changed(root, skip, lists[1]))
+		f.edited = keep(reads, f.changed(root, skip, lists[1]))
 		err = f.hashChanged(h, root, f.edited)
 	}
 	f.sum = hex.EncodeToString(h.Sum(nil))
@@ -106,8 +113,9 @@ func gitList(root string, args ...string) ([]string, error) {
 const symlinkMode = "120000"
 
 // index records each entry `git ls-files -s` printed, and returns as mode,
-// blob, stage and path those go reads. A tracked link must stay inside root.
-func (f files) index(root string, lines []string) ([]string, error) {
+// blob, stage and path those the check reads. A tracked link must stay
+// inside root.
+func (f files) index(root string, lines []string, reads *regexp.Regexp) ([]string, error) {
 	var out []string
 	for _, line := range lines {
 		meta, rel, ok := strings.Cut(line, "\t")
@@ -117,7 +125,7 @@ func (f files) index(root string, lines []string) ([]string, error) {
 		if err := f.indexed(root, meta, rel); err != nil {
 			return nil, err
 		}
-		if Reads.MatchString(rel) {
+		if read(reads, rel) {
 			out = append(out, meta, rel)
 		}
 	}

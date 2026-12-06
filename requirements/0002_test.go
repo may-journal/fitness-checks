@@ -343,7 +343,7 @@ func Test0002_6(t *testing.T) {
 	})
 }
 
-// cspell:ignore zorbleflux
+// cspell:ignore zorbleflux trimpath
 
 // catalogRows is the result row order: sorted repo-wide checks, then each
 // sorted Go, Swift, Node and Java module's checks.
@@ -619,40 +619,81 @@ func fewGitCalls(t *testing.T, calls string) {
 
 // describedChecks holds each check program's --describe metadata, built once.
 var describedChecks = sync.OnceValues(func() (map[string]checkkit.Describe, error) {
-	dir, err := os.MkdirTemp("", "checks-0169-")
+	lines, err := describeLines()
+	all := map[string]checkkit.Describe{}
+	for name, line := range lines {
+		var d checkkit.Describe
+		if err == nil {
+			err = json.Unmarshal(line, &d)
+		}
+		all[strings.TrimPrefix(name, checkkit.BinPrefix)] = d
+	}
+	return all, err
+})
+
+// describeLines holds the line each check program prints for --describe,
+// by program name, from one build of every check.
+var describeLines = sync.OnceValues(func() (map[string][]byte, error) {
+	dir, err := builtChecks()
 	if err != nil {
 		return nil, err
 	}
-	defer os.RemoveAll(dir)
-	build := exec.Command("go", "build", "-o", dir+string(filepath.Separator), "./cmd/...")
-	build.Dir = ".."
-	if out, err := build.CombinedOutput(); err != nil {
-		return nil, errors.New("go build ./cmd/...: " + string(out))
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, err
 	}
-	return describeAll(dir)
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	lines := map[string][]byte{}
+	var errs []error
+	for _, e := range entries {
+		if !strings.HasPrefix(e.Name(), checkkit.BinPrefix) {
+			continue
+		}
+		wg.Go(func() {
+			out, err := exec.Command(filepath.Join(dir, e.Name()), "--describe").Output()
+			mu.Lock()
+			defer mu.Unlock()
+			lines[e.Name()] = out
+			if err != nil {
+				errs = append(errs, fmt.Errorf("%s --describe: %w", e.Name(), err))
+			}
+		})
+	}
+	wg.Wait()
+	return lines, errors.Join(errs...)
 })
 
-// describeAll runs --describe on each check program in dir, by name.
-func describeAll(dir string) (map[string]checkkit.Describe, error) {
-	entries, err := os.ReadDir(dir)
-	all := map[string]checkkit.Describe{}
-	for _, e := range entries {
-		if name, ok := strings.CutPrefix(e.Name(), checkkit.BinPrefix); ok && err == nil {
-			all[name], err = describeLine(filepath.Join(dir, e.Name()))
+// pruneGone removes each program in dir whose check folder is gone, so no
+// stale program is described as a check.
+func pruneGone(dir string) error {
+	kept, err := filepath.Glob(filepath.Join(dir, checkkit.BinPrefix+"*"))
+	for _, program := range kept {
+		if _, statErr := os.Stat(filepath.Join("..", "cmd", filepath.Base(program))); errors.Is(statErr, fs.ErrNotExist) {
+			err = errors.Join(err, os.Remove(program))
 		}
 	}
-	return all, err
+	return err
 }
 
-// describeLine decodes the --describe line program prints.
-func describeLine(program string) (checkkit.Describe, error) {
-	var d checkkit.Describe
-	out, err := exec.Command(program, "--describe").Output()
-	if err == nil {
-		err = json.Unmarshal(out, &d)
+// builtChecks builds every check program once, into a kept folder, and
+// returns that folder.
+var builtChecks = sync.OnceValues(func() (string, error) {
+	dir, err := keptDir("checks")
+	if err != nil {
+		return "", err
 	}
-	return d, err
-}
+	if err := pruneGone(dir); err != nil {
+		return "", err
+	}
+	// Stripped programs describe themselves the same and take less room.
+	build := exec.Command("go", "build", "-trimpath", "-ldflags=-s -w", "-o", dir+string(filepath.Separator), "./cmd/...")
+	build.Dir = ".."
+	if out, err := build.CombinedOutput(); err != nil {
+		return "", errors.New("go build ./cmd/...: " + string(out))
+	}
+	return dir, nil
+})
 
 // patternsOf returns check's compiled patterns, failing the test when it
 // is missing or its patterns do not compile.

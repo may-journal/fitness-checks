@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -33,6 +34,8 @@ type input struct {
 	args []string
 	// skip is the runner's cache folder, which a pass writes and no key reads.
 	skip string
+	// keys finds the files the check reads, and nil means every file.
+	keys *regexp.Regexp
 }
 
 // snapshot is one reading of all a run depends on.
@@ -63,7 +66,7 @@ func (in input) key(e embeds, since time.Time, prior *snapshot) (snapshot, bool)
 		case i < 2:
 			return in.part(root, i)
 		}
-		got, err := tree(root, in.skip)
+		got, err := tree(root, in.skip, in.keys)
 		if err != nil {
 			return "", err
 		}
