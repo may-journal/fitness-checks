@@ -156,3 +156,32 @@ func Test0007_4(t *testing.T) {
 		acceptance.Sees(t, out, code, 1, "req-0002 judged no files, so its scan is broken")
 	})
 }
+
+// commandRepo is a Go repo whose requirements check runs command as its test command.
+func commandRepo(t *testing.T, command string) string {
+	t.Helper()
+	rc := `{"policy": "external", "checks": ["requirements"], "requirements": {"testCommand": "` + command + `"}}` + "\n"
+	return acceptance.Example(t, "happyRepo", acceptance.With(acceptance.GoRepo(), map[string]string{".fitnessrc.json": rc}))
+}
+
+func Test0007_5(t *testing.T) {
+	t.Parallel()
+	t.Run("0007.5.1 a passing test command passes", func(t *testing.T) {
+		t.Parallel()
+		out, code := acceptance.Fitness(t, commandRepo(t, "true"), nil, "requirements")
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+	})
+	t.Run("0007.5.2 a failing test command fails naming each failed test", func(t *testing.T) {
+		t.Parallel()
+		out, code := acceptance.Fitness(t, commandRepo(t, "echo '--- FAIL: Test0001_1 (0.00s)'; exit 1"), nil, "requirements")
+		acceptance.Sees(t, out, code, 1, "--- FAIL: Test0001_1")
+	})
+	t.Run("0007.5.3 Actions and the commit hook do not run the command", func(t *testing.T) {
+		t.Parallel()
+		repo := commandRepo(t, "echo '--- FAIL: Test0001_1'; exit 1")
+		out, code := acceptance.Fitness(t, repo, []string{"GITHUB_ACTIONS=true"}, "requirements")
+		acceptance.Sees(t, out, code, 0, "requirement tests did not run (GitHub Actions cannot run the app)")
+		out, code = acceptance.Fitness(t, repo, []string{"FITNESS_INTERNAL_HOOK=pre-commit"}, "requirements")
+		acceptance.Sees(t, out, code, 0, "requirement tests did not run (the commit hook leaves the suite to a push)")
+	})
+}

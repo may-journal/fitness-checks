@@ -47,3 +47,12 @@ acceptances
          1. THEN it fails naming the check
       3. WHEN the check judges no files
          1. THEN it fails since its scan is broken
+5. Tests run before a push
+   1. GIVEN Developer has a repo whose `.fitnessrc.json` sets `requirements.testCommand`
+      1. WHEN the docs and tests map and the command passes
+         1. THEN it passes
+      2. WHEN the command fails
+         1. THEN it fails naming each failed test
+      3. WHEN the run is in GitHub Actions or the commit hook
+         1. THEN the command does not run
+         2. THEN it reports info that it did not run
