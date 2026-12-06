@@ -12,11 +12,10 @@ import (
 func main() {
 	program.Configured(docSource, localized.Keys, checkkit.Check{
 		Describe: checkkit.Describe{
-			Name:     localized.Name,
-			Scope:    checkkit.ScopeFiles,
-			Files:    match.Any(match.Exts(swift.Ext, ".xcstrings"), match.Base(conf.FileName)),
-			Needs:    match.Exts(".xcstrings"),
-			Requires: []checkkit.Requirement{checkkit.RequiresRepo},
+			Name:  localized.Name,
+			Scope: checkkit.ScopeFiles,
+			Files: match.Any(match.Exts(swift.Ext, ".xcstrings"), match.Base(conf.FileName)),
+			Needs: match.Exts(".xcstrings"),
 		},
 		Run: localized.Run,
 	})

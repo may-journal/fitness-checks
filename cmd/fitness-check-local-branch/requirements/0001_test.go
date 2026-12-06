@@ -17,6 +17,7 @@ func Test0001_1(t *testing.T) {
 	t.Parallel()
 	bin := t.TempDir() + "/fitness-check-local-branch"
 	build := exec.Command("go", "build", "-o", bin, "..")
+	acceptance.MustDo(t, acceptance.ReadBuildInputs(".", ".."))
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("go build: %v\n%s", err, out)
 	}

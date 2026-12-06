@@ -7,9 +7,11 @@ import (
 	"unicode/utf8"
 
 	"github.com/may-journal/fitness-checks/internal/config"
+	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 	"github.com/may-journal/fitness-runner/go/pkg/comments"
+	"github.com/may-journal/fitness-runner/go/pkg/conf"
 	"github.com/may-journal/fitness-runner/go/pkg/lang/node"
 	"github.com/may-journal/fitness-runner/go/pkg/par"
 	"github.com/may-journal/fitness-runner/go/pkg/walkfs"
@@ -68,9 +70,9 @@ var moduleWords = map[string]bool{"from": true, "import": true, "require": true}
 func main() {
 	program.Configured(docSource, config.Keys(fileConfig{}, configSource), checkkit.Check{
 		Describe: checkkit.Describe{
-			Name:     name,
-			Scope:    checkkit.ScopeFiles,
-			Requires: []checkkit.Requirement{checkkit.RequiresRepo},
+			Name:  name,
+			Scope: checkkit.ScopeFiles,
+			Files: match.Any(match.Exts(node.SourceExts...), match.Base(conf.FileName)),
 		},
 		Run: run,
 	})

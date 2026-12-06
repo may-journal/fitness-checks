@@ -20,6 +20,7 @@ func installedLayout(t *testing.T, names ...string) string {
 		home := filepath.Join(builds, program+"-v1.0.0-"+runtime.GOOS+"-"+runtime.GOARCH+".tar")
 		build := exec.Command("go", "build", "-o", filepath.Join(home, program), "./cmd/"+program)
 		build.Dir = "../../.."
+		acceptance.MustDo(t, acceptance.ReadBuildInputs(build.Dir, "./cmd/"+program))
 		if out, err := build.CombinedOutput(); err != nil {
 			t.Fatalf("go build %s: %v\n%s", program, err, out)
 		}

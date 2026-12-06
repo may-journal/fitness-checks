@@ -54,7 +54,7 @@ Checks
    1. GIVEN Developer has a size baseline for the programs
       1. WHEN the size check runs
          1. THEN a program over its limit fails by name
-         2. THEN the sizes are recorded
+         2. THEN changed programs' sizes are recorded
          3. THEN a failed run names its command
 8. READMEs name checks
    1. GIVEN Developer has each check's README

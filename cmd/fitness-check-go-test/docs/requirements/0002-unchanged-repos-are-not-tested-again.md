@@ -23,7 +23,7 @@ runs on an unchanged repo
          1. THEN it runs `go test` again
          2. THEN a change to `go.sum` alone counts
          3. THEN a changed Go setting such as `GOFLAGS` counts
-         4. THEN a changed `.go` file or file the tests read fails naming its test
+         4. THEN a changed `.go` file or any file the tests read fails naming its test
       3. WHEN the tests failed
          1. THEN the next run fails naming the test again
       4. WHEN `CI` is set

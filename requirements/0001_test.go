@@ -18,6 +18,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"unicode"
 
@@ -103,10 +104,13 @@ func Test0001_2(t *testing.T) {
 		{"0001.2.1 shared helper names dependent checks", func(t *testing.T) {
 			t.Parallel()
 			for _, file := range []string{"internal/spell/mask.go", "internal/spell/dict/git.txt"} {
-				clone, base := changedClone(t, file)
-				if got := changedChecks(t, clone, base); !slices.Equal(got, []string{"cspell"}) {
-					t.Errorf("after %s, changed-checks = %v, want only cspell, the one check that imports spell", file, got)
-				}
+				t.Run(file, func(t *testing.T) {
+					t.Parallel()
+					clone, base := changedClone(t, file)
+					if got := changedChecks(t, clone, base); !slices.Equal(got, []string{"cspell"}) {
+						t.Errorf("after %s, changed-checks = %v, want only cspell, the one check that imports spell", file, got)
+					}
+				})
 			}
 		}},
 		{"0001.2.1 go mod change or no base names all checks", func(t *testing.T) {
@@ -170,10 +174,13 @@ func Test0001_2(t *testing.T) {
 		{"0001.2.2 shared suite changes run every folder and the slow cases", func(t *testing.T) {
 			t.Parallel()
 			for file, want := range map[string]string{"tests/requirements.sh": "true", "scripts/release-build.sh": "true", "cmd/fitness-check-gofmt/main.go": "false"} {
-				clone, base := changedClone(t, file)
-				if got := strings.TrimSpace(runScript(t, clone, "requirement-shard.sh", "suite", base)); got != want {
-					t.Errorf("after %s, suite = %s, want %s", file, got, want)
-				}
+				t.Run(file, func(t *testing.T) {
+					t.Parallel()
+					clone, base := changedClone(t, file)
+					if got := strings.TrimSpace(runScript(t, clone, "requirement-shard.sh", "suite", base)); got != want {
+						t.Errorf("after %s, suite = %s, want %s", file, got, want)
+					}
+				})
 			}
 		}},
 	})
@@ -219,10 +226,13 @@ func Test0001_3(t *testing.T) {
 				`Revert "feat(gofmt): change gofmt"`: {"fitness-check-gofmt-v1.0.1"},
 			}
 			for message, want := range cases {
-				clone := releaseClone(t, message, true, "cmd/fitness-check-gofmt/main.go")
-				if got := releasePlan(t, clone); !slices.Equal(got, want) {
-					t.Errorf("after %q, release-plan = %v, want %v", message, got, want)
-				}
+				t.Run(message, func(t *testing.T) {
+					t.Parallel()
+					clone := releaseClone(t, message, true, "cmd/fitness-check-gofmt/main.go")
+					if got := releasePlan(t, clone); !slices.Equal(got, want) {
+						t.Errorf("after %q, release-plan = %v, want %v", message, got, want)
+					}
+				})
 			}
 		}},
 		{"unreleased check plans first release", func(t *testing.T) {
@@ -459,18 +469,14 @@ func Test0001_7(t *testing.T) {
 		}},
 		{"measure script records sizes and timing", func(t *testing.T) {
 			t.Parallel()
-			repo := filepath.Join(t.TempDir(), "repo")
-			mustDo(t, os.CopyFS(repo, os.DirFS(filepath.Join("..", "tests", "examples", "happyRepo"))))
-			git(t, repo, "init", "-q")
-			git(t, repo, "add", "-A")
-			git(t, repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "docs(readme): add readme")
-			out := filepath.Join(t.TempDir(), "measure")
-			if got, code := runSize(t, []string{"MEASURE_REPO=" + repo, "MEASURE_RUNS=1"}, "measure-checks.sh", out); code != 0 {
-				t.Fatalf("measure-checks.sh exited %d: %s", code, got)
-			}
-			sizes, err := os.ReadFile(filepath.Join(out, "sizes.tsv"))
+			run, err := measured()
 			mustDo(t, err)
-			timing, err := os.ReadFile(filepath.Join(out, "timing.tsv"))
+			if run.code != 0 {
+				t.Fatalf("measure-checks.sh exited %d: %s", run.code, run.got)
+			}
+			sizes, err := os.ReadFile(filepath.Join(run.out, "sizes.tsv"))
+			mustDo(t, err)
+			timing, err := os.ReadFile(filepath.Join(run.out, "timing.tsv"))
 			mustDo(t, err)
 			rows := strings.Split(strings.TrimSpace(string(sizes)), "\n")
 			if want := len(checkFolders(t, "..")) + 1; len(rows) != want || strings.Count(string(timing), "\n") != 2 || strings.Contains(string(sizes), "\t0\t") {
@@ -479,23 +485,81 @@ func Test0001_7(t *testing.T) {
 		}},
 		{"measure script failed run names its command", func(t *testing.T) {
 			t.Parallel()
+			run, err := measured()
+			mustDo(t, err)
 			repo := filepath.Join(t.TempDir(), "repo")
-			mustDo(t, os.CopyFS(repo, os.DirFS(filepath.Join("..", "tests", "examples", "happyRepo"))))
-			git(t, repo, "init", "-q")
-			git(t, repo, "add", "-A")
-			git(t, repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "wip")
+			mustDo(t, measureRepo(repo, "wip"))
 			out := filepath.Join(t.TempDir(), "measure")
-			got, code := runSize(t, []string{"MEASURE_REPO=" + repo, "MEASURE_RUNS=1"}, "measure-checks.sh", out)
+			// The passing run kept its programs and sizes, so this run reuses them.
+			got, code := runSize(t, []string{"MEASURE_REPO=" + repo, "MEASURE_RUNS=1", "MEASURE_BUILD_DIR=" + run.built}, "measure-checks.sh", out)
 			if code != 0 || !strings.Contains(got, "measure-checks: ") || !strings.Contains(got, " exited ") {
 				t.Errorf("measure-checks.sh exited %d with %q, want 0 and a line saying which run exited and why", code, got)
 			}
-			timing, err := os.ReadFile(filepath.Join(out, "timing.tsv"))
-			mustDo(t, err)
-			if strings.Count(string(timing), "\n") != 2 {
-				t.Errorf("timing %q, want one timed run", timing)
-			}
+			measuredOnce(t, out, len(checkFolders(t, ".."))+1)
 		}},
 	})
+}
+
+// measuredOnce fails t unless the measure run in out timed one suite run
+// and listed rows sizes rows, header included.
+func measuredOnce(t *testing.T, out string, rows int) {
+	t.Helper()
+	timing, err := os.ReadFile(filepath.Join(out, "timing.tsv"))
+	mustDo(t, err)
+	if strings.Count(string(timing), "\n") != 2 {
+		t.Errorf("timing %q, want one timed run", timing)
+	}
+	sizes, err := os.ReadFile(filepath.Join(out, "sizes.tsv"))
+	if err != nil || strings.Count(string(sizes), "\n") != rows {
+		t.Errorf("a run on kept programs must list each one's sizes, got %v:\n%s", err, sizes)
+	}
+}
+
+// measureRun is one run of measure-checks.sh: its out folder, the folder
+// that keeps its programs, what it printed and its exit code.
+type measureRun struct {
+	out, built, got string
+	code            int
+}
+
+// measured runs measure-checks.sh once on a copy of happyRepo whose commit
+// passes. Each test that needs a run or its programs shares it.
+var measured = sync.OnceValues(func() (measureRun, error) {
+	dir, err := sharedDir("measure-")
+	if err != nil {
+		return measureRun{}, err
+	}
+	repo := filepath.Join(dir, "repo")
+	if err := measureRepo(repo, "docs(readme): add readme"); err != nil {
+		return measureRun{}, err
+	}
+	built, err := keptDir("measure")
+	if err != nil {
+		return measureRun{}, err
+	}
+	run := measureRun{out: filepath.Join(dir, "measure"), built: built}
+	cmd := exec.Command(filepath.Join("scripts", "measure-checks.sh"), run.out)
+	cmd.Dir = ".."
+	cmd.Env = append(os.Environ(), "MEASURE_REPO="+repo, "MEASURE_RUNS=1", "MEASURE_BUILD_DIR="+built)
+	out, err := cmd.CombinedOutput()
+	if cmd.ProcessState == nil {
+		return measureRun{}, err
+	}
+	run.got, run.code = string(out), cmd.ProcessState.ExitCode()
+	return run, nil
+})
+
+// measureRepo copies happyRepo to repo and commits it with message.
+func measureRepo(repo, message string) error {
+	if err := os.CopyFS(repo, os.DirFS(filepath.Join("..", "tests", "examples", "happyRepo"))); err != nil {
+		return err
+	}
+	for _, args := range [][]string{{"init", "-q"}, {"add", "-A"}, {"-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", message}} {
+		if out, err := exec.Command("git", append([]string{"-C", repo}, args...)...).CombinedOutput(); err != nil {
+			return fmt.Errorf("git %s: %w\n%s", strings.Join(args, " "), err, out)
+		}
+	}
+	return nil
 }
 
 func Test0001_8(t *testing.T) {
@@ -668,18 +732,61 @@ func checkFolders(t *testing.T, root string) []string {
 // is the engine or another check.
 func strayDeps(t *testing.T, folder string) []string {
 	t.Helper()
-	own := "/cmd/" + filepath.Base(folder)
-	cmd := exec.Command("go", "list", "-deps", "-test", "-f", "{{.ImportPath}}", "."+own)
-	cmd.Dir = ".."
-	out, err := cmd.Output()
+	all, err := checkDeps()
 	mustDo(t, err)
-	return slices.DeleteFunc(strings.Fields(string(out)), func(dep string) bool {
+	own := "/cmd/" + filepath.Base(folder)
+	return slices.DeleteFunc(slices.Clone(all[own]), func(dep string) bool {
 		pkg := strings.TrimSuffix(strings.Trim(dep, "[]"), ".test")
 		// A package under the check's own folder, such as a helper package, is part of it.
 		mine := strings.HasSuffix(pkg, own) || strings.Contains(pkg, own+"/")
 		other := strings.Contains(pkg, "/cmd/fitness-check-") && !mine
 		return !other && !engineOnly(pkg)
 	})
+}
+
+// checkDeps maps each check folder, as /cmd/<folder>, to what its package
+// and tests depend on, from one go list of every check.
+var checkDeps = sync.OnceValues(func() (map[string][]string, error) {
+	cmd := exec.Command("go", "list", "-test", "-f", "{{.ImportPath}} {{join .Deps \" \"}}", "./cmd/...")
+	cmd.Dir = ".."
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("go list: %w", err)
+	}
+	sets := map[string]map[string]bool{}
+	for line := range strings.Lines(string(out)) {
+		addDeps(sets, strings.Fields(line))
+	}
+	all := map[string][]string{}
+	for key, set := range sets {
+		all[key] = slices.Sorted(maps.Keys(set))
+	}
+	return all, nil
+})
+
+// addDeps adds one go list line, a package and its deps, to the set of its
+// check folder. A test variant prints as "pkg [pkg.test]", whose bracket
+// part is no dep.
+func addDeps(sets map[string]map[string]bool, fields []string) {
+	key, ok := checkFolderOf(fields[0])
+	if !ok {
+		return
+	}
+	if sets[key] == nil {
+		sets[key] = map[string]bool{}
+	}
+	for _, dep := range fields {
+		if !strings.HasPrefix(dep, "[") {
+			sets[key][dep] = true
+		}
+	}
+}
+
+// checkFolderOf names the folder /cmd/<folder> of a check package, its
+// external tests pkg_test or its test main pkg.test, and is false below one.
+func checkFolderOf(pkg string) (string, bool) {
+	_, own, found := strings.Cut(strings.TrimSuffix(strings.TrimSuffix(pkg, ".test"), "_test"), "/cmd/")
+	return "/cmd/" + own, found && !strings.Contains(own, "/")
 }
 
 // goBuild builds the packages into a fresh folder and returns it.
@@ -867,8 +974,14 @@ func releaseClone(t *testing.T, message string, tagged bool, files ...string) st
 		git(t, clone, append([]string{"tag", "-d"}, names...)...)
 	}
 	if tagged {
+		var refs strings.Builder
 		for _, check := range everyCheck(t, clone) {
-			git(t, clone, "tag", "fitness-check-"+check+"-v1.0.0", base)
+			fmt.Fprintf(&refs, "create refs/tags/fitness-check-%s-v1.0.0 %s\n", check, base)
+		}
+		tag := exec.Command("git", "-C", clone, "update-ref", "--stdin")
+		tag.Stdin = strings.NewReader(refs.String())
+		if out, err := tag.CombinedOutput(); err != nil {
+			t.Fatalf("git update-ref: %v\n%s", err, out)
 		}
 	}
 	return clone

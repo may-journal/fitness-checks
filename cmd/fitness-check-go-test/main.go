@@ -27,7 +27,7 @@ func run(root string, args []string) (checkkit.Result, error) {
 	if err != nil {
 		return checkkit.Result{}, toolchain.Missing()
 	}
-	return unchanged.Run("go-test", root, bin, args, mods, func() (checkkit.Result, error) {
+	return unchanged.Run("go-test", root, bin, nil, args, mods, func() (checkkit.Result, error) {
 		return toolchain.EachModule(mods, func(dir string) ([]string, error) {
 			return test(root, dir, bin)
 		})

@@ -37,6 +37,16 @@ func Test0002_1(t *testing.T) {
 		acceptance.Sees(t, out, code, 1, "--- FAIL: TestBroken", "m_test.go:5: boom")
 		goTestRan(t, r.Judged("test"), 5)
 	})
+	t.Run("0002.1.2 a doc a test reads outside testdata is tested again", func(t *testing.T) {
+		t.Parallel()
+		r := acceptance.NewRerun(t, "go-test", acceptance.With(goTestModule("", goTestReadsDoc), map[string]string{goTestDoc: "# Greet\n\nSay hello.\n"}))
+		out, code := r.Fitness(t)
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+		acceptance.Write(t, r.Repo, map[string]string{goTestDoc: "# Greet\n\nSay goodbye.\n"})
+		out, code = r.Fitness(t)
+		acceptance.Sees(t, out, code, 1, "--- FAIL: TestDocSaysHello")
+		goTestRan(t, r.Judged("test"), 2)
+	})
 	t.Run("0002.1.3 a repo that failed is tested again", func(t *testing.T) {
 		t.Parallel()
 		out, code, runs := goTestTwice(t, goTestModule("", goTestBroken))
@@ -115,6 +125,13 @@ const goTestFine = "func TestFine(t *testing.T) {}\n"
 // goTestReads is a test that fails on line 10 unless testdata/want.txt
 // holds "ok". Its import joins the one goTestModule writes.
 const goTestReads = "import \"os\"\n\nfunc TestReads(t *testing.T) {\n\tgot, _ := os.ReadFile(\"testdata/want.txt\")\n\tif string(got) != \"ok\" {\n\t\tt.Errorf(\"read %s\", got)\n\t}\n}\n"
+
+// goTestDoc is a requirement doc outside testdata that goTestReadsDoc reads.
+const goTestDoc = "docs/requirements/0001-greet.md"
+
+// goTestReadsDoc is a test that fails once goTestDoc no longer says hello.
+const goTestReadsDoc = "import (\n\t\"os\"\n\t\"strings\"\n)\n\nfunc TestDocSaysHello(t *testing.T) {\n" +
+	"\tdoc, _ := os.ReadFile(\"" + goTestDoc + "\")\n\tif !strings.Contains(string(doc), \"hello\") {\n\t\tt.Errorf(\"the doc says %s\", doc)\n\t}\n}\n"
 
 // cspell:ignore Sgzr
 

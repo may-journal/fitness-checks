@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"time"
 
@@ -21,10 +22,10 @@ const folder = "passed-runs"
 // deletes it, the time the runner keeps an unused release.
 const unusedFor = 30 * 24 * time.Hour
 
-// Run passes mods when judge last passed the same repo, and otherwise gives
-// judge's answer, remembering a pass. A CI run always judges.
-func Run(check, root, bin string, args, mods []string, judge func() (checkkit.Result, error)) (checkkit.Result, error) {
-	past, ok := recall(input{check: check, root: root, bin: bin, args: args, mods: mods})
+// Run passes mods when judge passed the same files reads finds, any for nil.
+// Otherwise, and always in CI, it gives judge's answer, keeping a pass outside CI.
+func Run(check, root, bin string, reads *regexp.Regexp, args, mods []string, judge func() (checkkit.Result, error)) (checkkit.Result, error) {
+	past, ok := recall(input{check: check, root: root, bin: bin, args: args, mods: mods, keys: reads})
 	if !ok {
 		return judge()
 	}
@@ -51,7 +52,7 @@ func (m memory) embedded() func() (*embeds, error) {
 	listed := make(chan error, 1)
 	go func() {
 		var err error
-		e, err = m.in.listed(m.root, m.now.files.known)
+		e, err = m.in.listed(m.root)
 		listed <- err
 	}()
 	return func() (*embeds, error) {
@@ -164,14 +165,14 @@ func (m memory) after(embedded func() (*embeds, error), start time.Time) (embeds
 }
 
 // still reports whether the repo is as the run found it, reading stamps and
-// folders but no file. Git must see the same edited paths, and the build the
-// same ignored files, none written at or after start.
+// folders but no file. Git must see the same edited paths the check reads,
+// and the build the same other files, none written at or after start.
 func (m memory) still(start time.Time) bool {
 	paths, err := gitList(m.root, "ls-files", "-z", "-m", "-o", "--exclude-standard")
 	if err != nil {
 		return false
 	}
-	edited := files{known: map[string]bool{}}.changed(m.root, m.in.skip, paths)
+	edited := keep(m.in.keys, files{known: map[string]bool{}}.changed(m.root, m.in.skip, paths))
 	found, err := m.embeds.found(m.root, m.now.files)
 	return err == nil && m.same(edited, found) &&
 		writtenBefore(m.root, edited, start) && writtenBefore(m.root, found, start)

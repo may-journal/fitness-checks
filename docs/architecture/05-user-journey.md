@@ -40,12 +40,13 @@ flowchart TB
     dev((1 Developer or agent)):::persona
 
     subgraph get["Get the checks"]
-        %% journey-nodes:start 0001 0002 0009 0013 0014
+        %% journey-nodes:start 0001 0002 0009 0013 0014 0015
         req0001[(2 Checks Release And Install On Their Own<br/>Req 0001)]:::system
         req0002[(3 Checks Run Only Where They Apply<br/>Req 0002)]:::system
         req0009[(5 Releases Wake The Org Rerun<br/>Req 0009)]:::system
         req0013[(8 Prose Checks Judge Every Text File<br/>Req 0013)]:::system
         req0014[(9 Prose Checks Keep Verdicts Beside Other Checks<br/>Req 0014)]:::system
+        req0015[(10 Checks Rerun Only For Files They Read<br/>Req 0015)]:::system
         %% journey-nodes:end
     end
 
@@ -57,13 +58,14 @@ flowchart TB
         %% journey-nodes:end
     end
 
-    red[10 Finding names the file, the line and the fix<br/>Req 0002, 0008]:::blocked
+    red[11 Finding names the file, the line and the fix<br/>Req 0002, 0008]:::blocked
 
     dev -->|A| req0001
     req0001 --> req0002
     req0002 --> req0013
     req0013 --> req0014
-    req0014 --> req0009
+    req0014 --> req0015
+    req0015 --> req0009
     req0009 -->|B| judge
     judge --> red
     red -->|C| req0002
@@ -92,7 +94,8 @@ Numbers match the callout table. System context: [01-system-context.md](01-syste
 | 7   | A release's describe answer is compared with the batch's. | System    | A batch of docs and tests moves no check's answer.                    |
 | 8   | The prose checks judge every text file.            | System    | Copy in any format meets the same limits as a doc.                     |
 | 9   | A source file keeps its verdict beside other checks. | System    | A shared view of a file never hides its copy.                          |
-| 10  | A red row in the results table.                    | Finding   | Each finding says where it is and what to change.                      |
+| 10  | An edit starts only the checks that read it.       | System    | A doc edit waits only on the checks and tests that read it.           |
+| 11  | A red row in the results table.                    | Finding   | Each finding says where it is and what to change.                      |
 | A   | Run `fitness`, a hook or one check in any repo.    | Connector | The engine installs the latest release first.                          |
 | B   | Every check that fits the change runs.             | Connector | A check that does not fit passes with zero files.                      |
 | C   | Fix the code, not the check, and rerun.            | Connector | The check measures the real code, so the code changes.                 |

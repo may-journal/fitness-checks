@@ -102,3 +102,8 @@ func Test0001_2(t *testing.T) {
 	acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 	acceptance.PassedWithNoFiles(t, out, check)
 }
+
+func Test0001_3(t *testing.T) {
+	t.Parallel()
+	acceptance.ReadsOnly(t, "markdown-filename-camel-case", "docs/releaseNotes.md", "pkg/run.go")
+}

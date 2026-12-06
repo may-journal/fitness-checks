@@ -118,3 +118,8 @@ func Test0001_3(t *testing.T) {
 		acceptance.Sees(t, out, code, 1, `"otherValue" appears 3 times`)
 	})
 }
+
+func Test0001_4(t *testing.T) {
+	t.Parallel()
+	acceptance.ReadsOnly(t, "repeated-string-literals", "web/app.ts", "README.md")
+}
