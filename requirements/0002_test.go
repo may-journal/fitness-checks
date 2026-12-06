@@ -251,7 +251,7 @@ func Test0002_3(t *testing.T) {
 
 func Test0002_6(t *testing.T) {
 	runCases(t, []edgeCase{
-		{"large diff starts git few times", func(t *testing.T) {
+		{"0002.6.1 large diff starts git few times", func(t *testing.T) {
 			t.Parallel()
 			repo := example(t, "happyRepo", with(goRepo(), counters("")))
 			write(t, repo, largeDiff())
@@ -266,7 +266,21 @@ func Test0002_6(t *testing.T) {
 			out, code = fitness(t, pull, append([]string{path}, prEnv...), "--policy=external", "--checks="+strings.Join(largeDiffChecks[:2], ","))
 			passesBatched(t, out, code, largeDiffChecks[:2], calls)
 		}},
-		{"hundreds of docs start git few times", func(t *testing.T) {
+		{"0002.6.2 a Go check starts go only for its settings on a repo it passed", func(t *testing.T) {
+			t.Parallel()
+			module := map[string]string{"go.mod": "module m\n\ngo 1.21\n", "m_test.go": "package m\n\nimport \"testing\"\n\nfunc TestFine(t *testing.T) {}\n"}
+			for check, sub := range map[string]string{"go-test": "test", "go-vet": "vet"} {
+				r := acceptance.NewRerun(t, check, module)
+				r.Fitness(t)
+				before := r.Calls()
+				out, code := r.Fitness(t)
+				sees(t, out, code, 0, "All 1 checks passed")
+				if started := strings.TrimPrefix(r.Calls(), before); r.Judged(sub) != 1 || !onlySettings(started) {
+					t.Errorf("%s started go for more than its settings on a repo it passed:\n%s", check, started)
+				}
+			}
+		}},
+		{"0002.6.1 hundreds of docs start git few times", func(t *testing.T) {
 			t.Parallel()
 			repo := example(t, "happyRepo", proseRepo())
 			path, calls := loggedGit(t)
@@ -279,7 +293,7 @@ func Test0002_6(t *testing.T) {
 				t.Errorf("the prose checks started git %d times on %d files, want at most %d, none per file", n, 2*proseFiles, maxProseGitCalls)
 			}
 		}},
-		{"long branch needs one git log call", func(t *testing.T) {
+		{"0002.6.1 long branch needs one git log call", func(t *testing.T) {
 			t.Parallel()
 			repo, pr := longBranch(t)
 			rp := standIn(t, map[string][]response{"gh": {pr, ghIssue(t, 11, planBody("- [x] Write the tests."), "Plan")}})
@@ -299,14 +313,14 @@ func Test0002_6(t *testing.T) {
 				t.Errorf("the commit checks ran git log %d times on a branch of %d commits, want at most one each", logs, longBranchCommits)
 			}
 		}},
-		{"many package folders start git as often as one", func(t *testing.T) {
+		{"0002.6.1 many package folders start git as often as one", func(t *testing.T) {
 			t.Parallel()
 			one, many := journeyGitCalls(t, 1), journeyGitCalls(t, manyPackages)
 			if one == 0 || many != one {
 				t.Errorf("the journey check started git %d times for %d package folders and %d times for one, want the same", many, manyPackages, one)
 			}
 		}},
-		{"large tree passes with few git calls", func(t *testing.T) {
+		{"0002.6.1 large tree passes with few git calls", func(t *testing.T) {
 			// Not parallel: a 50,000-file tree built beside other tests would time their disk load.
 			repo := generatedTree(t, largeTree(), largeTreeFiles)
 			write(t, repo, map[string]string{"dist/index.js": "export const built = true;\n"})
@@ -315,7 +329,7 @@ func Test0002_6(t *testing.T) {
 			sees(t, out, code, 0, "All 2 checks passed")
 			fewGitCalls(t, calls)
 		}},
-		{"nested dist file fails by name", func(t *testing.T) {
+		{"0002.6.1 nested dist file fails by name", func(t *testing.T) {
 			// Not parallel, like the "large tree passes with few git calls" case.
 			repo := generatedTree(t, largeTree(), largeTreeFiles)
 			write(t, repo, map[string]string{nestedDist: "export const built = true;\n"})
@@ -690,6 +704,13 @@ func Test0002_8(t *testing.T) {
 	if failed := failedChecks(out); !slices.Equal(failed, []string{"requirements"}) {
 		t.Errorf("only requirements may fail a bullet doc, got %v:\n%s", failed, out)
 	}
+}
+
+// onlySettings reports whether every go call in calls, one a line, is a
+// `go env`, and there is one at least.
+func onlySettings(calls string) bool {
+	lines := strings.Split(strings.TrimSpace(calls), "\n")
+	return calls != "" && !slices.ContainsFunc(lines, func(line string) bool { return !strings.HasPrefix(line, "env ") })
 }
 
 // failedChecks returns the check cell of each failed results-table row.
