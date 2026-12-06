@@ -26,3 +26,9 @@ journey docs changed in a pull request
          2. THEN a `###` heading passes
          3. THEN a `##` line inside a code fence passes
          4. THEN a journey doc new in the pull request passes
+2. Package folders share one git read
+   1. GIVEN Developer has a monorepo whose `.fitnessrc.json` names its package folders
+   2. GIVEN each package folder holds a journey doc
+      1. WHEN a commit adds a `##` section to every package's doc
+         1. THEN it fails at the new heading's line in each package
+         2. THEN git starts as often as it does with one package folder
