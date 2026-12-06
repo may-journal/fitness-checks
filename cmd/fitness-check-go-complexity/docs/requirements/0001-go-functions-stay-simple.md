@@ -38,3 +38,5 @@ Go functions
          1. THEN it fails with the parser's error
       4. WHEN the repo has no Go files
          1. THEN it passes with no files
+      5. WHEN a Go file that parses declares one name twice
+         1. THEN its functions are scored like any other

@@ -15,18 +15,24 @@ var htmlComment = regexp.MustCompile(`(?s)<!--.*?-->`)
 // What a Markdown line holds that is no prose, each masked before the line is judged.
 var (
 	quoteMarks = regexp.MustCompile(`^(>\s?)+`)
-	masks      = []*regexp.Regexp{
+	masks      = []mask{
 		// A code span, a link target and a link definition.
-		regexp.MustCompile("`+[^`]+`+"),
-		regexp.MustCompile(`\]\([^)]*\)`),
-		regexp.MustCompile(`^\s*\[[^\]]+\]:\s*\S+`),
+		{"`", regexp.MustCompile("`+[^`]+`+")},
+		{"](", regexp.MustCompile(`\]\([^)]*\)`)},
+		{"]:", regexp.MustCompile(`^\s*\[[^\]]+\]:\s*\S+`)},
 		// An HTML tag, an address, a path and a punycode host.
-		regexp.MustCompile(`</?[A-Za-z][^>]*>`),
-		regexp.MustCompile(`https?://\S+`),
-		regexp.MustCompile(`\S*/\S*`),
-		regexp.MustCompile(`\bxn--\S+`),
+		{"<", regexp.MustCompile(`</?[A-Za-z][^>]*>`)},
+		{"http", regexp.MustCompile(`https?://\S+`)},
+		{"/", regexp.MustCompile(`\S*/\S*`)},
+		{"xn--", regexp.MustCompile(`\bxn--\S+`)},
 	}
 )
+
+// mask is a pattern masked out of a line, which is searched only when it holds needs.
+type mask struct {
+	needs string
+	find  *regexp.Regexp
+}
 
 // markdownLines returns the prose lines of a Markdown file, numbered as the file numbers them.
 // Front matter, code, HTML comments, addresses, rules and table rules are left out.
@@ -92,8 +98,16 @@ func proseOf(line string) string {
 	if item, ok := mdx.ListItem(t); ok {
 		t = item
 	}
-	for _, mask := range masks {
-		t = mask.ReplaceAllString(t, " code ")
+	for _, m := range masks {
+		t = m.apply(t)
 	}
 	return html.UnescapeString(t)
+}
+
+// apply masks each match of m in t, searching only a t that holds what m needs.
+func (m mask) apply(t string) string {
+	if !strings.Contains(t, m.needs) {
+		return t
+	}
+	return m.find.ReplaceAllString(t, " code ")
 }

@@ -47,7 +47,7 @@ func maxComplexity(root string) int {
 // ceiling. A file that does not parse fails with the parser's error.
 func scanFile(relPath, src string, max int) []string {
 	fset := token.NewFileSet()
-	f, err := parser.ParseFile(fset, relPath, src, 0)
+	f, err := parser.ParseFile(fset, relPath, src, parser.SkipObjectResolution)
 	if err != nil {
 		return []string{fmt.Sprintf("%s: %v", relPath, err)}
 	}

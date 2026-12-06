@@ -161,8 +161,11 @@ func Test0002_3(t *testing.T) {
 	})
 	t.Run("0002.3.5 a hedging word fails", func(t *testing.T) {
 		t.Parallel()
-		out, code := proseBudget(t, acceptance.InComments("Basically retries once on a cold cache."))
-		acceptance.Sees(t, out, code, 1, acceptance.AtEachFile(`hedging: "Basically" hedges; drop the word or state the fact`)...)
+		files := acceptance.InComments("Basically retries once on a cold cache.")
+		files["app/caps.go"] = "package main\n\n// Retries once, OBVIOUSLY on a cold cache.\nfunc caps() {}\n"
+		out, code := proseBudget(t, files)
+		acceptance.Sees(t, out, code, 1, append(acceptance.AtEachFile(`hedging: "Basically" hedges; drop the word or state the fact`),
+			`app/caps.go:3: hedging: "OBVIOUSLY" hedges`)...)
 	})
 	t.Run("0002.3.6 a tutorial opener fails", func(t *testing.T) {
 		t.Parallel()

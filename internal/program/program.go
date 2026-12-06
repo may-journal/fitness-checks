@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"runtime/debug"
 	"slices"
 	"strings"
 
@@ -39,7 +40,19 @@ func Configured(source string, keys func() ([]checkkit.ConfigKey, error), c chec
 	if slices.Contains(os.Args[1:], "--describe") {
 		os.Exit(describe(os.Stdout, source, keys, c.Describe))
 	}
+	collectLess()
 	checkkit.Main(c)
+}
+
+// collectPercent is how far a check's heap may grow past its live data before the collector runs.
+const collectPercent = 400
+
+// collectLess lets the heap grow further between collections than Go's default, unless GOGC sets the pace.
+// A check runs for a moment and exits, so most of what a collection frees it would never reuse.
+func collectLess() {
+	if os.Getenv("GOGC") == "" {
+		debug.SetGCPercent(collectPercent)
+	}
 }
 
 // describe prints d with its summary, keys and the protocol, and returns

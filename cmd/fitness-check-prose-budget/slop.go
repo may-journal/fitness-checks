@@ -9,8 +9,8 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/may-journal/fitness-checks/internal/textfile"
 	"github.com/may-journal/fitness-runner/go/pkg/comments"
-	"github.com/may-journal/fitness-runner/go/pkg/mdx"
 )
 
 // Rule IDs of the comment slop rules.
@@ -38,10 +38,10 @@ var slopRules = []slopRule{
 	{ruleRestates, "delete it or say why", func(b comments.Block, _ string) string { return restates(b) }},
 	{ruleDecoration, "delete it", func(b comments.Block, _ string) string { return decorated(b.Text) }},
 	{ruleNarration, "say what holds today, since git keeps history", func(_ comments.Block, prose string) string {
-		return matched(narration, prose, "narrates a change")
+		return matched(narration, narrationWords, prose, "narrates a change")
 	}},
 	{ruleHedging, "drop the word or state the fact", func(_ comments.Block, prose string) string {
-		return matched(hedge, prose, "hedges")
+		return matched(hedge, hedgeWords, prose, "hedges")
 	}},
 	{ruleTutorial, "state the rule plainly", func(_ comments.Block, prose string) string {
 		return tutorial(prose)
@@ -61,7 +61,11 @@ func slopErrors(name string, b comments.Block, blocks []block) []string {
 }
 
 // matched quotes the first match of re in prose that no participle follows, followed by what, or returns "".
-func matched(re *regexp.Regexp, prose, what string) string {
+// Every match holds one of words, so prose with none is not searched.
+func matched(re *regexp.Regexp, words []string, prose, what string) string {
+	if !textfile.MayHold(prose, words...) {
+		return ""
+	}
 	for _, m := range re.FindAllStringSubmatchIndex(prose, -1) {
 		if !participle.MatchString(prose[m[1]:]) {
 			return fmt.Sprintf("%q %s", prose[m[0]:m[1]], what)
@@ -91,20 +95,38 @@ var singleQuoted = regexp.MustCompile(`(^|[\s(])'[^'\n]*'`)
 
 // masked is text with each code span, link and quoted literal replaced by one word.
 func masked(text string) string {
-	return mdx.MaskInline(singleQuoted.ReplaceAllString(quoted.ReplaceAllString(text, "quote"), "${1}quote"))
+	if strings.IndexByte(text, '"') >= 0 {
+		text = quoted.ReplaceAllString(text, "quote")
+	}
+	if strings.IndexByte(text, '\'') >= 0 {
+		text = singleQuoted.ReplaceAllString(text, "${1}quote")
+	}
+	return textfile.MaskInline(text)
 }
 
 // narration matches words that tell how code changed rather than how it works.
 var narration = regexp.MustCompile(`(?i)\b(previously|we changed|(it|this|that|we|they|which)\s+used\s+to|used\s+to\s+be)\b`)
 
+// narrationWords are the words one of which every narration match holds.
+var narrationWords = []string{"previously", "we changed", "used"}
+
 // hedge matches filler that softens a statement without adding a fact.
 var hedge = regexp.MustCompile(`(?i:\b(basically|simply|essentially|obviously|actually)\b)|\bI think\b`)
+
+// hedgeWords are the words one of which every hedge match holds.
+var hedgeWords = []string{"basically", "simply", "essentially", "obviously", "actually", "i think"}
 
 // lesson matches a sentence that opens by walking a reader through code, such as `Note that` or `Let's`.
 var lesson = regexp.MustCompile(`(?im)(?:^|[.!?]\s+)(note that|let['’]s|as you can see|first we)\b`)
 
+// lessonWords are the words one of which every lesson opener holds.
+var lessonWords = []string{"note that", "let's", "as you can see", "first we"}
+
 // tutorial quotes each lesson opener that starts a sentence of prose, or returns "".
 func tutorial(prose string) string {
+	if !textfile.MayHold(prose, lessonWords...) {
+		return ""
+	}
 	var found []string
 	for _, m := range lesson.FindAllStringSubmatch(prose, -1) {
 		found = append(found, fmt.Sprintf("%q", m[1]))
@@ -120,6 +142,9 @@ var banner = regexp.MustCompile(`={5,}|-{5,}|\*{5,}|#{5,}`)
 
 // decorated names the emoji, box drawing or banner in text's judged rows outside quotes and code spans, or returns "".
 func decorated(text string) string {
+	if !mayDecorate(text) {
+		return ""
+	}
 	text = masked(strings.Join(judgedRows(text), "\n"))
 	if why := symbol(text); why != "" {
 		return why
@@ -128,6 +153,23 @@ func decorated(text string) string {
 		return fmt.Sprintf("a comment holds the banner %q", m)
 	}
 	return ""
+}
+
+// bannerRun is the fewest of one decoration character a banner holds.
+const bannerRun = 5
+
+// mayDecorate reports text that may hold a decoration: a character outside ASCII, or enough of one banner character.
+// Masking adds neither, so other text holds none.
+func mayDecorate(text string) bool {
+	if strings.IndexFunc(text, func(r rune) bool { return r >= 0x80 }) >= 0 {
+		return true
+	}
+	for _, c := range "=-*#" {
+		if strings.Count(text, string(c)) >= bannerRun {
+			return true
+		}
+	}
+	return false
 }
 
 // symbol names the first emoji or box-drawing character in text, or returns "".
@@ -261,15 +303,24 @@ func judgedRow(row string, fenced bool) bool {
 
 // looksLikeCode reports a line shaped like code and not like a sentence, parsing Go only when no pattern matches.
 func looksLikeCode(lang, row string) bool {
-	if readsAsProse(row) {
+	shaped := codeLine.MatchString(strings.TrimSpace(row))
+	if !shaped && !mayParse(lang, row) {
 		return false
 	}
-	return codeLine.MatchString(strings.TrimSpace(row)) || lang == "go" && parsesAsGo(row)
+	return !readsAsProse(row) && (shaped || parsesAsGo(row))
 }
+
+// mayParse reports a line of a Go file that holds code punctuation, the only kind parsesAsGo reads.
+func mayParse(lang, row string) bool {
+	return lang == "go" && strings.ContainsAny(row, goPunctuation)
+}
+
+// goPunctuation holds the marks one of which every line of Go code holds.
+const goPunctuation = "(){}[]=:;"
 
 // parsesAsGo reports a line that parses as Go statements holding code punctuation, labels excluded.
 func parsesAsGo(row string) bool {
-	if !strings.ContainsAny(row, "(){}[]=:;") {
+	if !strings.ContainsAny(row, goPunctuation) {
 		return false
 	}
 	file, err := parser.ParseFile(token.NewFileSet(), "", "package p\nfunc _() {\n"+row+"\n}\n", parser.SkipObjectResolution)

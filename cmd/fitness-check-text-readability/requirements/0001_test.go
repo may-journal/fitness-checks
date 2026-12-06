@@ -76,16 +76,29 @@ func Test0001_2(t *testing.T) {
 func Test0001_3(t *testing.T) {
 	t.Parallel()
 	comment := strings.TrimRight(hardToRead, " ")
-	files := map[string]string{
+	t.Run("0001.3.1 a dense comment block fails naming the block", func(t *testing.T) {
+		t.Parallel()
+		out, code := textReadability(t, commented(comment))
+		acceptance.Sees(t, out, code, 1,
+			"app/App.swift:3: readability alarm on 104 prose words",
+			"app/index.ts:3: readability alarm on 104 prose words",
+			"app/main.go:3: readability alarm on 104 prose words")
+	})
+	t.Run("0001.3.2 a dense block of fewer words passes", func(t *testing.T) {
+		t.Parallel()
+		sentence, _, _ := strings.Cut(comment, ". ")
+		out, code := textReadability(t, commented(sentence+"."))
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+	})
+}
+
+// commented holds comment as one doc comment in a Go, a Swift and a TypeScript file.
+func commented(comment string) map[string]string {
+	return map[string]string{
 		"app/main.go":   "package main\n\n// " + comment + "\nfunc main() {}\n",
 		"app/App.swift": "import Foundation\n\n/// " + comment + "\nfunc run() {}\n",
 		"app/index.ts":  "export {};\n\n// " + comment + "\nexport const x = 1;\n",
 	}
-	out, code := acceptance.Fitness(t, acceptance.Example(t, "happyRepo", files), nil, "text-readability")
-	acceptance.Sees(t, out, code, 1,
-		"app/App.swift:3: readability alarm on 104 prose words",
-		"app/index.ts:3: readability alarm on 104 prose words",
-		"app/main.go:3: readability alarm on 104 prose words")
 }
 
 func Test0001_4(t *testing.T) {

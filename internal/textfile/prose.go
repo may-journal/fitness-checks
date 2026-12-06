@@ -38,11 +38,12 @@ var proseMark = regexp.MustCompile(`^(?:[^\x00-\x7F\p{L}\p{N}]|[-&/|#*>])+$`)
 // shape counts the tokens of text other than prose marks, those that are plain words, and those ending in a comma.
 func shape(text string) (tokens, plain, commas int) {
 	for _, tok := range strings.Fields(text) {
-		if proseMark.MatchString(tok) {
+		word, mark := kind(tok)
+		if mark {
 			continue
 		}
 		tokens++
-		if plainWord.MatchString(tok) {
+		if word {
 			plain++
 		}
 		if strings.HasSuffix(tok, ",") {
@@ -50,6 +51,17 @@ func shape(text string) (tokens, plain, commas int) {
 		}
 	}
 	return tokens, plain, commas
+}
+
+// kind reports whether tok is a plain word or a prose mark, trying the patterns only on a token plainASCII cannot tell.
+func kind(tok string) (word, mark bool) {
+	if plainASCII(tok) {
+		return true, false
+	}
+	if proseMark.MatchString(tok) {
+		return false, true
+	}
+	return plainWord.MatchString(tok), false
 }
 
 // hasWordRune reports a token holding a letter or digit, which a lone mark such as a dash or bullet lacks.

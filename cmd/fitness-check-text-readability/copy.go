@@ -18,7 +18,7 @@ func fileProse(f textfile.File) (string, bool) {
 		return mdx.Prose(f.Text), true
 	}
 	lines := textfile.Lines(f)
-	return mdx.MaskInline(strings.Join(sentences(lines), " ")), len(lines) > 0
+	return textfile.MaskInline(strings.Join(sentences(lines), " ")), len(lines) > 0
 }
 
 // sentences returns each paragraph of lines that reads as prose, closed as a sentence.

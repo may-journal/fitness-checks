@@ -36,6 +36,8 @@ text files and comment blocks judged
    1. GIVEN Developer has a code comment block of 100 prose words or more
       1. WHEN the block scores in alarm
          1. THEN it fails naming the block as `path:line`
+      2. WHEN a dense block holds fewer words than that
+         1. THEN it passes
 4. Dense copy fails in any text file
    1. GIVEN Developer has a text file that is not Markdown with 100 prose words or more
       1. WHEN its lines of copy score in alarm

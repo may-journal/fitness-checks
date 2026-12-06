@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/may-journal/fitness-checks/internal/textfile"
 	"github.com/may-journal/fitness-runner/go/pkg/comments"
 	"github.com/may-journal/fitness-runner/go/pkg/mdx"
 )
@@ -48,14 +49,26 @@ func statements(text string) []string {
 	if lone.MatchString(strings.TrimRight(strings.TrimSpace(text), ".!?")) {
 		return nil
 	}
-	text = quoted.ReplaceAllString(codeName.ReplaceAllString(text, "$1"), "quote")
+	text = plainNames(text)
 	var words []string
 	for _, w := range strings.Fields(text) {
 		if strings.Trim(w, ".!?") != "" {
 			words = append(words, w)
 		}
 	}
-	return mdx.Sentences(mdx.MaskInline(strings.Join(words, " ")))
+	return mdx.Sentences(textfile.MaskInline(strings.Join(words, " ")))
+}
+
+// plainNames unmasks each code name and replaces each quoted literal with one word.
+// Text with no backtick or no quote holds neither, so it is not searched.
+func plainNames(text string) string {
+	if strings.IndexByte(text, '`') >= 0 {
+		text = codeName.ReplaceAllString(text, "$1")
+	}
+	if strings.IndexByte(text, '"') >= 0 {
+		text = quoted.ReplaceAllString(text, "quote")
+	}
+	return text
 }
 
 // commentErrors judges a comment by the paragraph and list limits, then the fragment and one-statement rules.

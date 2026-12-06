@@ -74,8 +74,28 @@ func Paths(root string) []string {
 // Scan runs judge over every text file among Paths, in path order.
 // judge returns what it found and whether it judged the file, which counts it as checked.
 func Scan(root string, judge func(File) (errs []string, judged bool)) checkkit.Result {
+	return scan(root, nil, judge)
+}
+
+// ScanCopy is Scan for a judge that reads only a file's copy, as Lines gives it.
+// A source file holds none, so one the runner shared a code view of is never opened.
+func ScanCopy(root string, judge func(File) (errs []string, judged bool)) checkkit.Result {
+	return scan(root, func([]byte) bool { return true }, judge)
+}
+
+// ScanCode is Scan for a judge that reads a file's copy and, in a source file, its code.
+// codeFree reports a code view judge finds nothing in, so a source file with such a view is never opened.
+func ScanCode(root string, codeFree func(view []byte) bool, judge func(File) (errs []string, judged bool)) checkkit.Result {
+	return scan(root, codeFree, judge)
+}
+
+// scan runs judge over every text file among Paths, leaving out each source file with no copy whose view codeFree passes.
+func scan(root string, codeFree func(view []byte) bool, judge func(File) ([]string, bool)) checkkit.Result {
 	paths := Paths(root)
 	results := par.Map(len(paths), 0, func(i int) scanned {
+		if codeFree != nil && holdsNoCopy(root, paths[i], codeFree) {
+			return scanned{}
+		}
 		return scanOne(root, paths[i], judge)
 	})
 	res := checkkit.Pass(0)
@@ -90,6 +110,27 @@ func Scan(root string, judge func(File) (errs []string, judged bool)) checkkit.R
 	}
 	res.Ok = len(res.Errors) == 0
 	return res
+}
+
+// sourceLangs are the languages whose comments open with a slash or a hash.
+// A file in one of them opens as JSON or markup only when its code does.
+var sourceLangs = set("go", "swift", "typescript", "javascript", "java", "kotlin", "rust", "shell", "groovy")
+
+// holdsNoCopy reports a source file that Lines gives no copy and whose code codeFree passes, told from the view the runner shared.
+// The file itself is not opened.
+func holdsNoCopy(root, rel string, codeFree func(view []byte) bool) bool {
+	if os.Getenv(comments.ViewsEnv) == "" || !sourceLangs[comments.Lang(rel, nil)] {
+		return false
+	}
+	view, err := comments.CodeFile(root, rel)
+	return err == nil && !opensAsData(view) && codeFree(view)
+}
+
+// opensAsData reports a view whose first character past white space may open JSON or markup, which a parser reads.
+// A character outside ASCII may be a byte order mark with either one after it.
+func opensAsData(view []byte) bool {
+	lead := bytes.TrimLeft(view, "\t\n\f\r ")
+	return len(lead) > 0 && (lead[0] >= 0x80 || bytes.IndexByte([]byte("{[<"), lead[0]) >= 0)
 }
 
 // scanned is one file's outcome: its errors, whether it was judged, or why it could not be read.

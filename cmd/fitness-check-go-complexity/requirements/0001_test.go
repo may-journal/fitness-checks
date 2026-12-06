@@ -80,6 +80,11 @@ func Test0001_2(t *testing.T) {
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 		acceptance.PassedWithNoFiles(t, out, "go-complexity")
 	})
+	t.Run("0001.2.5 a file that declares one name twice is scored", func(t *testing.T) {
+		t.Parallel()
+		out, code := goComplexity(t, map[string]string{"a.go": complexityFile("func f()", 5) + "\nfunc f() {}\n"})
+		acceptance.Sees(t, out, code, 1, "a.go:5: func f has a complexity of 6; maximum allowed is 5")
+	})
 }
 
 // goComplexity runs `fitness-install -- go-complexity` on happyRepo with

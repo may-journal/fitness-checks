@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/may-journal/fitness-checks/internal/textfile"
 	"github.com/may-journal/fitness-runner/go/pkg/mdx"
 )
 
@@ -30,11 +31,11 @@ type block struct {
 // words returns the block's masked prose word count.
 func (b block) words() int {
 	if !b.isList {
-		return mdx.WordCount(mdx.MaskInline(b.text))
+		return mdx.WordCount(textfile.MaskInline(b.text))
 	}
 	n := 0
 	for _, it := range b.items {
-		n += mdx.WordCount(mdx.MaskInline(it))
+		n += mdx.WordCount(textfile.MaskInline(it))
 	}
 	return n
 }

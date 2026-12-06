@@ -36,3 +36,7 @@ repos with Go files
       7. WHEN gofmt exits non-zero with no finding
          1. THEN it reports info quoting what went wrong
          2. THEN a crash never reads as an unformatted file
+2. Many files are judged as one
+   1. GIVEN Developer has a repo with more Go files than one gofmt run takes
+      1. WHEN some of them are not formatted
+         1. THEN each is named once in path order

@@ -43,6 +43,7 @@ comments the check judges
          1. THEN it fails with the `change-narration` rule
       5. WHEN a comment holds a hedging word
          1. THEN it fails with the `hedging` rule
+         2. THEN capitals fail the same
       6. WHEN a comment opens like a tutorial
          1. THEN it fails with the `tutorial-tone` rule
 4. Similar words pass

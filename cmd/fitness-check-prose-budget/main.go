@@ -60,7 +60,7 @@ func run(root string, args []string) (checkkit.Result, error) {
 // walkFiles applies the budget to every in-scope text file under root, then
 // to each comment block the run judges with commentErrors.
 func walkFiles(root string, lim limits) checkkit.Result {
-	res := textfile.Scan(root, func(f textfile.File) ([]string, bool) {
+	res := textfile.ScanCopy(root, func(f textfile.File) ([]string, bool) {
 		return fileErrors(f, lim)
 	})
 	return comments.JudgeEach(res, root, func(b comments.Block, name, markdown string) []string {
@@ -181,7 +181,7 @@ func paragraphErrors(rel string, blocks []block, lim limits) []string {
 // paragraphError reports one paragraph's violations: too many sentences, or a
 // sentence over the word limit.
 func paragraphError(rel string, bl block, lim limits) []string {
-	sentences := mdx.Sentences(mdx.MaskInline(bl.text))
+	sentences := mdx.Sentences(textfile.MaskInline(bl.text))
 	var errs []string
 	if len(sentences) > lim.paragraphSentences {
 		errs = append(errs, fmt.Sprintf("%s: a paragraph has %d sentences (max %d): %q",
@@ -201,7 +201,7 @@ func paragraphError(rel string, bl block, lim limits) []string {
 // wordLine is the line that holds word n of a paragraph, or its first line when its lines are not kept.
 func (b block) wordLine(n int) int {
 	for i, part := range b.parts {
-		n -= mdx.WordCount(mdx.MaskInline(part))
+		n -= mdx.WordCount(textfile.MaskInline(part))
 		if n < 0 {
 			return b.lines[i]
 		}
@@ -227,7 +227,7 @@ func listError(rel string, bl block, lim limits) []string {
 	var errs []string
 	errs = append(errs, nestingErrors(rel, bl, lim.listItems, lim.maxSteps)...)
 	for i, it := range bl.items {
-		if n := mdx.WordCount(mdx.MaskInline(it)); n > lim.listItemWords {
+		if n := mdx.WordCount(textfile.MaskInline(it)); n > lim.listItemWords {
 			errs = append(errs, fmt.Sprintf("%s: a list item has %d words (max %d): %q",
 				at(rel, bl.itemLine(i)), n, lim.listItemWords, snippet(it)))
 		}
