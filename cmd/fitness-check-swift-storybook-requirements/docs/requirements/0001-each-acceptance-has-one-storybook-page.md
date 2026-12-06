@@ -37,3 +37,8 @@ acceptances in Storybook apps
       7. WHEN an acceptance has no page in a Storybook app
          1. THEN it fails naming the doc line
          2. THEN it names the page name to add
+2. Edits elsewhere leave it be
+   1. GIVEN Developer has run it on a repo
+      1. WHEN a file it never reads changes
+         1. THEN its patterns leave that file out
+         2. THEN it requires no whole repo

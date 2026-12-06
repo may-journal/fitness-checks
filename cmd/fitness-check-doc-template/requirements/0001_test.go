@@ -283,3 +283,8 @@ const (
 func c4Styled(alias, palette string) string {
 	return "    UpdateElementStyle(" + alias + ", " + palette + "\n"
 }
+
+func Test0001_4(t *testing.T) {
+	t.Parallel()
+	acceptance.ReadsOnly(t, "doc-template", "docs/guide.md", "pkg/run.go")
+}

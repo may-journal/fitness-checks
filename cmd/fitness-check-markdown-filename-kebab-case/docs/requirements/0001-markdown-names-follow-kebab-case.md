@@ -35,3 +35,8 @@ Markdown files in repos that use kebab-case
          1. THEN it passes with no files
       2. WHEN names tie between hyphens or capitals
          1. THEN it fails the camelCase file
+3. Edits elsewhere leave it be
+   1. GIVEN Developer has run it on a repo
+      1. WHEN a file it never reads changes
+         1. THEN its patterns leave that file out
+         2. THEN it requires no whole repo

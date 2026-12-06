@@ -4,6 +4,7 @@
 package describe
 
 import (
+	"github.com/may-journal/fitness-checks/internal/lang/golang/unchanged"
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 	"github.com/may-journal/fitness-runner/go/pkg/lang/golang"
@@ -16,14 +17,16 @@ func RepoCheck(name string) checkkit.Describe {
 	return checkkit.Describe{Name: name, Scope: checkkit.ScopeFiles, Requires: []checkkit.Requirement{checkkit.RequiresRepo}}
 }
 
-// GoModule describes a test-stage check that runs the Go toolchain over a
-// module. Go tests read testdata, embedded files and docs, so any changed
-// file reaches it, in a repo with a go.mod.
+// GoModule describes a test-stage Go toolchain check that reads what a Go
+// build reads; go-test and go-vet key embedded files themselves.
 func GoModule(name string) checkkit.Describe {
-	d := RepoCheck(name)
-	d.Stage = checkkit.StageTests
-	d.Needs = match.Base(golang.Manifest)
-	return d
+	return checkkit.Describe{
+		Name:  name,
+		Scope: checkkit.ScopeFiles,
+		Stage: checkkit.StageTests,
+		Files: unchanged.Reads.String(),
+		Needs: match.Base(golang.Manifest),
+	}
 }
 
 // JavaBuild describes a check that needs a Maven or Gradle build, in the

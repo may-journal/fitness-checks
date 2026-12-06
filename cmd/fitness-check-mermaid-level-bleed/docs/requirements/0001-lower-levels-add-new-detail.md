@@ -39,3 +39,8 @@ Architecture level files
          1. THEN only that column is compared
       3. WHEN a table has no `Description` header
          1. THEN only its second column is compared
+3. Edits elsewhere leave it be
+   1. GIVEN Developer has run it on a repo
+      1. WHEN a file it never reads changes
+         1. THEN its patterns leave that file out
+         2. THEN it requires no whole repo

@@ -12,10 +12,9 @@ import (
 func main() {
 	program.Configured(docSource, toggle.Keys, checkkit.Check{
 		Describe: checkkit.Describe{
-			Name:     toggle.Name,
-			Scope:    checkkit.ScopeFiles,
-			Files:    match.Any(match.Exts(swift.Ext), match.Base(conf.FileName)),
-			Requires: []checkkit.Requirement{checkkit.RequiresRepo},
+			Name:  toggle.Name,
+			Scope: checkkit.ScopeFiles,
+			Files: match.Any(match.Exts(swift.Ext), match.Base(conf.FileName)),
 		},
 		Run: toggle.Run,
 	})

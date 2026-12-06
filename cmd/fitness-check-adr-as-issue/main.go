@@ -18,11 +18,10 @@ import (
 func main() {
 	program.Configured(docSource, waiting.Keys(), checkkit.Check{
 		Describe: checkkit.Describe{
-			Name:     "adr-as-issue",
-			Scope:    checkkit.ScopeFiles,
-			Files:    match.Any(match.Fold(match.Exts(mdx.Exts...)), match.Base(config.FileName)),
-			Exclude:  match.Under(".github/"),
-			Requires: []checkkit.Requirement{checkkit.RequiresRepo},
+			Name:    "adr-as-issue",
+			Scope:   checkkit.ScopeFiles,
+			Files:   match.Any(match.Fold(match.Exts(mdx.Exts...)), match.Base(config.FileName)),
+			Exclude: match.Under(".github/"),
 		},
 		Run: run,
 	})

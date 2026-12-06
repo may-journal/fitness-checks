@@ -20,7 +20,7 @@ import (
 )
 
 // format numbers the key's layout; a change to what the key covers raises it.
-const format = "2"
+const format = "3"
 
 // input is one run of a check: what it judges and how.
 type input struct {
@@ -40,13 +40,14 @@ type snapshot struct {
 	// key names it, program stamps the check and settings are go's answers.
 	key, program, settings string
 	files                  files
-	// ignored are the ignored files the build may read, and settled is false
-	// when one was written at or after since.
+	// ignored are the embedded and ignored files the build may read, and
+	// settled is false when one was written at or after since.
 	ignored []string
 	settled bool
 }
 
-// key reads all a run depends on, with the ignored files the build may read.
+// key reads all a run depends on, with the embedded and ignored files the
+// build may read.
 // It takes the program and settings from prior when given, and is false for
 // a file it cannot read.
 func (in input) key(e embeds, since time.Time, prior *snapshot) (snapshot, bool) {

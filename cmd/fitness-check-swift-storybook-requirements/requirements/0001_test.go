@@ -184,3 +184,8 @@ func storybookCheck(t *testing.T, files map[string]string) (string, int) {
 func storybookView(previews string) string {
 	return "import SwiftUI\n\nstruct BadgeView: View {\n    var body: some View { Text(verbatim: \"\") }\n}\n\n" + previews
 }
+
+func Test0001_2(t *testing.T) {
+	t.Parallel()
+	acceptance.ReadsOnly(t, "swift-storybook-requirements", "docs/requirements/0001-home.md", "README.md")
+}
