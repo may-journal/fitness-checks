@@ -43,3 +43,8 @@ repos checked
          3. THEN an entry that matches no ADR file fails naming its path
       6. WHEN git cannot list the repo's files
          1. THEN it fails naming that git cannot list the files
+2. Edits elsewhere leave it be
+   1. GIVEN Developer has run it on a repo
+      1. WHEN a file it never reads changes
+         1. THEN its patterns leave that file out
+         2. THEN it requires no whole repo

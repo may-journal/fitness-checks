@@ -20,10 +20,9 @@ import (
 func main() {
 	program.Main(docSource, checkkit.Check{
 		Describe: checkkit.Describe{
-			Name:     "doc-template",
-			Scope:    checkkit.ScopeFiles,
-			Files:    match.Exts(mdx.Exts...),
-			Requires: []checkkit.Requirement{checkkit.RequiresRepo},
+			Name:  "doc-template",
+			Scope: checkkit.ScopeFiles,
+			Files: match.Exts(mdx.Exts...),
 		},
 		Run: run,
 	})

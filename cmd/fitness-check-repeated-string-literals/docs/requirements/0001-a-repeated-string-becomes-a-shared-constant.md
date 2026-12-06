@@ -43,3 +43,8 @@ repos with JavaScript or TypeScript sources
          1. THEN it passes
       2. WHEN another value repeats
          1. THEN it still fails
+4. Edits elsewhere leave it be
+   1. GIVEN Developer has run it on a repo
+      1. WHEN a file it never reads changes
+         1. THEN its patterns leave that file out
+         2. THEN it requires no whole repo

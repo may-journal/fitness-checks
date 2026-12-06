@@ -124,3 +124,8 @@ func Test0001_2(t *testing.T) {
 		}
 	})
 }
+
+func Test0001_3(t *testing.T) {
+	t.Parallel()
+	acceptance.ReadsOnly(t, "mermaid-level-bleed", "docs/architecture/02-containers.md", "pkg/run.go")
+}

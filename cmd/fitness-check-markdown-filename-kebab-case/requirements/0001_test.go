@@ -113,3 +113,8 @@ func Test0001_2(t *testing.T) {
 		acceptance.Sees(t, out, code, 1, "docs/releaseNotes.md: filename must be kebab-case")
 	})
 }
+
+func Test0001_3(t *testing.T) {
+	t.Parallel()
+	acceptance.ReadsOnly(t, "markdown-filename-kebab-case", "docs/release-notes.md", "pkg/run.go")
+}

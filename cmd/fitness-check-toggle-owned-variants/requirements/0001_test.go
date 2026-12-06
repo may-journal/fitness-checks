@@ -96,3 +96,8 @@ func Test0001_2(t *testing.T) {
 			`toggleOwnedVariants.allow pattern "(App" is not a regular expression`)
 	})
 }
+
+func Test0001_3(t *testing.T) {
+	t.Parallel()
+	acceptance.ReadsOnly(t, "toggle-owned-variants", "App/View.swift", "README.md")
+}

@@ -33,3 +33,8 @@ previews in Swift files
       3. WHEN an allow pattern has no reason
          1. THEN the check fails naming the pattern
          2. THEN a pattern that does not compile fails alike
+3. Edits elsewhere leave it be
+   1. GIVEN Developer has run it on a repo
+      1. WHEN a file it never reads changes
+         1. THEN its patterns leave that file out
+         2. THEN it requires no whole repo

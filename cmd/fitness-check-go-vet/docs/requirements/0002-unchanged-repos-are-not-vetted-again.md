@@ -19,7 +19,7 @@ runs on an unchanged repo
       1. WHEN nothing has changed since every module was clean
          1. THEN it passes with the same count
          2. THEN it never runs `go vet`
-      2. WHEN a file or a Go setting has changed since every module was clean
+      2. WHEN a file go builds from or a Go setting has changed since every module was clean
          1. THEN it runs `go vet` again
          2. THEN a change to `go.sum` alone counts
          3. THEN a changed Go setting such as `GOFLAGS` counts
@@ -32,7 +32,7 @@ runs on an unchanged repo
    1. GIVEN Developer ran it at a terminal on a repo whose modules were clean
       1. WHEN a variable of the environment has changed
          1. THEN the new environment gets its own run of `go vet`
-      2. WHEN a file changed while `go vet` ran
+      2. WHEN a Go file changed while `go vet` ran
          1. THEN no pass is remembered for the file as it was
       3. WHEN a module replaces another with a folder outside the repo
          1. THEN the repo is vetted on each run

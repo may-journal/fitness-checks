@@ -23,7 +23,11 @@ import (
 // embeds is what go list last said of the embedded files. It is kept
 // between runs, so go list runs only when a Go file may embed more.
 type embeds struct {
-	// Files are the embedded files git ignores, by path from the repo root.
+	// Format is the key format the embeds were kept under, as files the
+	// files of an older format leave out the tracked ones.
+	Format string `json:"format"`
+	// Files are the embedded files, by path from the repo root. Tracked ones
+	// count here too, since the files go reads leave them out.
 	Files []string `json:"files"`
 	// Dirs hold an embedded file, so a file added to one may be embedded.
 	Dirs []string `json:"dirs"`
@@ -39,8 +43,9 @@ type pkg struct {
 }
 
 // listed asks go list for the packages of each module and keeps the files
-// they embed. It leaves out the paths in known, which git hashes.
-func (in input) listed(root string, known map[string]bool) (embeds, error) {
+// they embed. Every path from root counts, tracked or not, since a tracked
+// one is no file Reads finds.
+func (in input) listed(root string) (embeds, error) {
 	outs, err := par.MapErr(context.Background(), len(in.mods), par.Processes(), func(_ context.Context, i int) (string, error) {
 		return in.ask(filepath.Join(root, filepath.FromSlash(in.mods[i])), "list", "-e", "-json", "./...")
 	})
@@ -52,14 +57,14 @@ func (in input) listed(root string, known map[string]bool) (embeds, error) {
 		if err := decoded(out, func(p pkg) {
 			for _, name := range slices.Concat(p.EmbedFiles, p.TestEmbedFiles, p.XTestEmbedFiles) {
 				rel, ok := relTo(root, filepath.Join(p.Dir, name))
-				files[rel] = ok && !known[rel]
+				files[rel] = ok
 				dirs[path.Dir(rel)] = ok
 			}
 		}); err != nil {
 			return embeds{}, err
 		}
 	}
-	return embeds{Files: kept(files), Dirs: kept(dirs)}, nil
+	return embeds{Format: format, Files: kept(files), Dirs: kept(dirs)}, nil
 }
 
 // decoded hands each package go list printed in out to each.
@@ -94,10 +99,11 @@ func kept(set map[string]bool) []string {
 	return out
 }
 
-// stale reports whether e may miss an embedded file. Go list never ran, go's
-// settings changed, or a changed Go file holds an embed line.
+// stale reports whether e may miss an embedded file. Go list never ran for
+// this format, go's settings changed, or a changed Go file holds an embed
+// line.
 func (e embeds) stale(root string, f files, settings string) bool {
-	return e.Go == nil || e.Settings != settings || e.embedsMore(root, f)
+	return e.Go == nil || e.Format != format || e.Settings != settings || e.embedsMore(root, f)
 }
 
 // embedsMore reports whether a Go file that changed since e was kept holds
@@ -121,8 +127,8 @@ func embedding(root, rel string) bool {
 	return err != nil || bytes.Contains(data, embedLine)
 }
 
-// hash is the hash of the ignored files found lists. It adds the names in
-// each folder that holds an embedded file.
+// hash is the hash of the files found lists. It adds the names in each
+// folder that holds an embedded file.
 func (e embeds) hash(root string, f files) (sum string, found []string, err error) {
 	h := sha256.New()
 	for _, rel := range e.Dirs {
@@ -134,8 +140,9 @@ func (e embeds) hash(root string, f files) (sum string, found []string, err erro
 	return hex.EncodeToString(h.Sum(nil)), found, err
 }
 
-// found lists the ignored files the build may read. These are the ones e
-// embeds, those beside a Go file and those in testdata.
+// found lists the files the build may read that Reads leaves out. These
+// are the ones e embeds, tracked or not, and the ignored ones beside a Go
+// file and in testdata.
 func (e embeds) found(root string, f files) ([]string, error) {
 	found := slices.Clone(e.Files)
 	for _, dir := range f.packages() {

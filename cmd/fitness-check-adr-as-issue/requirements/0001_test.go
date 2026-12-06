@@ -119,3 +119,8 @@ const adrFile = "# ADR 0001 — Use SQLite\n\nStatus: accepted\n\n## Context\n\n
 func inADRFolder(path string) string {
 	return path + ": a Markdown file in an `adr` folder is an ADR; " + toADRIssue
 }
+
+func Test0001_2(t *testing.T) {
+	t.Parallel()
+	acceptance.ReadsOnly(t, "adr-as-issue", "docs/decisions/0001-use-go.md", "pkg/run.go")
+}

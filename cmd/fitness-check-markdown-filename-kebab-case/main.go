@@ -11,10 +11,9 @@ import (
 func main() {
 	program.Main(docSource, checkkit.Check{
 		Describe: checkkit.Describe{
-			Name:     "markdown-filename-kebab-case",
-			Scope:    checkkit.ScopeFiles,
-			Files:    match.Exts(mdx.Exts...),
-			Requires: []checkkit.Requirement{checkkit.RequiresRepo},
+			Name:  "markdown-filename-kebab-case",
+			Scope: checkkit.ScopeFiles,
+			Files: match.Exts(mdx.Exts...),
 		},
 		Run: run,
 	})
