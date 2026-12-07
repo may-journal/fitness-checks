@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/describe"
-	"github.com/may-journal/fitness-checks/internal/lang/golang/unchanged"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 	"github.com/may-journal/fitness-runner/go/pkg/lang/golang/toolchain"
@@ -18,7 +17,7 @@ func main() {
 	})
 }
 
-func run(root string, args []string) (checkkit.Result, error) {
+func run(root string, _ []string) (checkkit.Result, error) {
 	mods := toolchain.ScopedModules(root)
 	if len(mods) == 0 {
 		return checkkit.Pass(0), nil
@@ -27,24 +26,21 @@ func run(root string, args []string) (checkkit.Result, error) {
 	if err != nil {
 		return checkkit.Result{}, toolchain.Missing()
 	}
-	return unchanged.Run("go-test", root, bin, nil, args, mods, func() (checkkit.Result, error) {
-		return toolchain.EachModule(mods, func(dir string) ([]string, error) {
-			return test(root, dir, bin)
-		})
+	return toolchain.EachModule(mods, func(dir string) ([]string, error) {
+		return test(root, dir, bin)
 	})
 }
 
-// test runs go test in one module and returns the lines that explain a
-// failure. A run that could not start, was killed, or explained no failure is
-// an internal error, since no test judged the code.
+// test runs go test -count=1 in one module and returns the lines that explain a failure.
+// A run that could not start, was killed, or explained no failure is an internal error, since no test judged the code.
 func test(root, dir, bin string) ([]string, error) {
-	code, out, envErr := toolchain.Exec(root, dir, bin, "test", "./...")
+	code, out, envErr := toolchain.Exec(root, dir, bin, "test", "-count=1", "./...")
 	if envErr != nil || code == 0 {
 		return nil, envErr
 	}
 	errs := failureLines(dir, out)
 	if len(errs) == 0 {
-		return nil, checkkit.NoVerdict(toolchain.Label(dir, "go test ./..."), code, out)
+		return nil, checkkit.NoVerdict(toolchain.Label(dir, "go test -count=1 ./..."), code, out)
 	}
 	return errs, nil
 }

@@ -39,3 +39,7 @@ repos with Go modules
          1. THEN it reports info quoting what went wrong
          2. THEN a failure to start counts the same
          3. THEN a kill counts the same
+2. Every run runs every test
+   1. GIVEN Developer has Go tests that passed in an earlier run
+      1. WHEN go-test runs again
+         1. THEN it runs them again

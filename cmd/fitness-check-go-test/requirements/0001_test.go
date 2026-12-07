@@ -4,6 +4,9 @@
 package requirements
 
 import (
+	"os"
+	"path/filepath"
+	"strconv"
 	"testing"
 
 	"github.com/may-journal/fitness-checks/internal/acceptance"
@@ -62,10 +65,26 @@ func Test0001_1(t *testing.T) {
 	t.Run("0001.1.7 a run that fails without a finding shows why", func(t *testing.T) {
 		t.Parallel()
 		out, code := goTest(t, goTestModule("", goTestBroken), acceptance.CrashingGo(t, "test", "go: unexpected internal error"))
-		acceptance.ShowsInfo(t, out, code, "go-test", "go test ./... exited 2 without a finding: go: unexpected internal error")
+		acceptance.ShowsInfo(t, out, code, "go-test", "go test -count=1 ./... exited 2 without a finding: go: unexpected internal error")
 		out, code = goTest(t, goTestModule("", goTestBroken), acceptance.KilledGo(t, "test"))
 		acceptance.ShowsInfo(t, out, code, "go-test", "go test")
 	})
+}
+
+func Test0001_2(t *testing.T) {
+	t.Parallel()
+	log := filepath.Join(t.TempDir(), "runs.log")
+	repo := acceptance.Example(t, "happyRepo", map[string]string{
+		"go.mod":    "module example.com/m\n\ngo 1.22\n",
+		"m_test.go": "package m\n\nimport (\n\t\"os/exec\"\n\t\"testing\"\n)\n\n" + goTestCounts(log),
+	})
+	for range 2 {
+		out, code := acceptance.Fitness(t, repo, nil, "go-test")
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+	}
+	if runs, err := os.ReadFile(log); err != nil || string(runs) != "ran\nran\n" {
+		t.Errorf("two runs ran the test %q times, want twice: %v", runs, err)
+	}
 }
 
 // goTest runs `fitness-install -- go-test` on happyRepo with files written
@@ -81,6 +100,12 @@ func goTestModule(dir, body string) map[string]string {
 		dir + "go.mod":    "module example.com/m\n\ngo 1.22\n",
 		dir + "m_test.go": "package m\n\nimport \"testing\"\n\n" + body,
 	}
+}
+
+// goTestCounts is a test that has a shell add a line to the file at log each time it runs.
+// The shell writes the file, so go never sees the test touch it and may cache the pass.
+func goTestCounts(log string) string {
+	return "func TestCounts(t *testing.T) {\n\tif err := exec.Command(\"sh\", \"-c\", \"echo ran >> \\\"$0\\\"\", " + strconv.Quote(log) + ").Run(); err != nil {\n\t\tt.Fatal(err)\n\t}\n}\n"
 }
 
 // goTestBroken is a test that fails with the message "boom" on line 5.

@@ -12,7 +12,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 # run judges the repo copy once and appends each check's name, ms, pass and count to $work/case.tsv.
-# CI is unset, since a CI run never skips, and the remembered passes go to a cache of this script's own.
+# CI is unset, as at a terminal, and the runner's cache is one of this script's own.
 run() {
   (cd "$copy" && env -u CI FITNESS_CACHE_DIR="$work/cache" FITNESS_CHECKS_DIR="$checks" \
     "$fitness" --policy=external --checks=go-test,go-vet --all --json="$work/report.json" > "$work/run.log" 2>&1) || true
