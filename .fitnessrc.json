@@ -69,6 +69,7 @@
     "cmd/fitness-check-no-plans-dir",
     "cmd/fitness-check-node-version",
     "cmd/fitness-check-open-questions",
+    "cmd/fitness-check-perf-vs-main",
     "cmd/fitness-check-plan-structure",
     "cmd/fitness-check-plan-trailer",
     "cmd/fitness-check-pr-closes-issue",

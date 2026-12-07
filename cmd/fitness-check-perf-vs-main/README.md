@@ -1,0 +1,46 @@
+# perf-vs-main
+
+Fails a check that takes more CPU time on a pull request than on main, past a margin. No pull request may make fitness slower than main, so the suite stays fast enough to run on every change.
+
+## Usage
+
+CI runs main's runner and the pull request's runner by turns, several full runs each. It saves each run's `fitness --all --json=<file>` report in one folder as `main-1.json` to `main-N.json` and `pr-1.json` to `pr-N.json`. Then it runs this check on that folder:
+
+```
+fitness perf-vs-main --reports=<folder>
+```
+
+Without `--reports`, as in an ordinary suite run, the check judges nothing and passes.
+
+## Behavior
+
+[Requirement 0001](docs/requirements/0001-no-check-grows-slower-than-main.md)
+
+## Notes
+
+The check takes each check's median `cpuMs` on each side. A check that did not start adds no sample. A check's limit is main's median plus `perfMarginPct` percent of it or `perfMarginMs` milliseconds, whichever is larger. A check whose median on the pull request passes its limit fails.
+
+Each failure names the check, both medians and the limit, says why the rule exists, and gives the next step. A main report whose checks record no `cpuMs` comes from an older runner. That run sets the first baseline and fails nothing.
+
+## Median table
+
+The median table lists each check, largest growth first, with `-` for a check main did not run. A terminal run prints it, and under GitHub Actions it also goes to the step summary.
+
+On a `pull_request` event the table is one comment that each run edits. A refused post is a note, never a failure.
+
+## Example
+
+```
+fitness perf-vs-main --reports=perf
+```
+
+Run `fitness explain perf-vs-main` for what each key does. This sets each key to its default:
+
+```json
+{
+  "perfMarginPct": 10,
+  "perfMarginMs": 50
+}
+```
+
+A missing, zero or negative value takes its default.

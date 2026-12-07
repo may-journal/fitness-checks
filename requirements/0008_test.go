@@ -138,7 +138,7 @@ var movedChecks = []string{
 	"mermaid-callout-why", "mermaid-callouts", "mermaid-diagram-prose",
 	"mermaid-diagram-table-gap", "mermaid-legend", "mermaid-level-bleed", "mermaid-syntax",
 	"no-certain-characters", "no-contrastive-reframing", "no-eslint-disable", "no-fitness-front-matter",
-	"no-plans-dir", "node-version", "open-questions", "plan-structure", "plan-trailer",
+	"no-plans-dir", "node-version", "open-questions", "perf-vs-main", "plan-structure", "plan-trailer",
 	"pr-closes-issue", "pr-structure", "prettier", "prose-budget", "read-repo-first", "readme-behavior",
 	"release-changelog", "repeated-string-literals", "requirements", "requirements-changed",
 	"semantic-commit", "spotless", "swift-storybook-requirements", "swiftlint",
