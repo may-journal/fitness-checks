@@ -48,10 +48,14 @@ func Test0001_1(t *testing.T) {
 			"assets/screen.png":   "png",
 			"src/main.go":         "package main\n",
 			"docs/notes/plain.md": "# Plain\n",
+			"NOTES.MD":            "# Notes\n",
+			"src/fake.go":         "package src\n\nconst doc = `\n//go:embed *.md\n`\n",
+			"src/fake.md":         "# Fake\n",
 		})
 		acceptance.Sees(t, out, code, 1,
 			"AGENTS.md: "+why, "docs/notes.mdx: "+why, "src/todo.txt: "+why,
-			"src/guide.markdown: "+why, "docs/notes/plain.md: "+why, next,
+			"src/guide.markdown: "+why, "docs/notes/plain.md: "+why,
+			"NOTES.MD: "+why, "src/fake.md: "+why, next,
 			"markdownAllowlist.allow in .fitnessrc.json",
 		)
 		for _, kept := range []string{"assets/screen.png", "src/main.go"} {
@@ -71,25 +75,31 @@ func Test0001_1(t *testing.T) {
 			"changelog/2026-12-07-0000-start.md":          "### 2026.12.07.0000\n",
 			"tests/fixtures/input.md":                     "# Input\n",
 			".github/ISSUE_TEMPLATE/plan.md":              "# Plan\n",
+			"go/pkg/testdata/in.txt":                      "in\n",
+			"ios/fastlane/metadata/en-US/description.txt": "An app\n",
+			"py/requirements-dev.txt":                     "flask\n",
+			"native/CMakeLists.txt":                       "project(x)\n",
+			"web/robots.txt":                              "User-agent: *\n",
 			".fitnessrc.json":                             `{"packages": ["cmd/tool"]}`,
 			"cmd/tool/docs/requirements/0001-it-runs.md":  "# 0001 It Runs\n",
 			"cmd/tool/docs/architecture/03-components.md": "# Components\n",
 		}
 		out, code := allowlist(t, files)
-		passes(t, out, code, "src/README.md", "docs/architecture.md", "LICENSE.txt", "tests/fixtures/input.md", "cmd/tool/docs/requirements/0001-it-runs.md")
+		passes(t, out, code, "src/README.md", "docs/architecture.md", "LICENSE.txt", "tests/fixtures/input.md", "web/robots.txt", "cmd/tool/docs/requirements/0001-it-runs.md")
 	})
-	t.Run("0001.1.3 embedded and generated files pass", func(t *testing.T) {
+	t.Run("0001.1.3 embedded, untracked and generated files pass", func(t *testing.T) {
 		t.Parallel()
 		repo := acceptance.Example(t, "happyRepo", map[string]string{
 			".gitattributes":                 "gen/*.md linguist-generated\n",
 			"gen/api.md":                     "# API\n",
-			"internal/words/words.go":        "package words\n\nimport \"embed\"\n\n//go:embed dict/*.txt \"all:notes\"\nvar FS embed.FS\n",
+			"internal/words/words.go":        "package words\n\nimport \"embed\"\n\n//go:embed dict/*.txt \"all:notes\" \"my words.txt\"\nvar FS embed.FS\n",
 			"internal/words/dict/en.txt":     "word\n",
+			"internal/words/my words.txt":    "word\n",
 			"internal/words/notes/deep/a.md": "# A\n",
 		})
 		acceptance.Write(t, repo, map[string]string{".gitignore": "scratch/\n", "scratch/notes.md": "# Notes\n"})
 		out, code := acceptance.Fitness(t, repo, nil, "markdown-allowlist")
-		passes(t, out, code, "internal/words/dict/en.txt", "internal/words/notes/deep/a.md", "gen/api.md", "scratch/notes.md")
+		passes(t, out, code, "internal/words/dict/en.txt", "internal/words/my words.txt", "internal/words/notes/deep/a.md", "gen/api.md", "scratch/notes.md")
 	})
 }
 

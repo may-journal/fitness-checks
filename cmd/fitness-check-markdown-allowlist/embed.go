@@ -1,8 +1,10 @@
 package main
 
 import (
-	"bufio"
 	"bytes"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"path"
 	"path/filepath"
@@ -44,33 +46,61 @@ func goEmbeds(root string, files []string) []embedPattern {
 	return patterns
 }
 
-// embedsOf reads goFile's //go:embed patterns.
+// embedsOf reads goFile's //go:embed patterns from its comments, so a
+// directive quoted inside a string literal names nothing. A Go file under
+// testdata, or one that cannot be read or parsed, embeds nothing.
 func embedsOf(root, goFile string) []embedPattern {
+	if slices.Contains(strings.Split(goFile, "/"), "testdata") {
+		return nil
+	}
 	src, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(goFile)))
 	if err != nil || !bytes.Contains(src, []byte(embedDirective)) {
 		return nil
 	}
+	parsed, err := parser.ParseFile(token.NewFileSet(), goFile, src, parser.ParseComments|parser.SkipObjectResolution)
+	if err != nil {
+		return nil
+	}
+	return commentEmbeds(parsed.Comments, path.Dir(goFile))
+}
+
+// commentEmbeds reads the patterns of each //go:embed among comments, each
+// relative to dir.
+func commentEmbeds(comments []*ast.CommentGroup, dir string) []embedPattern {
 	var out []embedPattern
-	lines := bufio.NewScanner(bytes.NewReader(src))
-	for lines.Scan() {
-		if rest, ok := strings.CutPrefix(strings.TrimSpace(lines.Text()), embedDirective); ok {
-			out = append(out, patternsIn(path.Dir(goFile), rest)...)
+	for _, group := range comments {
+		for _, c := range group.List {
+			if rest, ok := strings.CutPrefix(c.Text, embedDirective); ok {
+				out = append(out, patternsIn(dir, rest)...)
+			}
 		}
 	}
 	return out
 }
 
-// patternsIn splits one directive's patterns, unquoting quoted ones and
-// dropping the `all:` prefix.
+// patternsIn splits one directive's patterns as the go command does, where a
+// quoted pattern may hold spaces, and drops the `all:` prefix.
 func patternsIn(dir, directive string) []embedPattern {
 	var out []embedPattern
-	for _, field := range strings.Fields(directive) {
-		if unquoted, err := strconv.Unquote(field); err == nil {
-			field = unquoted
-		}
+	for rest := strings.TrimSpace(directive); rest != ""; rest = strings.TrimSpace(rest) {
+		var field string
+		field, rest = nextField(rest)
 		out = append(out, embedPattern{dir, strings.TrimPrefix(field, "all:")})
 	}
 	return out
+}
+
+// nextField cuts the first pattern off s: a Go quoted string, or the run of
+// text up to the next space.
+func nextField(s string) (field, rest string) {
+	if quoted, err := strconv.QuotedPrefix(s); err == nil {
+		unquoted, _ := strconv.Unquote(quoted)
+		return unquoted, s[len(quoted):]
+	}
+	if i := strings.IndexAny(s, " \t"); i >= 0 {
+		return s[:i], s[i:]
+	}
+	return s, ""
 }
 
 // embeds reports whether the pattern names f, or a folder that holds it, as

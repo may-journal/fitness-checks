@@ -16,13 +16,13 @@ Markdown and text files
 
 1. Files outside the allowlist fail
    1. GIVEN Developer has a repo
-      1. WHEN a `.md` or `.mdx` or `.txt` file sits outside the allowlist
+      1. WHEN a Markdown or `.mdx` or `.txt` file of any case sits outside the allowlist
          1. THEN it fails naming the path
          2. THEN it says why the rule exists
          3. THEN it names the next step
       2. WHEN files sit at a default place or in a package requirement folder
          1. THEN they pass
-      3. WHEN a Go file embeds a file or git ignores it or marks it `linguist-generated`
+      3. WHEN a Go comment embeds a file or git does not track it or marks it `linguist-generated`
          1. THEN that file passes too
 2. A repo sets its own allowlist
    1. GIVEN Developer has a repo with `.fitnessrc.json`

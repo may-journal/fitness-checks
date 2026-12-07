@@ -152,7 +152,7 @@ Numbers on nodes and letters on arrows match the callout table. Fitness writes e
 | O | `Check programs` imports `internal/sharedconf`. | [cmd/fitness-check-cspell/main.go](../../cmd/fitness-check-cspell/main.go#L15) proves it. |
 | P | `Check programs` imports `internal/spell`. | [cmd/fitness-check-cspell/main.go](../../cmd/fitness-check-cspell/main.go#L16) proves it. |
 | Q | `Check programs` imports `internal/clonedetect`. | [cmd/fitness-check-duplicate-code/main.go](../../cmd/fitness-check-duplicate-code/main.go#L9) proves it. |
-| R | `Check programs` imports `internal/requirement`. | [cmd/fitness-check-markdown-allowlist/main.go](../../cmd/fitness-check-markdown-allowlist/main.go#L14) proves it. |
+| R | `Check programs` imports `internal/requirement`. | [cmd/fitness-check-markdown-allowlist/main.go](../../cmd/fitness-check-markdown-allowlist/main.go#L16) proves it. |
 | S | `Check programs` imports `internal/mdfilename`. | [cmd/fitness-check-markdown-filename-camel-case/main.go](../../cmd/fitness-check-markdown-filename-camel-case/main.go#L5) proves it. |
 | T | `Check programs` imports `internal/diagrams`. | [cmd/fitness-check-mermaid-callout-why/main.go](../../cmd/fitness-check-mermaid-callout-why/main.go#L7) proves it. |
 | U | `Check programs` imports `internal/textfile`. | [cmd/fitness-check-no-certain-characters/code.go](../../cmd/fitness-check-no-certain-characters/code.go#L8) proves it. |

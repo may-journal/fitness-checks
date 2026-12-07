@@ -3,7 +3,9 @@ package main
 // cspell:ignore bmatcuk Unvalidated
 
 import (
+	"path"
 	"slices"
+	"strings"
 
 	"github.com/bmatcuk/doublestar/v4"
 
@@ -27,7 +29,7 @@ func main() {
 		Describe: checkkit.Describe{
 			Name:  "markdown-allowlist",
 			Scope: checkkit.ScopeFiles,
-			Files: match.Any(match.Exts(append(slices.Clone(textExts), golang.Ext)...), match.Base(config.FileName, ".gitattributes")),
+			Files: match.Any(match.Exts(append(slices.Clone(textExts), golang.Ext)...), match.Base(config.FileName, ".gitattributes", ".gitignore")),
 		},
 		Run: run,
 	})
@@ -67,11 +69,12 @@ func line(f checkkit.Finding) string {
 	return f.File + ": " + f.Message + ". Next: " + f.Fix + "."
 }
 
-// textFiles keeps the Markdown, MDX and text files among files.
+// textFiles keeps the Markdown, MDX and text files among files, whatever the
+// case of their ending.
 func textFiles(files []string) []string {
 	var out []string
 	for _, f := range files {
-		if mdx.HasExt(f, textExts) {
+		if slices.Contains(textExts, strings.ToLower(path.Ext(f))) {
 			out = append(out, f)
 		}
 	}

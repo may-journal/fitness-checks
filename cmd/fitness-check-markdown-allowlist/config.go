@@ -16,7 +16,8 @@ type options struct {
 }
 
 // defaults allow the architecture, the requirements, READMEs, licenses,
-// changelogs, test fixtures and the GitHub templates the org syncs.
+// changelogs and test fixtures. They also allow the GitHub templates the org
+// syncs and the text files build tools and stores read.
 var defaults = fileConfig{MarkdownAllowlist: options{Allow: []string{
 	"**/README.md",
 	"docs/architecture*",
@@ -27,6 +28,11 @@ var defaults = fileConfig{MarkdownAllowlist: options{Allow: []string{
 	"changelog/**",
 	"tests/**",
 	".github/**",
+	"**/testdata/**",
+	"**/fastlane/**",
+	"**/requirements*.txt",
+	"**/CMakeLists.txt",
+	"**/robots.txt",
 }}}
 
 // configSource is this file, whose doc comments describe each key.
