@@ -27,9 +27,9 @@ checks
       1. WHEN the doc move script runs on its folder
          1. THEN it fails naming the folder
          2. THEN it leaves both files as they were
-3. Every check documents itself in Markdown
-   1. GIVEN Developer documents each check in its README
-      1. WHEN the README test reads each check folder
+3. Every check folder is judged
+   1. GIVEN Developer has check folders under cmd
+      1. WHEN the README test reads every folder it finds there
          1. THEN each doc.go is one line that names the README it embeds
          2. THEN the repo README alone links the architecture page
 4. Summaries read cleanly
