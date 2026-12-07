@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/config"
-	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 )
@@ -20,7 +19,6 @@ func main() {
 		Describe: checkkit.Describe{
 			Name:  "perf-vs-main",
 			Scope: checkkit.ScopeFiles,
-			Files: match.Base(config.FileName),
 		},
 		Run: run,
 	})
@@ -33,7 +31,7 @@ const reportsFlag = "--reports"
 const (
 	rule    = "slower-than-main"
 	why     = "No PR may make fitness slower than main, so the suite stays fast enough to run on every change."
-	nextFix = "run `fitness --json=run.json` then `fitness perf run.json` on main and on this branch, " +
+	nextFix = "run `fitness --all --json=run.json` then `fitness perf run.json` on main and on this branch, " +
 		"find the work this PR added to %s, and remove it. Never raise perfMarginPct or perfMarginMs, " +
 		"and keep no result between runs to pass"
 )

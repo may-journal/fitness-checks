@@ -20,7 +20,7 @@ func TestMain(m *testing.M) { acceptance.Main(m, "gh") }
 // Why the rule exists and the next step, as each failure says them.
 const (
 	why  = "No PR may make fitness slower than main, so the suite stays fast enough to run on every change."
-	next = "Next: run `fitness --json=run.json` then `fitness perf run.json` on main and on this branch, find the work this PR added to cspell, and remove it. Never raise perfMarginPct or perfMarginMs, and keep no result between runs to pass."
+	next = "Next: run `fitness --all --json=run.json` then `fitness perf run.json` on main and on this branch, find the work this PR added to cspell, and remove it. Never raise perfMarginPct or perfMarginMs, and keep no result between runs to pass."
 )
 
 // The table's heading, its columns, and the marker that ends the comment.
@@ -155,7 +155,7 @@ func Test0001_5(t *testing.T) {
 		dir := t.TempDir()
 		event, summary := filepath.Join(dir, "event.json"), filepath.Join(dir, "summary.md")
 		acceptance.MustDo(t, os.WriteFile(event, []byte(`{"number":12,"pull_request":{"number":12}}`), 0o644))
-		env := append(rp.Env, "GITHUB_ACTIONS=true", "GITHUB_EVENT_NAME=pull_request", "GITHUB_EVENT_PATH="+event,
+		env := append(rp.Env, "GITHUB_ACTIONS=true", "GITHUB_BASE_REF=main", "GITHUB_EVENT_NAME=pull_request", "GITHUB_EVENT_PATH="+event,
 			"GITHUB_REPOSITORY=acme/app", "GITHUB_STEP_SUMMARY="+summary)
 		out, code := perf(t, reports(runs{"cspell": {100}}, runs{"cspell": {100}}, true), env, "--reports=perf")
 		acceptance.Sees(t, out, code, 0, columns)

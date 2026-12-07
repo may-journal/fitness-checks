@@ -74,10 +74,11 @@ func pullNumber() int {
 	return cmp.Or(ev.PR.Number, ev.Number)
 }
 
-// postSticky edits the comment that carries the marker, or posts one.
+// postSticky edits the bot comment that ends in the marker, or posts one.
+// A person who quotes the table owns a comment the bot cannot edit.
 func postSticky(repo string, number int, body string) error {
 	comments := fmt.Sprintf("repos/%s/issues/%d/comments", repo, number)
-	ids, err := gh(nil, "api", "--paginate", comments, "--jq", `.[] | select(.body | contains("`+marker+`")) | .id`)
+	ids, err := gh(nil, "api", "--paginate", comments, "--jq", `.[] | select(.user.type == "Bot" and (.body | endswith("`+marker+`"))) | .id`)
 	if err != nil {
 		return err
 	}
