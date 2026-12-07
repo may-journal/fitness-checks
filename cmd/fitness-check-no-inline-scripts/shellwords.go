@@ -77,6 +77,7 @@ func init() {
 	}
 	topLevel = map[byte]func(*shellParser){
 		'\n': (*shellParser).newline, ' ': (*shellParser).blank, '\t': (*shellParser).blank, '<': (*shellParser).redirect,
+		'>': (*shellParser).output,
 	}
 	for _, c := range []byte(";&|()") {
 		topLevel[c] = (*shellParser).separator
@@ -221,9 +222,15 @@ func (p *shellParser) quotedHeredoc() {
 	m := heredocInQuotes.FindStringSubmatch(p.src[p.i:])
 	body, after := heredocOf(m).read(p.src, p.i+len(m[0]))
 	end := strings.IndexByte(p.src[after:], ')')
-	if !body.known || end < 0 || strings.TrimSpace(p.src[after:after+end]) != "" {
+	if end < 0 {
 		p.unknown()
 		p.i = len(p.src)
+		return
+	}
+	if !body.known || strings.TrimSpace(p.src[after:after+end]) != "" {
+		// The rest of the line after the substitution still runs.
+		p.unknown()
+		p.i = after + end + 1
 		return
 	}
 	// Command substitution drops the body's trailing newlines.
@@ -253,6 +260,23 @@ func (p *shellParser) expansion() {
 func (p *shellParser) backtick() {
 	p.unknown()
 	p.i++
+}
+
+// output starts a word at > or >>, so a redirect written right after a
+// word, as in echo x>out.py, stands as its own word.
+func (p *shellParser) output() {
+	if !p.inWord || !isFD(p.word.text) {
+		p.endWord()
+	}
+	p.plain()
+	if byteAt(p.src, p.i) == '>' {
+		p.plain()
+	}
+}
+
+// isFD reports whether word is a file descriptor number, such as the 2 of 2>.
+func isFD(word string) bool {
+	return len(word) == 1 && word[0] >= '0' && word[0] <= '9'
 }
 
 // redirect reads <<< or << as stdin; any other < is plain.

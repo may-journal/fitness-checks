@@ -6,3 +6,4 @@
 - Feat: `no-inline-scripts` fails a redirect or `tee` that writes a script file outside `scripts/`, naming where to save it.
 - Feat: `issue-kind-label` fails a `[Kind]` title without its kind label, or a kind label without its `[Kind]` title.
 - Feat: `noInlineScripts` keys tune what counts as a throwaway script, and `issueKindLabel.prefixes` adds or drops a title prefix.
+- Fix: `no-inline-scripts` also catches inline code behind `if`, `env` or `bash -o`, and `issue-kind-label` matches labels in any case.

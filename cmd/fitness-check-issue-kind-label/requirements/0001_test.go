@@ -40,6 +40,8 @@ func Test0001_2(t *testing.T) {
 			out, code := judge(t, nil, "["+kind+"] Short name", kind, "fitness-valid")
 			acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 		}
+		out, code := judge(t, nil, "[Plan]: Short name", "plan")
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 	})
 	t.Run("a label that names no kind passes", func(t *testing.T) {
 		t.Parallel()

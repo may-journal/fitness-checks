@@ -22,7 +22,7 @@ issues with a kind prefix or kind label
 2. Passes a title that matches its labels
    1. GIVEN Developer has an issue whose title matches its kind labels
       1. WHEN the check judges its title with its labels
-         1. THEN it passes
+         1. THEN it passes whatever case the label uses
          2. THEN a label that names no kind passes
 3. Reads prefixes from issue templates
    1. GIVEN Developer has an issue template whose title opens with a bracketed prefix

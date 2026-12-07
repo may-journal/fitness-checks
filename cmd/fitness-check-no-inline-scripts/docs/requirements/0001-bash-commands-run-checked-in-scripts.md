@@ -16,11 +16,11 @@ Bash commands an agent runs
 
 1. Fails inline interpreter code
    1. GIVEN Developer has an agent about to run a Bash command
-      1. WHEN the command feeds an interpreter inline code
+      1. WHEN the command feeds an interpreter inline code behind any wrapper or condition
          1. THEN it fails with why plus the next step
 2. Fails a script written outside `scripts/`
    1. GIVEN Developer has an agent about to write a file from Bash
-      1. WHEN the file is a script outside `scripts/`
+      1. WHEN the file is a script outside `scripts/` however it is redirected
          1. THEN it fails naming the file with the next step
 3. Passes checked-in scripts with data files
    1. GIVEN Developer has an agent about to run a Bash command

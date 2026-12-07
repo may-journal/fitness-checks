@@ -3,6 +3,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -15,10 +16,20 @@ func afterCd(call shellCall, cwd string) string {
 	if len(words) != 2 || words[0].text != "cd" || !words[1].known {
 		return cwd
 	}
-	if filepath.IsAbs(words[1].text) {
-		return words[1].text
+	return resolve(words[1].text, cwd)
+}
+
+// resolve is path as an absolute path, with a leading ~/ for the home
+// folder and any other relative path under cwd.
+func resolve(path, cwd string) string {
+	if rest, ok := strings.CutPrefix(path, "~/"); ok {
+		home, _ := os.UserHomeDir()
+		path = filepath.Join(home, rest)
 	}
-	return filepath.Join(cwd, words[1].text)
+	if filepath.IsAbs(path) {
+		return path
+	}
+	return filepath.Join(cwd, path)
 }
 
 // unwrap drops the assignments, shell keywords and wrappers, such as
@@ -50,7 +61,7 @@ func wrapperWidth(words []shellWord) int {
 	if slices.Contains(commandPrefixes, word.text) {
 		return 1
 	}
-	if valued, ok := wrapperOptions[word.text]; ok {
+	if valued, ok := wrapperOptions[filepath.Base(word.text)]; ok {
 		return 1 + optionsWidth(words[1:], valued.options) + valued.operands
 	}
 	return 0
@@ -77,7 +88,7 @@ var wrapperOptions = map[string]wrapper{
 
 // commandPrefixes are the shell keywords and wrappers that run the command
 // after them with no value of their own.
-var commandPrefixes = []string{"command", "exec", "do", "then", "else", "{", "!"}
+var commandPrefixes = []string{"command", "exec", "if", "elif", "while", "until", "do", "then", "else", "{", "!"}
 
 // optionsWidth is how many words the leading options take. Each option in
 // valued reads the next word as its value.
@@ -93,17 +104,36 @@ func optionsWidth(words []shellWord, valued []string) int {
 }
 
 // shellScript is the script a shell's -c call, such as `bash -c`, runs,
-// when the shell knows it before it runs. The script is the first word
-// after the options, once a short option cluster holds c.
+// when the shell knows it before it runs.
 func shellScript(words []shellWord) (string, bool) {
 	if len(words) < 3 || !slices.Contains([]string{"bash", "sh", "zsh", "dash", "ksh", "fish"}, filepath.Base(words[0].text)) {
 		return "", false
 	}
-	i := 1 + slices.IndexFunc(words[1:], func(w shellWord) bool { return !strings.HasPrefix(w.text, "-") })
-	if i < 2 || !slices.ContainsFunc(words[1:i], commandFlag) {
-		return "", false
+	script, ok := scriptOperand(words[1:])
+	return script.text, ok && script.known
+}
+
+// scriptOperand is the first operand after a shell's options, and whether
+// a short option cluster among them holds c. An -o or -O option takes the
+// next word as its value, as in bash -o pipefail -c.
+func scriptOperand(args []shellWord) (shellWord, bool) {
+	command := false
+	for i := 0; i < len(args); i++ {
+		switch w := args[i]; {
+		case slices.Contains([]string{"-o", "-O", "+o", "+O"}, w.text):
+			i++
+		case isOption(w.text):
+			command = command || commandFlag(w)
+		default:
+			return w, command
+		}
 	}
-	return words[i].text, words[i].known
+	return shellWord{}, false
+}
+
+// isOption reports whether a shell word turns a shell option on or off.
+func isOption(word string) bool {
+	return strings.HasPrefix(word, "-") || strings.HasPrefix(word, "+")
 }
 
 // commandFlag reports whether a word is a short option cluster holding c,

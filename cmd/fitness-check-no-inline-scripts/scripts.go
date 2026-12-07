@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -270,15 +269,7 @@ func (g gateRun) inScripts(target shellWord, cwd string) bool {
 	if !target.known {
 		return strings.Contains("/"+target.text, "/"+g.ScriptsDir+"/")
 	}
-	path := target.text
-	if rest, ok := strings.CutPrefix(path, "~/"); ok {
-		home, _ := os.UserHomeDir()
-		path = filepath.Join(home, rest)
-	}
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(cwd, path)
-	}
-	rel, err := filepath.Rel(realAncestor(filepath.Join(g.root, g.ScriptsDir)), realAncestor(path))
+	rel, err := filepath.Rel(realAncestor(filepath.Join(g.root, g.ScriptsDir)), realAncestor(resolve(target.text, cwd)))
 	return err == nil && !escapesRoot(rel)
 }
 

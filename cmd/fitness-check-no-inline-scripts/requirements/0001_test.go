@@ -41,6 +41,9 @@ func Test0001_1(t *testing.T) {
 			"ruby -v -e 'puts 1'",
 			"node --import tsx -e 'console.log(1)'",
 			"dash -c \"python3 -c 'print(1)'\"",
+			"if python3 -c 'print(1)'; then echo ok; fi",
+			"bash -o pipefail -c \"python3 -c 'print(1)'\"",
+			"/usr/bin/env python3 -c 'print(1)'",
 		)
 	})
 }
@@ -57,6 +60,7 @@ func Test0001_2(t *testing.T) {
 			"tee -a ~/go.sh <<< 'echo hi'",
 			"cat > /tmp/hello <<'EOF'\n#!/bin/sh\necho hi\nEOF\n",
 			"printf x > \"$TMPDIR/a.py\"",
+			"echo 'print(1)'>/tmp/x.py",
 		)
 	})
 }

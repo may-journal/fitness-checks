@@ -55,7 +55,7 @@ func isIssue(body string) bool {
 // titleErrors names where i's title prefix and its kind labels disagree.
 func titleErrors(i issue, prefixes map[string]string) []string {
 	sorted := slices.Sorted(maps.Keys(prefixes))
-	titled := func(prefix string) bool { return strings.HasPrefix(i.Title, prefix+" ") }
+	titled := func(prefix string) bool { return strings.HasPrefix(i.Title, prefix) }
 	errs := unlabeledPrefix(i, sorted, prefixes, titled)
 	for _, label := range i.Labels {
 		errs = append(errs, missingPrefix(label, sorted, prefixes, titled)...)
@@ -67,7 +67,7 @@ func titleErrors(i issue, prefixes map[string]string) []string {
 // or none.
 func unlabeledPrefix(i issue, sorted []string, prefixes map[string]string, titled func(string) bool) []string {
 	at := slices.IndexFunc(sorted, titled)
-	if at < 0 || slices.Contains(i.Labels, prefixes[sorted[at]]) {
+	if at < 0 || slices.ContainsFunc(i.Labels, sameLabel(prefixes[sorted[at]])) {
 		return nil
 	}
 	prefix, label := sorted[at], prefixes[sorted[at]]
@@ -78,10 +78,16 @@ func unlabeledPrefix(i issue, sorted []string, prefixes map[string]string, title
 // missingPrefix is the finding for a kind label whose prefixes the title
 // lacks, or none.
 func missingPrefix(label string, sorted []string, prefixes map[string]string, titled func(string) bool) []string {
-	own := slices.DeleteFunc(slices.Clone(sorted), func(p string) bool { return prefixes[p] != label })
+	own := slices.DeleteFunc(slices.Clone(sorted), func(p string) bool { return !strings.EqualFold(prefixes[p], label) })
 	if len(own) == 0 || slices.ContainsFunc(own, titled) {
 		return nil
 	}
 	return []string{fmt.Sprintf("Issue-check reads an issue's kind from its title too, so the %s label needs a title that starts with %s. "+
 		"Rename it to `%s Short name`, or swap the label for the kind it is.", label, own[0], own[0])}
+}
+
+// sameLabel matches a label named like label, since GitHub label names
+// ignore case.
+func sameLabel(label string) func(string) bool {
+	return func(l string) bool { return strings.EqualFold(l, label) }
 }
