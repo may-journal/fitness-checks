@@ -53,7 +53,8 @@ func run(root string, _ []string) (checkkit.Result, error) {
 	if err != nil {
 		return checkkit.Fail(0, err.Error()), nil
 	}
-	texts := walkfs.WithoutGenerated(root, textFiles(files))
+	// A scoped run, such as a pull request, judges only its own files.
+	texts := walkfs.InScope(walkfs.WithoutGenerated(root, textFiles(files)))
 	placed := placer{allow: allow, roots: packages.Roots(), embedded: embedded(root, files, texts)}
 	var found []checkkit.Finding
 	for _, f := range texts {

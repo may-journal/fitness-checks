@@ -31,3 +31,9 @@ Markdown and text files
          1. THEN they replace the default
       2. WHEN a glob does not parse
          1. THEN it fails naming the glob
+3. A branch answers for the files it changes
+   1. GIVEN Developer has a branch off main where main holds a file outside the allowlist
+      1. WHEN the branch leaves that file untouched
+         1. THEN the check passes
+      2. WHEN the run scans the whole repo
+         1. THEN that file fails
