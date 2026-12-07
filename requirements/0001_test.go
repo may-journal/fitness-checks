@@ -89,26 +89,26 @@ func Test0001_2(t *testing.T) {
 	runCases(t, []edgeCase{
 		{"0001.2.1 one file in one check names only that check", func(t *testing.T) {
 			t.Parallel()
-			clone, base := changedClone(t, "cmd/fitness-check-gofmt/main.go")
-			if got := changedChecks(t, clone, base); !slices.Equal(got, []string{"gofmt"}) {
-				t.Errorf("changed-checks = %v, want only gofmt", got)
+			clone, base := changedClone(t, sampleAlpha)
+			if got := changedChecks(t, clone, base); !slices.Equal(got, []string{"alpha"}) {
+				t.Errorf("changed-checks = %v, want only alpha", got)
 			}
 		}},
 		{"0001.2.1 a changed test of a check tests only that check", func(t *testing.T) {
 			t.Parallel()
-			clone, base := changedClone(t, "cmd/fitness-check-prose-budget/requirements/0001_test.go")
-			if got := changedChecks(t, clone, base); !slices.Equal(got, []string{"prose-budget"}) {
-				t.Errorf("changed-checks = %v, want only prose-budget", got)
+			clone, base := changedClone(t, sampleTest)
+			if got := changedChecks(t, clone, base); !slices.Equal(got, []string{"gamma"}) {
+				t.Errorf("changed-checks = %v, want only gamma", got)
 			}
 		}},
 		{"0001.2.1 shared helper names dependent checks", func(t *testing.T) {
 			t.Parallel()
-			for _, file := range []string{"internal/spell/mask.go", "internal/spell/dict/git.txt"} {
+			for _, file := range []string{sampleHelper, sampleWords} {
 				t.Run(file, func(t *testing.T) {
 					t.Parallel()
 					clone, base := changedClone(t, file)
-					if got := changedChecks(t, clone, base); !slices.Equal(got, []string{"cspell"}) {
-						t.Errorf("after %s, changed-checks = %v, want only cspell, the one check that imports spell", file, got)
+					if got := changedChecks(t, clone, base); !slices.Equal(got, []string{"alpha", "beta"}) {
+						t.Errorf("after %s, changed-checks = %v, want alpha and beta, the checks that import shared", file, got)
 					}
 				})
 			}
@@ -128,11 +128,9 @@ func Test0001_2(t *testing.T) {
 		}},
 		{"0001.2.1 test script builds vets and tests one check", func(t *testing.T) {
 			t.Parallel()
-			script, err := filepath.Abs(filepath.Join("..", "scripts", "test-check.sh"))
-			mustDo(t, err)
-			out, err := exec.Command(script, "gofmt").CombinedOutput()
-			if err != nil || !strings.Contains(string(out), `{"name":"gofmt"`) {
-				t.Errorf("test-check.sh gofmt: %v\n%s", err, out)
+			out, err := exec.Command(filepath.Join(sampleCopy(t), "scripts", "test-check.sh"), "alpha").CombinedOutput()
+			if err != nil || !strings.Contains(string(out), `{"name":"alpha"`) || !strings.Contains(string(out), "internal/shared") {
+				t.Errorf("test-check.sh alpha: %v\n%s", err, out)
 			}
 		}},
 		{"0001.2.2 each root test runs once", func(t *testing.T) {
@@ -173,7 +171,7 @@ func Test0001_2(t *testing.T) {
 		}},
 		{"0001.2.2 shared suite changes run every folder and the slow cases", func(t *testing.T) {
 			t.Parallel()
-			for file, want := range map[string]string{"tests/requirements.sh": "true", "scripts/release-build.sh": "true", "cmd/fitness-check-gofmt/main.go": "false"} {
+			for file, want := range map[string]string{"tests/requirements.sh": "true", "scripts/release-build.sh": "true", sampleAlpha: "false"} {
 				t.Run(file, func(t *testing.T) {
 					t.Parallel()
 					clone, base := changedClone(t, file)
@@ -191,24 +189,24 @@ func Test0001_3(t *testing.T) {
 	runCases(t, []edgeCase{
 		{"major tag is never the last release", func(t *testing.T) {
 			t.Parallel()
-			clone := releaseClone(t, "fix(gofmt): change gofmt", true, "cmd/fitness-check-gofmt/main.go")
-			git(t, clone, "tag", "fitness-check-gofmt-v1", "HEAD")
-			if got := releasePlan(t, clone); !slices.Equal(got, []string{"fitness-check-gofmt-v1.0.1"}) {
-				t.Errorf("release-plan = %v, want only gofmt at 1.0.1", got)
+			clone := releaseClone(t, "fix(alpha): change alpha", true, sampleAlpha)
+			git(t, clone, "tag", "fitness-check-alpha-v1", "HEAD")
+			if got := releasePlan(t, clone); !slices.Equal(got, []string{"fitness-check-alpha-v1.0.1"}) {
+				t.Errorf("release-plan = %v, want only alpha at 1.0.1", got)
 			}
 		}},
 		{"fix commit plans patch for one check", func(t *testing.T) {
 			t.Parallel()
-			clone := releaseClone(t, "fix(gofmt): change gofmt", true, "cmd/fitness-check-gofmt/main.go")
-			if got := releasePlan(t, clone); !slices.Equal(got, []string{"fitness-check-gofmt-v1.0.1"}) {
-				t.Errorf("release-plan = %v, want only gofmt at 1.0.1", got)
+			clone := releaseClone(t, "fix(alpha): change alpha", true, sampleAlpha)
+			if got := releasePlan(t, clone); !slices.Equal(got, []string{"fitness-check-alpha-v1.0.1"}) {
+				t.Errorf("release-plan = %v, want only alpha at 1.0.1", got)
 			}
 		}},
 		{"feat on helper plans minor for dependents", func(t *testing.T) {
 			t.Parallel()
-			clone := releaseClone(t, "feat(spell): change spell", true, "internal/spell/mask.go")
-			if got := releasePlan(t, clone); !slices.Equal(got, []string{"fitness-check-cspell-v1.1.0"}) {
-				t.Errorf("release-plan = %v, want only cspell, the one check that imports spell, at 1.1.0", got)
+			clone := releaseClone(t, "feat(shared): change shared", true, sampleHelper)
+			if got := releasePlan(t, clone); !slices.Equal(got, []string{"fitness-check-alpha-v1.1.0", "fitness-check-beta-v1.1.0"}) {
+				t.Errorf("release-plan = %v, want alpha and beta, the checks that import shared, at 1.1.0", got)
 			}
 		}},
 		{"deps commit plans patch for all checks", func(t *testing.T) {
@@ -221,14 +219,14 @@ func Test0001_3(t *testing.T) {
 		{"docs breaking and revert commit kinds", func(t *testing.T) {
 			t.Parallel()
 			cases := map[string][]string{
-				"docs(gofmt): change gofmt":          {},
-				"refactor(gofmt)!: change gofmt":     {"fitness-check-gofmt-v2.0.0"},
-				`Revert "feat(gofmt): change gofmt"`: {"fitness-check-gofmt-v1.0.1"},
+				"docs(alpha): change alpha":          {},
+				"refactor(alpha)!: change alpha":     {"fitness-check-alpha-v2.0.0"},
+				`Revert "feat(alpha): change alpha"`: {"fitness-check-alpha-v1.0.1"},
 			}
 			for message, want := range cases {
 				t.Run(message, func(t *testing.T) {
 					t.Parallel()
-					clone := releaseClone(t, message, true, "cmd/fitness-check-gofmt/main.go")
+					clone := releaseClone(t, message, true, sampleAlpha)
 					if got := releasePlan(t, clone); !slices.Equal(got, want) {
 						t.Errorf("after %q, release-plan = %v, want %v", message, got, want)
 					}
@@ -237,7 +235,7 @@ func Test0001_3(t *testing.T) {
 		}},
 		{"unreleased check plans first release", func(t *testing.T) {
 			t.Parallel()
-			clone := releaseClone(t, "docs(gofmt): change gofmt", false, "cmd/fitness-check-gofmt/main.go")
+			clone := releaseClone(t, "docs(alpha): change alpha", false, sampleAlpha)
 			if got, want := releasePlan(t, clone), tagsFor(t, clone, "1.0.0"); !slices.Equal(got, want) {
 				t.Errorf("release-plan = %v, want every check's first release, %v", got, want)
 			}
@@ -250,15 +248,10 @@ func Test0001_4(t *testing.T) {
 	runCases(t, []edgeCase{
 		{"a stripped archive then a checksum per platform", func(t *testing.T) {
 			t.Parallel()
-			out := filepath.Join(t.TempDir(), "release")
-			build := exec.Command("./scripts/release-build.sh", "fitness-check-adr-checks-v1.2.3", out)
-			build.Dir = ".."
-			if got, err := build.CombinedOutput(); err != nil {
-				t.Fatalf("release-build.sh: %v\n%s", err, got)
-			}
+			out := sampleReleased(t)
 			for _, platform := range []string{"linux-amd64", "linux-arm64", "darwin-amd64", "darwin-arm64"} {
 				for _, suffix := range []string{".tar", ".tar.sha256", ".tar.gz", ".tar.gz.sha256"} {
-					name := "fitness-check-adr-checks-v1.2.3-" + platform + suffix
+					name := "fitness-check-alpha-v1.2.3-" + platform + suffix
 					if _, err := os.Stat(filepath.Join(out, name)); err != nil {
 						t.Errorf("the release lacks %s: %v", name, err)
 					}
@@ -267,21 +260,17 @@ func Test0001_4(t *testing.T) {
 		}},
 		{"stripped program is smaller in gzip", func(t *testing.T) {
 			t.Parallel()
-			out := filepath.Join(t.TempDir(), "release")
-			got, code := runSize(t, nil, "release-build.sh", "fitness-check-gofmt-v1.2.3", out)
-			if code != 0 {
-				t.Fatalf("release-build.sh exited %d: %s", code, got)
-			}
+			out := sampleReleased(t)
 			unpacked := t.TempDir()
-			mustDo(t, exec.Command("tar", "-xzf", filepath.Join(out, "fitness-check-gofmt-v1.2.3-linux-arm64.tar.gz"), "-C", unpacked).Run())
+			mustDo(t, exec.Command("tar", "-xzf", filepath.Join(out, "fitness-check-alpha-v1.2.3-linux-arm64.tar.gz"), "-C", unpacked).Run())
 			plain := filepath.Join(t.TempDir(), "plain")
-			build := exec.Command("go", "build", "-trimpath", "-buildvcs=false", "-o", plain, "./cmd/fitness-check-gofmt")
-			build.Dir = ".."
+			build := exec.Command("go", "build", "-trimpath", "-buildvcs=false", "-o", plain, "./cmd/fitness-check-alpha")
+			build.Dir = sampleCopy(t)
 			build.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux", "GOARCH=arm64")
 			if b, err := build.CombinedOutput(); err != nil {
 				t.Fatalf("go build: %v\n%s", err, b)
 			}
-			stripped, err := os.Stat(filepath.Join(unpacked, "fitness-check-gofmt"))
+			stripped, err := os.Stat(filepath.Join(unpacked, "fitness-check-alpha"))
 			mustDo(t, err)
 			unstripped, err := os.Stat(plain)
 			mustDo(t, err)
@@ -292,21 +281,49 @@ func Test0001_4(t *testing.T) {
 	})
 }
 
+// sampleRelease is the sample repo's release-build.sh output for alpha at
+// 1.2.3, built once for both release-build cases.
+var sampleRelease = sync.OnceValues(func() (string, error) {
+	repo, err := sampleBase()
+	if err != nil {
+		return "", err
+	}
+	dir, err := sharedDir("release-")
+	if err != nil {
+		return "", err
+	}
+	out := filepath.Join(dir, "release")
+	build := exec.Command("./scripts/release-build.sh", "fitness-check-alpha-v1.2.3", out)
+	build.Dir = repo
+	if got, err := build.CombinedOutput(); err != nil {
+		return "", fmt.Errorf("release-build.sh: %w\n%s", err, got)
+	}
+	return out, nil
+})
+
+// sampleReleased is sampleRelease's folder, failing t when the build failed.
+func sampleReleased(t *testing.T) string {
+	t.Helper()
+	out, err := sampleRelease()
+	mustDo(t, err)
+	return out
+}
+
 func Test0001_5(t *testing.T) {
 	t.Parallel()
 	runCases(t, []edgeCase{
 		{"major tags move to newest release on every rerun", func(t *testing.T) {
 			t.Parallel()
-			clone := releaseClone(t, "fix(gofmt): change gofmt", false, "cmd/fitness-check-gofmt/main.go")
+			clone := releaseClone(t, "fix(alpha): change alpha", false, sampleAlpha)
 			bare := remoteOf(t, clone)
 			cutRelease(t, clone, "1.0.0")
 			one := cutRelease(t, clone, "1.2.0")
 			two := cutRelease(t, clone, "2.0.0")
-			git(t, clone, "tag", "fitness-check-gofmt-v1", "HEAD~2")
+			git(t, clone, "tag", "fitness-check-alpha-v1", "HEAD~2")
 			git(t, clone, "push", "-q", "origin", "HEAD:refs/heads/main")
 			runScriptWith(t, clone, bare, "release-major.sh")
-			got := []string{tagCommit(bare, "fitness-check-gofmt-v1"), tagCommit(bare, "fitness-check-gofmt-v2")}
-			if calls := remoteCalls(t, bare); !strings.Contains(calls, "-X POST repos/acme/checks/git/refs -f ref=refs/tags/fitness-check-gofmt-v2") {
+			got := []string{tagCommit(bare, "fitness-check-alpha-v1"), tagCommit(bare, "fitness-check-alpha-v2")}
+			if calls := remoteCalls(t, bare); !strings.Contains(calls, "-X POST repos/acme/checks/git/refs -f ref=refs/tags/fitness-check-alpha-v2") {
 				t.Errorf("the missing v2 tag was not created with a POST: %s", calls)
 			}
 			if !slices.Equal(got, []string{one, two}) {
@@ -320,41 +337,41 @@ func Test0001_5(t *testing.T) {
 		}},
 		{"forbidden create exits with github message", func(t *testing.T) {
 			t.Parallel()
-			clone := releaseClone(t, "fix(gofmt): change gofmt", false, "cmd/fitness-check-gofmt/main.go")
+			clone := releaseClone(t, "fix(alpha): change alpha", false, sampleAlpha)
 			bare := remoteOf(t, clone)
 			cutRelease(t, clone, "1.0.0")
 			git(t, clone, "push", "-q", "origin", "HEAD:refs/heads/main")
 			out, err := forbiddenMajor(t, clone, bare)
-			if err == nil || !strings.Contains(string(out), "HTTP 403") || tagCommit(bare, "fitness-check-gofmt-v1") != "" {
+			if err == nil || !strings.Contains(string(out), "HTTP 403") || tagCommit(bare, "fitness-check-alpha-v1") != "" {
 				t.Errorf("run = %v with %q, want an error naming HTTP 403 and no tag created", err, out)
 			}
 		}},
 		{"non-ancestor major tag is forced forward", func(t *testing.T) {
 			t.Parallel()
-			clone := releaseClone(t, "fix(gofmt): change gofmt", false, "cmd/fitness-check-gofmt/main.go")
+			clone := releaseClone(t, "fix(alpha): change alpha", false, sampleAlpha)
 			bare := remoteOf(t, clone)
 			release := cutRelease(t, clone, "1.0.0")
 			git(t, clone, "push", "-q", "origin", "HEAD:refs/heads/main")
 			// An orphan commit in the remote is no ancestor of the release.
 			tree := gitOut(t, bare, "rev-parse", "main^{tree}")
 			other := gitOut(t, bare, "-c", "user.name=t", "-c", "user.email=t@t", "commit-tree", "-m", "other line", tree)
-			git(t, bare, "update-ref", "refs/tags/fitness-check-gofmt-v1", other)
+			git(t, bare, "update-ref", "refs/tags/fitness-check-alpha-v1", other)
 			runScriptWith(t, clone, bare, "release-major.sh")
-			if got := tagCommit(bare, "fitness-check-gofmt-v1"); got != release {
+			if got := tagCommit(bare, "fitness-check-alpha-v1"); got != release {
 				t.Errorf("remote major tag = %q, want the release %q, moved by force", got, release)
 			}
 		}},
 		{"refused move names tag and never creates", func(t *testing.T) {
 			t.Parallel()
-			clone := releaseClone(t, "fix(gofmt): change gofmt", false, "cmd/fitness-check-gofmt/main.go")
+			clone := releaseClone(t, "fix(alpha): change alpha", false, sampleAlpha)
 			bare := remoteOf(t, clone)
 			first := cutRelease(t, clone, "1.0.0")
-			git(t, clone, "tag", "fitness-check-gofmt-v1", "HEAD~1")
+			git(t, clone, "tag", "fitness-check-alpha-v1", "HEAD~1")
 			git(t, clone, "push", "-q", "origin", "HEAD:refs/heads/main")
-			git(t, bare, "update-ref", "refs/tags/fitness-check-gofmt-v1", first)
-			git(t, clone, "tag", "-d", "fitness-check-gofmt-v1")
+			git(t, bare, "update-ref", "refs/tags/fitness-check-alpha-v1", first)
+			git(t, clone, "tag", "-d", "fitness-check-alpha-v1")
 			out, err := forbiddenMajor(t, clone, bare)
-			if err == nil || !strings.Contains(string(out), "could not move fitness-check-gofmt-v1") || strings.Contains(remoteCalls(t, bare), "-X POST") {
+			if err == nil || !strings.Contains(string(out), "could not move fitness-check-alpha-v1") || strings.Contains(remoteCalls(t, bare), "-X POST") {
 				t.Errorf("run = %v with %q, want an error naming the tag and no POST for an existing tag", err, out)
 			}
 		}},
@@ -925,24 +942,26 @@ func ranOurs(out, check string) bool {
 	return strings.Contains(out, "→ "+check+"\n") || strings.Contains(row(out, check), "skipped")
 }
 
-// changedClone clones this repo, appends a line to each file, commits, and
-// returns the clone with the commit before the change.
+// changedClone copies the sample repo, appends a line to each file, commits,
+// and returns the copy with the commit before the change.
 func changedClone(t *testing.T, files ...string) (string, string) {
 	t.Helper()
-	clone := filepath.Join(t.TempDir(), "repo")
-	if out, err := exec.Command("git", "clone", "-q", "--local", "..", clone).CombinedOutput(); err != nil {
-		t.Fatalf("git clone: %v\n%s", err, out)
-	}
-	base, err := exec.Command("git", "-C", clone, "rev-parse", "HEAD").Output()
-	mustDo(t, err)
+	return messageClone(t, "test(change): change files", files...)
+}
+
+// messageClone is changedClone with the commit message given.
+func messageClone(t *testing.T, message string, files ...string) (string, string) {
+	t.Helper()
+	clone := sampleCopy(t)
+	base := gitOut(t, clone, "rev-parse", "HEAD")
 	for _, file := range files {
 		f, err := os.OpenFile(filepath.Join(clone, file), os.O_APPEND|os.O_WRONLY, 0)
 		mustDo(t, err)
 		_, err = f.WriteString("\n// changed\n")
 		mustDo(t, errors.Join(err, f.Close()))
 	}
-	git(t, clone, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "test(change): change files")
-	return clone, string(base[:len(base)-1])
+	git(t, clone, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", message)
+	return clone, base
 }
 
 // changedChecks runs this checkout's scripts/changed-checks.sh in clone with
@@ -960,29 +979,14 @@ func changedChecks(t *testing.T, clone string, args ...string) []string {
 	return checks
 }
 
-// releaseClone changes files in a clone of this repo as one commit with the
-// message given. When tagged, every check gets a v1.0.0 tag on the commit
-// before the change, as if it had released there.
+// releaseClone changes files in a copy of the sample repo as one commit with
+// the message given. When tagged, every check keeps the sample's v1.0.0 tag on
+// the commit before the change, as if it had released there.
 func releaseClone(t *testing.T, message string, tagged bool, files ...string) string {
 	t.Helper()
-	clone, base := changedClone(t, files...)
-	git(t, clone, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--amend", "-m", message)
-	// The clone copies this checkout's tags, real releases included.
-	tags, err := exec.Command("git", "-C", clone, "tag", "-l").Output()
-	mustDo(t, err)
-	if names := strings.Fields(string(tags)); len(names) > 0 {
-		git(t, clone, append([]string{"tag", "-d"}, names...)...)
-	}
-	if tagged {
-		var refs strings.Builder
-		for _, check := range everyCheck(t, clone) {
-			fmt.Fprintf(&refs, "create refs/tags/fitness-check-%s-v1.0.0 %s\n", check, base)
-		}
-		tag := exec.Command("git", "-C", clone, "update-ref", "--stdin")
-		tag.Stdin = strings.NewReader(refs.String())
-		if out, err := tag.CombinedOutput(); err != nil {
-			t.Fatalf("git update-ref: %v\n%s", err, out)
-		}
+	clone, _ := messageClone(t, message, files...)
+	if !tagged {
+		git(t, clone, append([]string{"tag", "-d"}, strings.Fields(gitOut(t, clone, "tag", "-l"))...)...)
 	}
 	return clone
 }
@@ -1029,7 +1033,7 @@ func remoteOf(t *testing.T, clone string) string {
 	bare := filepath.Join(t.TempDir(), "remote.git")
 	git(t, clone, "init", "-q", "--bare", bare)
 	git(t, bare, "config", "receive.shallowUpdate", "true")
-	git(t, clone, "remote", "set-url", "origin", bare)
+	git(t, clone, "remote", "add", "origin", bare)
 	return bare
 }
 
@@ -1081,8 +1085,8 @@ func tagCommit(repo, tag string) string {
 func cutRelease(t *testing.T, clone, version string) string {
 	t.Helper()
 	git(t, clone, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "chore: release "+version)
-	git(t, clone, "tag", "fitness-check-gofmt-v"+version)
-	return tagCommit(clone, "fitness-check-gofmt-v"+version)
+	git(t, clone, "tag", "fitness-check-alpha-v"+version)
+	return tagCommit(clone, "fitness-check-alpha-v"+version)
 }
 
 // fakeGh puts the stand-in gh first on PATH, applying tag calls to the bare

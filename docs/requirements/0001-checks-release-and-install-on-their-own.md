@@ -21,7 +21,7 @@ Checks
          2. THEN it describes itself plus key defaults of any type
          3. THEN fitness runs it
 2. CI tests changes
-   1. GIVEN Developer changes a check
+   1. GIVEN Developer changes a check in a sample repo
    2. GIVEN its tests change
    3. GIVEN a shared helper changes
    4. GIVEN `go.mod` changes
@@ -29,11 +29,11 @@ Checks
          1. THEN it tests only checks the change can alter
       2. WHEN CI splits the suite into jobs
          1. THEN each root test runs once
-         2. THEN a changed check's own folder runs once in six shares
+         2. THEN a changed check's folder runs once in six shares
 3. Releases follow commits
-   1. GIVEN Developer has commits
+   1. GIVEN Developer has sample commits
       1. WHEN the release workflow plans the releases
-         1. THEN each changed check gets the bump its commits call for
+         1. THEN each changed check gets its commits' bump
          2. THEN no other check releases
 4. Archives ship per platform
    1. GIVEN Developer has a release tag for one check
@@ -58,5 +58,5 @@ Checks
          3. THEN a failed run names its command
 8. READMEs name checks
    1. GIVEN Developer has each check's README
-      1. WHEN the README test reads it
+      1. WHEN a test reads it
          1. THEN it holds its name plus summary plus links
