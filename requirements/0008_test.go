@@ -133,7 +133,7 @@ var movedChecks = []string{
 	"commit-attribution", "cspell", "dependency-currency", "doc-template", "duplicate-code",
 	"epic-structure", "eslint", "gitignore-why", "go-complexity", "go-test",
 	"go-test-coverage", "go-vet", "gofmt", "issue-checklist", "issue-link-once", "java-test",
-	"java-version", "local-branch", "localized-text", "markdown-filename-camel-case",
+	"java-version", "local-branch", "localized-text", "markdown-allowlist", "markdown-filename-camel-case",
 	"markdown-filename-kebab-case", "markdown-links", "markdown-no-bold-italic",
 	"mermaid-callout-why", "mermaid-callouts", "mermaid-diagram-prose",
 	"mermaid-diagram-table-gap", "mermaid-legend", "mermaid-level-bleed", "mermaid-syntax",

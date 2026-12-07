@@ -50,10 +50,10 @@ C4Component
     Rel(check_programs, internal_sharedconf, "O")
     Rel(check_programs, internal_spell, "P")
     Rel(check_programs, internal_clonedetect, "Q")
-    Rel(check_programs, internal_mdfilename, "R")
-    Rel(check_programs, internal_diagrams, "S")
-    Rel(check_programs, internal_textfile, "T")
-    Rel(check_programs, internal_requirement, "U")
+    Rel(check_programs, internal_requirement, "R")
+    Rel(check_programs, internal_mdfilename, "S")
+    Rel(check_programs, internal_diagrams, "T")
+    Rel(check_programs, internal_textfile, "U")
     Rel(internal_architecture, internal_requirement, "V")
     Rel(internal_architecture, internal_lang, "W")
     Rel(internal_architecture, internal_units, "X")
@@ -152,10 +152,10 @@ Numbers on nodes and letters on arrows match the callout table. Fitness writes e
 | O | `Check programs` imports `internal/sharedconf`. | [cmd/fitness-check-cspell/main.go](../../cmd/fitness-check-cspell/main.go#L15) proves it. |
 | P | `Check programs` imports `internal/spell`. | [cmd/fitness-check-cspell/main.go](../../cmd/fitness-check-cspell/main.go#L16) proves it. |
 | Q | `Check programs` imports `internal/clonedetect`. | [cmd/fitness-check-duplicate-code/main.go](../../cmd/fitness-check-duplicate-code/main.go#L9) proves it. |
-| R | `Check programs` imports `internal/mdfilename`. | [cmd/fitness-check-markdown-filename-camel-case/main.go](../../cmd/fitness-check-markdown-filename-camel-case/main.go#L5) proves it. |
-| S | `Check programs` imports `internal/diagrams`. | [cmd/fitness-check-mermaid-callout-why/main.go](../../cmd/fitness-check-mermaid-callout-why/main.go#L7) proves it. |
-| T | `Check programs` imports `internal/textfile`. | [cmd/fitness-check-no-certain-characters/code.go](../../cmd/fitness-check-no-certain-characters/code.go#L8) proves it. |
-| U | `Check programs` imports `internal/requirement`. | [cmd/fitness-check-prose-budget/main.go](../../cmd/fitness-check-prose-budget/main.go#L11) proves it. |
+| R | `Check programs` imports `internal/requirement`. | [cmd/fitness-check-markdown-allowlist/main.go](../../cmd/fitness-check-markdown-allowlist/main.go#L16) proves it. |
+| S | `Check programs` imports `internal/mdfilename`. | [cmd/fitness-check-markdown-filename-camel-case/main.go](../../cmd/fitness-check-markdown-filename-camel-case/main.go#L5) proves it. |
+| T | `Check programs` imports `internal/diagrams`. | [cmd/fitness-check-mermaid-callout-why/main.go](../../cmd/fitness-check-mermaid-callout-why/main.go#L7) proves it. |
+| U | `Check programs` imports `internal/textfile`. | [cmd/fitness-check-no-certain-characters/code.go](../../cmd/fitness-check-no-certain-characters/code.go#L8) proves it. |
 | V | `internal/architecture` imports `internal/requirement`. | [internal/architecture/actors.go](../../internal/architecture/actors.go#L7) proves it. |
 | W | `internal/architecture` imports `internal/lang`. | [internal/architecture/derive.go](../../internal/architecture/derive.go#L8) proves it. |
 | X | `internal/architecture` imports `internal/units`. | [internal/architecture/derive.go](../../internal/architecture/derive.go#L12) proves it. |
