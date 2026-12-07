@@ -15,7 +15,7 @@ runs of the program
 ## Requirements
 
 1. Local branch declares itself and refuses to judge alone
-   1. GIVEN Developer has the `local-branch` program built from its code as it is now
+   1. GIVEN Developer has the `local-branch` program built from its code on this run
       1. WHEN it is asked to describe itself
          1. THEN it declares the `local-branch` check
          2. THEN it declares the scope `github`

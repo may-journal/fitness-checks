@@ -15,7 +15,7 @@ checks compared
 ## Requirements
 
 1. Describe answers are compared
-   1. GIVEN Developer has a check released at a tag before a commit
+   1. GIVEN Developer has a small check released at a tag before a commit
       1. WHEN its `--describe` answer is unchanged since the tag
          1. THEN the comparison prints identical
          2. THEN it exits 0
