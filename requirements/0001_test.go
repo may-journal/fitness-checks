@@ -128,11 +128,9 @@ func Test0001_2(t *testing.T) {
 		}},
 		{"0001.2.1 test script builds vets and tests one check", func(t *testing.T) {
 			t.Parallel()
-			script, err := filepath.Abs(filepath.Join("..", "scripts", "test-check.sh"))
-			mustDo(t, err)
-			out, err := exec.Command(script, "gofmt").CombinedOutput()
-			if err != nil || !strings.Contains(string(out), `{"name":"gofmt"`) {
-				t.Errorf("test-check.sh gofmt: %v\n%s", err, out)
+			out, err := exec.Command(filepath.Join(sampleCopy(t), "scripts", "test-check.sh"), "alpha").CombinedOutput()
+			if err != nil || !strings.Contains(string(out), `{"name":"alpha"`) || !strings.Contains(string(out), "internal/shared") {
+				t.Errorf("test-check.sh alpha: %v\n%s", err, out)
 			}
 		}},
 		{"0001.2.2 each root test runs once", func(t *testing.T) {
@@ -948,6 +946,12 @@ func ranOurs(out, check string) bool {
 // and returns the copy with the commit before the change.
 func changedClone(t *testing.T, files ...string) (string, string) {
 	t.Helper()
+	return messageClone(t, "test(change): change files", files...)
+}
+
+// messageClone is changedClone with the commit message given.
+func messageClone(t *testing.T, message string, files ...string) (string, string) {
+	t.Helper()
 	clone := sampleCopy(t)
 	base := gitOut(t, clone, "rev-parse", "HEAD")
 	for _, file := range files {
@@ -956,7 +960,7 @@ func changedClone(t *testing.T, files ...string) (string, string) {
 		_, err = f.WriteString("\n// changed\n")
 		mustDo(t, errors.Join(err, f.Close()))
 	}
-	git(t, clone, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "test(change): change files")
+	git(t, clone, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", message)
 	return clone, base
 }
 
@@ -980,8 +984,7 @@ func changedChecks(t *testing.T, clone string, args ...string) []string {
 // the commit before the change, as if it had released there.
 func releaseClone(t *testing.T, message string, tagged bool, files ...string) string {
 	t.Helper()
-	clone, _ := changedClone(t, files...)
-	git(t, clone, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--amend", "-m", message)
+	clone, _ := messageClone(t, message, files...)
 	if !tagged {
 		git(t, clone, append([]string{"tag", "-d"}, strings.Fields(gitOut(t, clone, "tag", "-l"))...)...)
 	}

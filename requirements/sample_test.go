@@ -22,16 +22,17 @@ const (
 var sampleChecks = []string{"alpha", "beta", "gamma"}
 
 // sampleFiles is three checks, alpha and beta sharing a helper with a word
-// list, plus this module's go.mod, go.sum and release scripts.
+// list, plus this module's go.mod, go.sum and release scripts. The checks
+// print with os alone, so each links small.
 func sampleFiles() (map[string]string, error) {
 	files := map[string]string{
 		sampleAlpha:                      "package main\n\nimport \"github.com/may-journal/fitness-checks/internal/shared\"\n\nfunc main() { shared.Describe(\"alpha\") }\n",
 		"cmd/fitness-check-beta/main.go": "package main\n\nimport \"github.com/may-journal/fitness-checks/internal/shared\"\n\nfunc main() { shared.Describe(\"beta\") }\n",
 		"cmd/fitness-check-gamma/main.go": `package main
 
-import "fmt"
+import "os"
 
-func main() { fmt.Println("{\"name\":\"gamma\",\"scope\":\"files\",\"files\":\"\\\\.md$\"}") }
+func main() { os.Stdout.WriteString("{\"name\":\"gamma\",\"scope\":\"files\",\"files\":\"\\\\.md$\"}\n") }
 `,
 		sampleTest: "package requirements\n\nimport \"testing\"\n\nfunc Test0001_1(t *testing.T) {}\n",
 		sampleHelper: `// Package shared describes the sample checks.
@@ -39,7 +40,7 @@ package shared
 
 import (
 	_ "embed"
-	"fmt"
+	"os"
 )
 
 //go:embed words/list.txt
@@ -47,14 +48,14 @@ var words string
 
 // Describe prints the describe line of the check name.
 func Describe(name string) {
-	fmt.Printf("{\"name\":%q,\"scope\":\"files\",\"files\":\"\\\\.txt$\"}\n", name)
+	os.Stdout.WriteString("{\"name\":\"" + name + "\",\"scope\":\"files\",\"files\":\"\\\\.txt$\"}\n")
 	_ = words
 }
 `,
 		sampleWords:             "alpha\nbeta\n",
 		"tests/requirements.sh": "#!/bin/sh\n",
 	}
-	for _, kept := range []string{"go.mod", "go.sum", "scripts/release-build.sh", "scripts/describe-patterns/main.go"} {
+	for _, kept := range []string{"go.mod", "go.sum", "scripts/release-build.sh", "scripts/describe-patterns/main.go", "scripts/test-check.sh"} {
 		data, err := os.ReadFile(filepath.Join("..", kept))
 		if err != nil {
 			return nil, err
