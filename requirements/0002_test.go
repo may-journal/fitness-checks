@@ -346,7 +346,7 @@ markdown-filename-kebab-case markdown-links
 markdown-no-bold-italic mermaid-callout-why mermaid-callouts
 mermaid-diagram-prose mermaid-diagram-table-gap mermaid-legend
 mermaid-level-bleed mermaid-syntax no-certain-characters no-contrastive-reframing no-fitness-front-matter
-no-plans-dir open-questions plan-structure
+no-plans-dir open-questions perf-vs-main plan-structure
 plan-trailer pr-closes-issue pr-structure prose-budget read-repo-first readme-behavior
 release-changelog repeated-string-literals requirements requirements-changed
 semantic-commit swift-storybook-requirements text-readability toggle-owned-variants workflow-ref-exists workflow-reporting
