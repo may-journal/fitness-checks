@@ -24,11 +24,14 @@ cd "$(dirname "$0")/.."
 folders() {
   names="$(printf '%s' "${1:-}" | tr -d '[]"' | tr ',' ' ')"
   [ -n "${1:-}" ] || names="$(ls -d cmd/fitness-check-* | sed 's|^cmd/fitness-check-||')"
+  # One grep names the first name that is no check name.
+  # shellcheck disable=SC2086
+  bad="$(printf '%s\n' $names | grep -vxE '[a-z0-9-]+' | head -n 1)"
+  if [ -n "$names" ] && [ -n "$bad" ]; then
+    echo "requirement-shard.sh: $bad is not a check name" >&2
+    exit 1
+  fi
   for name in $names; do
-    printf '%s\n' "$name" | grep -qxE '[a-z0-9-]+' || {
-      echo "requirement-shard.sh: $name is not a check name" >&2
-      exit 1
-    }
     if [ -d "cmd/fitness-check-$name/requirements" ]; then
       echo "./cmd/fitness-check-$name/requirements"
     fi
@@ -70,9 +73,12 @@ if [ "${1:-}" = checks ]; then
     exit 1
   }
   all="$(folders "${2:-}")" || exit 1
-  for folder in $all; do
-    printf '%012d\t%s\n' "$(cat "$folder"/*_test.go | wc -c)" "$folder"
-  done | sort -t"$(printf '\t')" -k1,1r -k2,2 | awk -v i="$i" -v n="$n" -F'\t' '
+  # One wc reads the size of every test file, summed per folder; a folder with none counts 0.
+  # shellcheck disable=SC2046
+  wc -c $(for folder in $all; do printf '%s/*_test.go ' "$folder"; done) < /dev/null 2> /dev/null | all="$all" awk '
+    BEGIN { split(ENVIRON["all"], names); for (k in names) size[names[k]] += 0 }
+    index($2, "/") { folder = $2; sub(/\/[^\/]*$/, "", folder); size[folder] += $1 }
+    END { for (f in size) printf "%012d\t%s\n", size[f], f }' | sort -t"$(printf '\t')" -k1,1r -k2,2 | awk -v i="$i" -v n="$n" -F'\t' '
     {
       lightest = 1
       for (s = 2; s <= n; s++) if (load[s] < load[lightest]) lightest = s

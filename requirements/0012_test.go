@@ -8,9 +8,10 @@ import (
 	"testing"
 )
 
-// describing is a check program whose --describe answer says summary.
+// describing is a check program whose --describe answer says summary. It
+// prints with os alone, so it links small.
 func describing(summary string) string {
-	return "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(`{\"name\":\"demo\",\"summary\":\"" + summary + "\"}`)\n}\n"
+	return "package main\n\nimport \"os\"\n\nfunc main() {\n\tos.Stdout.WriteString(`{\"name\":\"demo\",\"summary\":\"" + summary + "\"}` + \"\\n\")\n}\n"
 }
 
 // compared runs scripts/describe-diff.sh in a repo that tagged the demo check

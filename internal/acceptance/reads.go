@@ -17,7 +17,6 @@ func ReadsOnly(t *testing.T, check, read, unread string) {
 	program := filepath.Join(t.TempDir(), checkkit.BinPrefix+check)
 	build := exec.Command("go", "build", "-o", program, "./cmd/"+checkkit.BinPrefix+check)
 	build.Dir = moduleRoot(t)
-	MustDo(t, ReadBuildInputs(build.Dir, "./cmd/"+checkkit.BinPrefix+check))
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("go build %s: %v\n%s", check, err, out)
 	}

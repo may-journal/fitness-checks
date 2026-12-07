@@ -10,11 +10,13 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
+	"github.com/may-journal/fitness-runner/go/pkg/par"
 	"github.com/may-journal/fitness-runner/go/pkg/walkfs"
 )
 
@@ -43,22 +45,41 @@ var checkReadme = regexp.MustCompile(`(?:^|/)cmd/fitness-check-([a-z0-9-]+)/READ
 const describeTimeout = 20 * time.Second
 
 func run(root string, _ []string) (checkkit.Result, error) {
+	var readmes []string
+	for _, rel := range walkfs.InScope(walkfs.FilesByExt(root, "README.md")) {
+		if path.Base(rel) == "README.md" {
+			readmes = append(readmes, rel)
+		}
+	}
+	// Each README is judged beside the others, since a check's README waits
+	// on its program's --describe answer.
+	judged := par.Map(len(readmes), 0, func(i int) verdict { return judgeFile(root, readmes[i]) })
 	var errs, info []string
 	files := 0
-	for _, rel := range walkfs.InScope(walkfs.FilesByExt(root, "README.md")) {
-		if path.Base(rel) != "README.md" {
-			continue
+	for _, v := range judged {
+		if v.read {
+			files++
 		}
-		raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
-		if err != nil {
-			info = append(info, walkfs.Unreadable(rel, err))
-			continue
-		}
-		files++
-		found, note := judge(root, rel, string(raw))
-		errs, info = append(errs, found...), append(info, note...)
+		errs, info = append(errs, v.errs...), append(info, v.info...)
 	}
 	return checkkit.Result{Ok: len(errs) == 0, Errors: append([]string{}, errs...), FilesChecked: files, Info: info}, nil
+}
+
+// verdict is what one README earned: whether it was read, its errors and
+// the notes about what could not be judged.
+type verdict struct {
+	read       bool
+	errs, info []string
+}
+
+// judgeFile reads and judges the README at rel.
+func judgeFile(root, rel string) verdict {
+	raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+	if err != nil {
+		return verdict{info: []string{walkfs.Unreadable(rel, err)}}
+	}
+	errs, info := judge(root, rel, string(raw))
+	return verdict{read: true, errs: errs, info: info}
 }
 
 // judge lists the errors of one README, and the notes about what it could
@@ -297,10 +318,14 @@ func leaves(keys []configKey) []configKey {
 	return out
 }
 
+// installedChecks maps each installed check program to its path, found once
+// for every README as the engine finds them.
+var installedChecks = sync.OnceValue(checkkit.Discover)
+
 // describe runs the installed program of check name, found as the engine
 // finds it, and decodes what its --describe prints.
 func describe(name string) (described, error) {
-	installed, found := checkkit.Discover()[name]
+	installed, found := installedChecks()[name]
 	if !found {
 		return described{}, fmt.Errorf("no program fitness-check-%s is installed", name)
 	}
