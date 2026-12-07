@@ -33,7 +33,7 @@ Run `fitness explain issue-kind-label` for what each key does. This sets each ke
 ```json
 {
   "issueKindLabel": {
-    "prefixes": {"[Plan]": "Plan", "[Epic]": "Epic", "[ADR]": "ADR"}
+    "prefixes": {"[ADR]": "ADR", "[Epic]": "Epic", "[Plan]": "Plan"}
   }
 }
 ```
