@@ -29,7 +29,7 @@ func main() {
 		Describe: checkkit.Describe{
 			Name:  "markdown-allowlist",
 			Scope: checkkit.ScopeFiles,
-			Files: match.Any(match.Exts(append(slices.Clone(textExts), golang.Ext)...), match.Base(config.FileName, ".gitattributes", ".gitignore")),
+			Files: match.Any(match.Fold(match.Exts(textExts...)), match.Exts(golang.Ext), match.Base(config.FileName, ".gitattributes", ".gitignore")),
 		},
 		Run: run,
 	})
@@ -54,7 +54,7 @@ func run(root string, _ []string) (checkkit.Result, error) {
 		return checkkit.Fail(0, err.Error()), nil
 	}
 	texts := walkfs.WithoutGenerated(root, textFiles(files))
-	placed := placer{allow: allow, roots: packages.Roots(), embedded: embedded(root, files)}
+	placed := placer{allow: allow, roots: packages.Roots(), embedded: embedded(root, files, texts)}
 	var found []checkkit.Finding
 	for _, f := range texts {
 		if !placed.allowed(f) {
@@ -111,14 +111,16 @@ type placer struct {
 	embedded map[string]bool
 }
 
-// allowed reports whether code embeds f, f sits in a requirement folder, or
-// a glob matches it. A glob matches from the repo root or the package root.
+// allowed reports whether code embeds f, a requirement folder holds it, or
+// a glob matches it. Globs match in any case, from the repo or package root.
 func (p placer) allowed(f string) bool {
 	if p.embedded[f] || requirement.InDocs(p.roots, f) {
 		return true
 	}
-	inPackage := packages.Rel(packages.Of(p.roots, f), f)
+	lower := strings.ToLower(f)
+	inPackage := strings.ToLower(packages.Rel(packages.Of(p.roots, f), f))
 	return slices.ContainsFunc(p.allow, func(g string) bool {
-		return doublestar.MatchUnvalidated(g, f) || doublestar.MatchUnvalidated(g, inPackage)
+		g = strings.ToLower(g)
+		return doublestar.MatchUnvalidated(g, lower) || doublestar.MatchUnvalidated(g, inPackage)
 	})
 }

@@ -80,12 +80,15 @@ func Test0001_1(t *testing.T) {
 			"py/requirements-dev.txt":                     "flask\n",
 			"native/CMakeLists.txt":                       "project(x)\n",
 			"web/robots.txt":                              "User-agent: *\n",
+			"docs/Readme.md":                              "# Docs\n",
+			"llms.txt":                                    "# Project\n",
+			"VERSION.txt":                                 "1.0.0\n",
 			".fitnessrc.json":                             `{"packages": ["cmd/tool"]}`,
 			"cmd/tool/docs/requirements/0001-it-runs.md":  "# 0001 It Runs\n",
 			"cmd/tool/docs/architecture/03-components.md": "# Components\n",
 		}
 		out, code := allowlist(t, files)
-		passes(t, out, code, "src/README.md", "docs/architecture.md", "LICENSE.txt", "tests/fixtures/input.md", "web/robots.txt", "cmd/tool/docs/requirements/0001-it-runs.md")
+		passes(t, out, code, "src/README.md", "docs/architecture.md", "LICENSE.txt", "tests/fixtures/input.md", "web/robots.txt", "cmd/tool/docs/requirements/0001-it-runs.md", "docs/Readme.md", "VERSION.txt")
 	})
 	t.Run("0001.1.3 embedded, untracked and generated files pass", func(t *testing.T) {
 		t.Parallel()
@@ -100,6 +103,15 @@ func Test0001_1(t *testing.T) {
 		acceptance.Write(t, repo, map[string]string{".gitignore": "scratch/\n", "scratch/notes.md": "# Notes\n"})
 		out, code := acceptance.Fitness(t, repo, nil, "markdown-allowlist")
 		passes(t, out, code, "internal/words/dict/en.txt", "internal/words/my words.txt", "internal/words/notes/deep/a.md", "gen/api.md", "scratch/notes.md")
+		out, code = allowlist(t, map[string]string{
+			"internal/pages/pages.go":       "package pages\n\nimport \"embed\"\n\n//go:embed\tdocs\nvar FS embed.FS\n",
+			"internal/pages/docs/ok.md":     "# OK\n",
+			"internal/pages/docs/_draft.md": "# Draft\n",
+		})
+		acceptance.Sees(t, out, code, 1, "internal/pages/docs/_draft.md: "+why)
+		if strings.Contains(out, "internal/pages/docs/ok.md:") {
+			t.Errorf("a tab-led //go:embed names internal/pages/docs/ok.md, yet it was reported:\n%s", out)
+		}
 	})
 }
 

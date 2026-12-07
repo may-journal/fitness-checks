@@ -24,6 +24,6 @@ var checkKeys = map[string]map[string]any{
 	"markdown-allowlist": {"markdownAllowlist.allow": []any{
 		"**/README.md", "docs/architecture*", "docs/architecture*/**", "docs/requirements/**",
 		"LICENSE*", "CHANGELOG.md", "changelog/**", "tests/**", ".github/**",
-		"**/testdata/**", "**/fastlane/**", "**/requirements*.txt", "**/CMakeLists.txt", "**/robots.txt",
+		"**/testdata/**", "**/fastlane/**", "**/requirements*.txt", "**/CMakeLists.txt", "**/robots.txt", "**/llms.txt", "**/version.txt",
 	}},
 }

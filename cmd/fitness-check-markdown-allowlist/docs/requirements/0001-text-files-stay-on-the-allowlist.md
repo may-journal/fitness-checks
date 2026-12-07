@@ -20,10 +20,11 @@ Markdown and text files
          1. THEN it fails naming the path
          2. THEN it says why the rule exists
          3. THEN it names the next step
-      2. WHEN files sit at a default place or in a package requirement folder
+      2. WHEN files sit at a default place in any case or in a package requirement folder
          1. THEN they pass
       3. WHEN a Go comment embeds a file or git does not track it or marks it `linguist-generated`
          1. THEN that file passes too
+         2. THEN a `_` or `.` name below a folder it embeds without `all:` still fails
 2. A repo sets its own allowlist
    1. GIVEN Developer has a repo with `.fitnessrc.json`
       1. WHEN `markdownAllowlist.allow` lists globs

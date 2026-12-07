@@ -33,6 +33,8 @@ var defaults = fileConfig{MarkdownAllowlist: options{Allow: []string{
 	"**/requirements*.txt",
 	"**/CMakeLists.txt",
 	"**/robots.txt",
+	"**/llms.txt",
+	"**/version.txt",
 }}}
 
 // configSource is this file, whose doc comments describe each key.

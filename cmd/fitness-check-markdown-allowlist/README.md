@@ -10,7 +10,7 @@ Keeps Markdown and text files where a repo allows them, so its text holds one co
 
 Markdown means any ending GitHub renders, in any case.
 
-Each glob matches a path from the repo root, or from the package root that owns it, with [doublestar](https://github.com/bmatcuk/doublestar) syntax. A repo's `markdownAllowlist.allow` replaces the default list. A file in a requirement folder that the `requirements` check reads always passes. So does a file a Go `//go:embed` comment names outside `testdata`, one git does not track, and one `.gitattributes` marks `linguist-generated`.
+Each glob matches a path from the repo root, or from the package root that owns it, with [doublestar](https://github.com/bmatcuk/doublestar) syntax. Globs match in any case, and a repo's `markdownAllowlist.allow` replaces the default list. A file in a requirement folder that the `requirements` check reads always passes. So does a file a Go `//go:embed` comment names outside `testdata`, one git does not track, and one `.gitattributes` marks `linguist-generated`.
 
 ## Example
 
@@ -37,7 +37,9 @@ Run `fitness explain markdown-allowlist` for what each key does. This sets each 
       "**/fastlane/**",
       "**/requirements*.txt",
       "**/CMakeLists.txt",
-      "**/robots.txt"
+      "**/robots.txt",
+      "**/llms.txt",
+      "**/version.txt"
     ]
   }
 }
