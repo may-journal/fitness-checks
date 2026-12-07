@@ -156,10 +156,28 @@ func Test0001_3(t *testing.T) {
 		out, code := acceptance.Fitness(t, repo, acceptance.PullRequestEnv, "markdown-allowlist")
 		passes(t, out, code, "AGENTS.md")
 	})
-	t.Run("0001.3.2 a whole-repo scan names the stray file", func(t *testing.T) {
+	t.Run("0001.3.2 a whole-repo scan or a change to what decides the allowlist names the stray file", func(t *testing.T) {
 		t.Parallel()
 		repo := onBranch(t, map[string]string{"README.md": "# Happy\n\nMore words.\n"})
 		out, code := acceptance.Fitness(t, repo, nil, "markdown-allowlist")
 		acceptance.Sees(t, out, code, 1, "AGENTS.md: "+why)
+		for _, change := range []map[string]string{
+			{".fitnessrc.json": `{"markdownAllowlist": {"allow": ["**/README.md", "CHANGELOG.md"]}}`},
+			{".gitattributes": "*.png binary\n"},
+			{"src/main.go": "package main\n"},
+		} {
+			repo := onBranch(t, change)
+			out, code := acceptance.Fitness(t, repo, acceptance.PullRequestEnv, "markdown-allowlist")
+			acceptance.Sees(t, out, code, 1, "AGENTS.md: "+why)
+		}
+	})
+	t.Run("0001.3.3 a stray file the branch adds fails alone", func(t *testing.T) {
+		t.Parallel()
+		repo := onBranch(t, map[string]string{"NOTES.md": "# Notes\n"})
+		out, code := acceptance.Fitness(t, repo, acceptance.PullRequestEnv, "markdown-allowlist")
+		acceptance.Sees(t, out, code, 1, "NOTES.md: "+why)
+		if strings.Contains(out, "AGENTS.md:") {
+			t.Errorf("the branch leaves AGENTS.md untouched, yet it was reported:\n%s", out)
+		}
 	})
 }

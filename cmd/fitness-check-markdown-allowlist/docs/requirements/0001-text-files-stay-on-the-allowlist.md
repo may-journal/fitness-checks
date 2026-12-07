@@ -35,5 +35,7 @@ Markdown and text files
    1. GIVEN Developer has a branch off main where main holds a file outside the allowlist
       1. WHEN the branch leaves that file untouched
          1. THEN the check passes
-      2. WHEN the run scans the whole repo
+      2. WHEN the run scans the whole repo or the branch changes `.fitnessrc.json` or `.gitattributes` or `.gitignore` or a Go file
          1. THEN that file fails
+      3. WHEN the branch adds another file outside the allowlist
+         1. THEN the added file fails alone

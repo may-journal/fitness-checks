@@ -29,7 +29,7 @@ func main() {
 		Describe: checkkit.Describe{
 			Name:  "markdown-allowlist",
 			Scope: checkkit.ScopeFiles,
-			Files: match.Any(match.Fold(match.Exts(textExts...)), match.Exts(golang.Ext), match.Base(config.FileName, ".gitattributes", ".gitignore")),
+			Files: match.Any(match.Fold(match.Exts(textExts...)), match.Exts(golang.Ext), match.Base(rulesFiles...)),
 		},
 		Run: run,
 	})
@@ -53,8 +53,7 @@ func run(root string, _ []string) (checkkit.Result, error) {
 	if err != nil {
 		return checkkit.Fail(0, err.Error()), nil
 	}
-	// A scoped run, such as a pull request, judges only its own files.
-	texts := walkfs.InScope(walkfs.WithoutGenerated(root, textFiles(files)))
+	texts := inScope(walkfs.WithoutGenerated(root, textFiles(files)))
 	placed := placer{allow: allow, roots: packages.Roots(), embedded: embedded(root, files, texts)}
 	var found []checkkit.Finding
 	for _, f := range texts {
