@@ -27,4 +27,12 @@ var checkKeys = map[string]map[string]any{
 		"LICENSE*", "CHANGELOG.md", "changelog/**", "tests/**", ".github/**",
 		"**/testdata/**", "**/fastlane/**", "**/requirements*.txt", "**/CMakeLists.txt", "**/robots.txt", "**/llms.txt", "**/version.txt",
 	}},
+	"no-inline-scripts": {
+		"noInlineScripts.interpreters": []any{"python", "python3", "node", "nodejs", "deno", "bun", "ruby", "perl", "php",
+			"lua", "bash", "sh", "zsh", "dash", "ksh", "fish"},
+		"noInlineScripts.scriptsDir": "scripts",
+		"noInlineScripts.dataExtensions": []any{".md", ".json", ".jsonl", ".txt", ".yml", ".yaml", ".toml", ".csv", ".tsv",
+			".xml", ".html", ".svg", ".diff", ".patch"},
+	},
+	"issue-kind-label": {"issueKindLabel.prefixes": map[string]any{"[ADR]": "ADR", "[Epic]": "Epic", "[Plan]": "Plan"}},
 }
