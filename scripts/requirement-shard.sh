@@ -10,7 +10,7 @@ if [ "${1:-}" = suite ]; then
   if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
     echo true
   elif git diff --name-only "$base" HEAD |
-    grep -qE '^(go\.(mod|sum)|tests/|\.github/workflows/checks\.yml|scripts/(release-build|measure-checks|check-binary-sizes|requirement-shard)\.sh)'; then
+    grep -qE '^(go\.(mod|sum)|tests/|\.github/workflows/checks\.yml|scripts/(release-build|requirement-shard)\.sh)'; then
     echo true
   else
     echo false
