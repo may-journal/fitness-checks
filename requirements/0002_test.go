@@ -164,7 +164,7 @@ func Test0002_2(t *testing.T) {
 			repo := example(t, "happyRepo", nil)
 			out, _ := fitness(t, repo, nil)
 			cells := rowCells(out)
-			want := strings.Fields(catalogRows)
+			want := catalogRows()
 			if len(cells) != len(want) {
 				t.Fatalf("fitness printed %d rows, want %d:\n%s", len(cells), len(want), out)
 			}
@@ -331,41 +331,46 @@ func Test0002_6(t *testing.T) {
 
 // cspell:ignore zorbleflux trimpath
 
-// catalogRows is the result row order: sorted repo-wide checks, then each
-// sorted Go, Swift, Node and Java module's checks.
-const catalogRows = `
-adr-as-issue adr-checks
-architecture-actors architecture-code architecture-components
-architecture-containers architecture-contract architecture-journey
-architecture-model-go architecture-model-java architecture-model-node architecture-model-swift
-build-output-untracked changelog changelog-bullets changelog-updated
-comment-structure commit-attribution cspell doc-template duplicate-code
-epic-structure gitignore-why issue-checklist issue-link-once local-branch
-markdown-allowlist markdown-filename-camel-case
-markdown-filename-kebab-case markdown-links
-markdown-no-bold-italic mermaid-callout-why mermaid-callouts
-mermaid-diagram-prose mermaid-diagram-table-gap mermaid-legend
-mermaid-level-bleed mermaid-syntax no-certain-characters no-contrastive-reframing no-fitness-front-matter
-no-plans-dir open-questions perf-vs-main plan-structure
-plan-trailer pr-closes-issue pr-structure prose-budget read-repo-first readme-behavior
-release-changelog repeated-string-literals requirements requirements-changed
-semantic-commit swift-storybook-requirements text-readability toggle-owned-variants workflow-ref-exists workflow-reporting
-workflow-scripts
-go-complexity go-test go-vet gofmt
-localized-text swiftlint
-dependency-currency eslint no-eslint-disable node-version prettier
-vitest-coverage-exclude vitest-coverage-full
-checkstyle java-test java-version spotless`
+// moduleChecks are each Go, Swift, Node and Java module's checks, in the
+// order the catalog lists the languages after the repo-wide checks.
+var moduleChecks = [][]string{
+	{"go-complexity", "go-test", "go-vet", "gofmt"},
+	{"localized-text", "swiftlint"},
+	{"dependency-currency", "eslint", "no-eslint-disable", "node-version", "prettier", "vitest-coverage-exclude", "vitest-coverage-full"},
+	{"checkstyle", "java-test", "java-version", "spotless"},
+}
+
+// catalogRows is the result row order: the sorted repo-wide checks, which are
+// every catalog check no module owns, then each module's sorted checks.
+func catalogRows() []string {
+	modules := slices.Concat(moduleChecks...)
+	rows := slices.DeleteFunc(catalogChecks(), func(name string) bool { return slices.Contains(modules, name) })
+	for _, group := range moduleChecks {
+		rows = append(rows, slices.Sorted(slices.Values(group))...)
+	}
+	return rows
+}
+
+// installedChecks names each check this repo installs, one per folder under
+// cmd, so adding a check changes no test. It is empty when no folder is found.
+func installedChecks() []string {
+	folders, _ := filepath.Glob(filepath.Join("..", "cmd", "fitness-check-*"))
+	names := make([]string, len(folders))
+	for i, f := range folders {
+		names[i] = strings.TrimPrefix(filepath.Base(f), "fitness-check-")
+	}
+	return names
+}
 
 // allPassed is the summary of a run where every installed check passed.
 func allPassed() string {
-	return fmt.Sprintf("All %d checks passed", len(strings.Fields(catalogRows)))
+	return fmt.Sprintf("All %d checks passed", len(catalogChecks()))
 }
 
 // passedOf is the summary count of a run where all but notPassed installed
 // checks passed.
 func passedOf(notPassed int) string {
-	n := len(strings.Fields(catalogRows))
+	n := len(catalogChecks())
 	return fmt.Sprintf("%d of %d checks passed", n-notPassed, n)
 }
 
@@ -742,4 +747,13 @@ func failedChecks(out string) []string {
 		}
 	}
 	return failed
+}
+
+// byNameChecks are the installed checks the catalog leaves out, since each
+// runs only when named.
+var byNameChecks = []string{byNameOnly}
+
+// catalogChecks are the installed checks a full run lists.
+func catalogChecks() []string {
+	return slices.DeleteFunc(installedChecks(), func(name string) bool { return slices.Contains(byNameChecks, name) })
 }

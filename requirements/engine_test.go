@@ -26,7 +26,7 @@ import (
 // allPassedWith is the summary of an all-passing run with extra checks beyond
 // the bundled catalog (negative when some are off).
 func allPassedWith(extra int) string {
-	return fmt.Sprintf("All %d checks passed", len(strings.Fields(catalogRows))+extra)
+	return fmt.Sprintf("All %d checks passed", len(catalogChecks())+extra)
 }
 
 // branchAnswer is the saved result of the filtered open-PR request.

@@ -27,7 +27,7 @@ Checks
    2. GIVEN no checks are chosen
       1. WHEN the installed checks run in that repo
          1. THEN each passes judging no file
-         2. THEN each installed check is listed once in its catalog order
+         2. THEN each catalog check under cmd is listed once in its catalog order
       2. WHEN a check reads an XcodeGen target that lists a resource beside its code
          1. THEN it lists no error for the resource
 3. Unreadable inputs are skipped

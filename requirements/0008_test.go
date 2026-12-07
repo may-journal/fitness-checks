@@ -121,37 +121,12 @@ func readText(t *testing.T, folder, file string) string {
 	return string(data)
 }
 
-// movedChecks are the checks whose rule is their README, which each batch of
-// the move to Markdown grows.
-var movedChecks = []string{
-	"adr-as-issue", "adr-checks", "architecture-actors", "architecture-code",
-	"architecture-components", "architecture-containers", "architecture-contract",
-	"architecture-journey",
-	"architecture-model-go", "architecture-model-java", "architecture-model-node", "architecture-model-swift",
-	"build-output-untracked",
-	"changelog", "changelog-bullets", "changelog-updated", "checkstyle", "comment-structure",
-	"commit-attribution", "cspell", "dependency-currency", "doc-template", "duplicate-code",
-	"epic-structure", "eslint", "gitignore-why", "go-complexity", "go-test",
-	"go-test-coverage", "go-vet", "gofmt", "issue-checklist", "issue-link-once", "java-test",
-	"java-version", "local-branch", "localized-text", "markdown-allowlist", "markdown-filename-camel-case",
-	"markdown-filename-kebab-case", "markdown-links", "markdown-no-bold-italic",
-	"mermaid-callout-why", "mermaid-callouts", "mermaid-diagram-prose",
-	"mermaid-diagram-table-gap", "mermaid-legend", "mermaid-level-bleed", "mermaid-syntax",
-	"no-certain-characters", "no-contrastive-reframing", "no-eslint-disable", "no-fitness-front-matter",
-	"no-plans-dir", "node-version", "open-questions", "perf-vs-main", "plan-structure", "plan-trailer",
-	"pr-closes-issue", "pr-structure", "prettier", "prose-budget", "read-repo-first", "readme-behavior",
-	"release-changelog", "repeated-string-literals", "requirements", "requirements-changed",
-	"semantic-commit", "spotless", "swift-storybook-requirements", "swiftlint",
-	"text-readability", "toggle-owned-variants", "vitest-coverage-exclude", "vitest-coverage-full",
-	"workflow-ref-exists", "workflow-reporting", "workflow-scripts",
-}
-
 func Test0008_3(t *testing.T) {
 	t.Parallel()
 	runCases(t, []edgeCase{
-		{"a moved check's doc.go is one line naming its README then one line embedding it", func(t *testing.T) {
+		{"each check's doc.go is one line naming its README then one line embedding it", func(t *testing.T) {
 			t.Parallel()
-			for _, name := range movedChecks {
+			for _, name := range checkNames(t) {
 				docGo := readText(t, filepath.Join("..", "cmd", "fitness-check-"+name), "doc.go")
 				if !isPointer(docGo, name) {
 					t.Errorf("%s doc.go is not the one-line pointer and the README embed:\n%s", name, docGo)
@@ -161,7 +136,7 @@ func Test0008_3(t *testing.T) {
 		{"no check README repeats the architecture sentence and the repo README links the page once", func(t *testing.T) {
 			t.Parallel()
 			const page = "docs/architecture/03-components.md"
-			for _, name := range movedChecks {
+			for _, name := range checkNames(t) {
 				if strings.Contains(readText(t, filepath.Join("..", "cmd", "fitness-check-"+name), "README.md"), "03-components.md") {
 					t.Errorf("%s README links the architecture page", name)
 				}
@@ -298,4 +273,14 @@ func Test0008_5(t *testing.T) {
 			}
 		}},
 	})
+}
+
+// checkNames names each check folder under cmd, failing when there is none.
+func checkNames(t *testing.T) []string {
+	t.Helper()
+	var names []string
+	for _, folder := range checkFolders(t, "..") {
+		names = append(names, strings.TrimPrefix(filepath.Base(folder), "fitness-check-"))
+	}
+	return names
 }
