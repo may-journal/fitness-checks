@@ -19,10 +19,4 @@ checks started again by an edit
       1. WHEN a file changes that a check never reads
          1. THEN the check's patterns leave that file out
          2. THEN the check requires no whole repo
-2. Go checks that run no test keep a pass across a doc edit
-   1. GIVEN Developer has a Go module whose package embeds a file
-   2. GIVEN a Go check that runs no test passed it
-      1. WHEN only a doc changed since the pass
-         1. THEN the Go check starts go just for its settings
-      2. WHEN the embedded file changed since the pass
-         1. THEN the Go check runs go again
+2. Removed in 2026.12.07.0000: Go checks keep no pass between runs

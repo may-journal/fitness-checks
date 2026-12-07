@@ -42,9 +42,6 @@ const workflowDir = ".github/workflows/"
 // askBudget bounds every GitHub read in a run, inside the check's timeout, so a stalled network ends in a note.
 const askBudget = 20 * time.Second
 
-// askWorkers is how many calls the check verifies at once, since each read waits on the network.
-const askWorkers = 8
-
 var (
 	// usesRe matches a `uses:` key and its value, quoted or not.
 	usesRe = regexp.MustCompile(`^\s*(?:-\s+)?uses:\s*['"]?([^'"\s]+)`)
@@ -95,7 +92,7 @@ func run(root string, _ []string) (checkkit.Result, error) {
 	if len(calls) > 0 {
 		ctx, cancel := context.WithTimeout(context.Background(), askBudget)
 		defer cancel()
-		result = judge(read, calls, newGitHub(ctx), openKept())
+		result = judge(read, calls, newGitHub(ctx))
 	}
 	result.Info = append(unread, result.Info...)
 	return result, nil
@@ -114,12 +111,12 @@ func workflowFiles(root string) []string {
 }
 
 // judge checks every call against GitHub and fails each missing path, keeping findings so far and noting calls it could not verify.
-func judge(files int, calls []call, gh *github, known *kept) checkkit.Result {
+func judge(files int, calls []call, gh *github) checkkit.Result {
 	if note := checkkit.Offline("the workflow ref reads"); note != "" {
 		return checkkit.Info(files, note)
 	}
 	var errs, notes []string
-	for i, o := range verifyAll(calls, gh, known) {
+	for i, o := range verifyAll(calls, gh) {
 		if o.err != nil {
 			notes = append(notes, skipNote(calls, i, o.err))
 			break
@@ -141,11 +138,11 @@ type outcome struct {
 	err     error
 }
 
-// verifyAll judges each distinct call once, side by side, and returns the outcomes in call order.
-func verifyAll(calls []call, gh *github, known *kept) []outcome {
+// verifyAll judges each distinct call once, all side by side, and returns the outcomes in call order.
+func verifyAll(calls []call, gh *github) []outcome {
 	distinct, where := distinctCalls(calls)
-	judged := par.Map(len(distinct), askWorkers, func(i int) outcome {
-		return verifyOne(distinct[i], gh, known)
+	judged := par.Map(len(distinct), len(distinct), func(i int) outcome {
+		return verifyOne(distinct[i], gh)
 	})
 	out := make([]outcome, len(calls))
 	for i := range calls {
@@ -158,7 +155,7 @@ func verifyAll(calls []call, gh *github, known *kept) []outcome {
 func distinctCalls(calls []call) (distinct []call, where []int) {
 	seen := map[string]int{}
 	for _, c := range calls {
-		key := keptKey(c)
+		key := c.repo + "\n" + c.dir + "\n" + c.ref
 		at, ok := seen[key]
 		if !ok {
 			at = len(distinct)
@@ -170,19 +167,12 @@ func distinctCalls(calls []call) (distinct []call, where []int) {
 	return distinct, where
 }
 
-// verifyOne judges one call: from an earlier run's answer if it still holds, else by asking GitHub.
-// Only a call GitHub verified with no finding and no note is remembered.
-func verifyOne(c call, gh *github, known *kept) outcome {
-	if known.verified(c) {
-		return outcome{}
-	}
+// verifyOne judges one call by asking GitHub.
+func verifyOne(c call, gh *github) outcome {
 	if err := gh.stopped(); err != nil {
 		return outcome{err: err}
 	}
 	v, err := gh.verify(c)
-	if err == nil && v == (verdict{}) {
-		known.remember(c)
-	}
 	return outcome{verdict: v, err: err}
 }
 
@@ -279,9 +269,7 @@ func isWorkflow(dir string) bool {
 // github answers ref and path questions through `gh api`, remembering each
 // answer so a ref shared by many lines costs one read.
 type github struct {
-	ctx context.Context
-	// slots bounds the `gh api` runs alive at once.
-	slots   chan struct{}
+	ctx     context.Context
 	mu      sync.Mutex
 	answers map[string]*cached
 	// stop is the first failure to reach GitHub, after which no new call starts.
@@ -305,7 +293,7 @@ type answer struct {
 
 // newGitHub is a github whose reads all end with ctx.
 func newGitHub(ctx context.Context) *github {
-	return &github{ctx: ctx, slots: make(chan struct{}, askWorkers), answers: map[string]*cached{}}
+	return &github{ctx: ctx, answers: map[string]*cached{}}
 }
 
 // get reads one API path, which calls verified side by side share. A
@@ -354,8 +342,6 @@ func (g *github) stopped() error {
 // ask runs `gh api` once and sorts its outcome: found, a 404, a refusal of
 // this request, or an environment that cannot reach GitHub.
 func (g *github) ask(api string) answer {
-	g.slots <- struct{}{}
-	defer func() { <-g.slots }()
 	o := checkkit.Exec(exec.CommandContext(g.ctx, "gh", "api", api))
 	err := checkkit.GHErr(g.ctx, o)
 	stderr := firstLine(o.Stderr, err)

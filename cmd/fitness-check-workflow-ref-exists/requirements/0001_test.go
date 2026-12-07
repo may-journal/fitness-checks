@@ -84,6 +84,22 @@ func Test0001_1(t *testing.T) {
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 		acceptance.PassedWithNoFiles(t, out, "workflow-ref-exists")
 	})
+	t.Run("0001.1.6 a call many workflow files hold is read once", func(t *testing.T) {
+		t.Parallel()
+		workflow := refWorkflow("may-journal/fitness-runner/.github/workflows/ci-reusable.yml@v1", "may-journal/fitness-runner@"+refSha)
+		files := map[string]string{".github/workflows/ci.yml": workflow, ".github/workflows/release.yml": workflow, ".github/workflows/nightly.yml": workflow}
+		answers := []acceptance.Response{
+			found("repos/may-journal/fitness-runner/git/ref/tags/v1", `{"ref":"refs/tags/v1"}`),
+			found("repos/may-journal/fitness-runner/contents/.github/workflows/ci-reusable.yml?ref=v1", `{"name":"ci-reusable.yml"}`),
+			found("repos/may-journal/fitness-runner/contents?ref="+refSha, `[{"name":"README.md"},{"name":"action.yml"}]`),
+		}
+		out, code, rp := refRun(t, files, answers)
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+		acceptance.PassedWith(t, out, "workflow-ref-exists", "3")
+		if reads := len(rp.Calls("gh")); reads != len(answers) {
+			t.Errorf("three files holding the same calls read GitHub %d times, want %d: %q", reads, len(answers), rp.Calls("gh"))
+		}
+	})
 }
 
 // Not parallel: a wall-clock limit beside other tests would time their load.
@@ -170,19 +186,19 @@ func notFound(match string) acceptance.Response {
 }
 
 // refCheck runs workflow-ref-exists on happyRepo with .github/workflows/ci.yml
-// set to workflow, GitHub answering from saved responses, and no call remembered.
+// set to workflow, GitHub answering from saved responses.
 func refCheck(t *testing.T, workflow string, saved []acceptance.Response) (string, int, acceptance.Replays) {
 	t.Helper()
-	return refRun(t, ownCache(t), map[string]string{".github/workflows/ci.yml": workflow}, saved)
+	return refRun(t, map[string]string{".github/workflows/ci.yml": workflow}, saved)
 }
 
-// refRun runs workflow-ref-exists on happyRepo with files over it and env added,
-// GitHub answering from saved responses, remembering calls in cache.
-func refRun(t *testing.T, cache string, files map[string]string, saved []acceptance.Response, env ...string) (string, int, acceptance.Replays) {
+// refRun runs workflow-ref-exists on happyRepo with files over it,
+// GitHub answering from saved responses.
+func refRun(t *testing.T, files map[string]string, saved []acceptance.Response) (string, int, acceptance.Replays) {
 	t.Helper()
 	rp := acceptance.StandIn(t, map[string][]acceptance.Response{"gh": saved})
 	repo := acceptance.Example(t, "happyRepo", files)
-	out, code := acceptance.Fitness(t, repo, append(append(rp.Env, "FITNESS_CACHE_DIR="+cache), env...), "workflow-ref-exists")
+	out, code := acceptance.Fitness(t, repo, rp.Env, "workflow-ref-exists")
 	return out, code, rp
 }
 

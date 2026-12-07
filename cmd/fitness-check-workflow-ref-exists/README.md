@@ -14,20 +14,9 @@ In a pull request, or a staged commit, it reads only the changed workflow files.
 
 ## GitHub access
 
-The check asks GitHub through `gh api`, so it uses `gh`'s login or `GH_TOKEN`. The org's `fitness-suite` and CI workflows pass `GH_TOKEN` to the suite for it. It verifies up to eight calls at once and reads each path once.
+The check asks GitHub through `gh api`, so it uses `gh`'s login or `GH_TOKEN`. The org's `fitness-suite` and CI workflows pass `GH_TOKEN` to the suite for it. It verifies every call at once and reads each path once, on every run.
 
 A call at a tag or branch reads its ref and its likely next path side by side. It then waits about as long as one read.
-
-## Remembered calls
-
-A call GitHub verified is remembered in `workflow-ref-exists` under the fitness cache folder. A run whose calls are all remembered asks GitHub nothing. That folder is `FITNESS_CACHE_DIR`, else `fitness` under `XDG_CACHE_HOME`, else `~/.cache/fitness`.
-
-| Call pinned to | Remembered for | Why |
-| --- | --- | --- |
-| A full commit sha | For good, in CI too | A sha names one commit, which never changes. |
-| A tag or a branch | 24 hours, and never in CI | A tag can move and a branch can go, so a local pass is at most a day old and CI reads each one live. |
-
-A finding, a skipped call and a call GitHub could not answer are never remembered. Delete the folder to read every call again.
 
 ## When GitHub cannot answer
 
