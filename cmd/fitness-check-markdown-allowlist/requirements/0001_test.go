@@ -137,3 +137,47 @@ func Test0001_2(t *testing.T) {
 		acceptance.Sees(t, out, code, 1, "markdownAllowlist.allow holds `docs/[notes`, which is no valid glob")
 	})
 }
+
+// onBranch commits a stray AGENTS.md as main, then commits change on top,
+// as a pull request would.
+func onBranch(t *testing.T, change map[string]string) string {
+	t.Helper()
+	repo := acceptance.Example(t, "happyRepo", map[string]string{"AGENTS.md": "# Rules\n\nAlways run the tests.\n"})
+	acceptance.Git(t, repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+	acceptance.Commit(t, repo, change, "docs(readme): say more")
+	return repo
+}
+
+func Test0001_3(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.3.1 a branch that leaves a stray file untouched passes", func(t *testing.T) {
+		t.Parallel()
+		repo := onBranch(t, map[string]string{"README.md": "# Happy\n\nMore words.\n"})
+		out, code := acceptance.Fitness(t, repo, acceptance.PullRequestEnv, "markdown-allowlist")
+		passes(t, out, code, "AGENTS.md")
+	})
+	t.Run("0001.3.2 a whole-repo scan or a change to what decides the allowlist names the stray file", func(t *testing.T) {
+		t.Parallel()
+		repo := onBranch(t, map[string]string{"README.md": "# Happy\n\nMore words.\n"})
+		out, code := acceptance.Fitness(t, repo, nil, "markdown-allowlist")
+		acceptance.Sees(t, out, code, 1, "AGENTS.md: "+why)
+		for _, change := range []map[string]string{
+			{".fitnessrc.json": `{"markdownAllowlist": {"allow": ["**/README.md", "CHANGELOG.md"]}}`},
+			{".gitattributes": "*.png binary\n"},
+			{"src/main.go": "package main\n"},
+		} {
+			repo := onBranch(t, change)
+			out, code := acceptance.Fitness(t, repo, acceptance.PullRequestEnv, "markdown-allowlist")
+			acceptance.Sees(t, out, code, 1, "AGENTS.md: "+why)
+		}
+	})
+	t.Run("0001.3.3 a stray file the branch adds fails alone", func(t *testing.T) {
+		t.Parallel()
+		repo := onBranch(t, map[string]string{"NOTES.md": "# Notes\n"})
+		out, code := acceptance.Fitness(t, repo, acceptance.PullRequestEnv, "markdown-allowlist")
+		acceptance.Sees(t, out, code, 1, "NOTES.md: "+why)
+		if strings.Contains(out, "AGENTS.md:") {
+			t.Errorf("the branch leaves AGENTS.md untouched, yet it was reported:\n%s", out)
+		}
+	})
+}

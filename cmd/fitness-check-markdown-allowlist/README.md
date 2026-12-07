@@ -8,7 +8,7 @@ Keeps Markdown and text files where a repo allows them, so its text holds one co
 
 ## Allowlist
 
-Markdown means any ending GitHub renders, in any case.
+Markdown means any ending GitHub renders, in any case. A scoped run, such as a pull request or a hook, judges only its changed text files. A full scan, or a change to `.fitnessrc.json`, `.gitattributes`, `.gitignore` or a Go file, judges every text file.
 
 Each glob matches a path from the repo root, or from the package root that owns it, with [doublestar](https://github.com/bmatcuk/doublestar) syntax. Globs match in any case, and a repo's `markdownAllowlist.allow` replaces the default list. A file in a requirement folder that the `requirements` check reads always passes. So does a file a Go `//go:embed` comment names outside `testdata`, one git does not track, and one `.gitattributes` marks `linguist-generated`.
 
