@@ -50,12 +50,7 @@ Checks
          1. THEN it lists each published check's newest version per major
          2. THEN each entry holds artifacts plus checksums plus describe fields
          3. THEN it fetches only new versions
-7. Sizes stay limited
-   1. GIVEN Developer has a size baseline for the programs
-      1. WHEN the size check runs
-         1. THEN a program over its limit fails by name
-         2. THEN changed programs' sizes are recorded
-         3. THEN a failed run names its command
+7. Removed in 2026.12.07.0200: the binary size limit is gone
 8. READMEs name checks
    1. GIVEN Developer has each check's README
       1. WHEN a test reads it
