@@ -31,17 +31,16 @@ func run(root string, _ []string) (checkkit.Result, error) {
 	})
 }
 
-// test runs go test in one module and returns the lines that explain a
-// failure. A run that could not start, was killed, or explained no failure is
-// an internal error, since no test judged the code.
+// test runs go test -count=1 in one module and returns the lines that explain a failure.
+// A run that could not start, was killed, or explained no failure is an internal error, since no test judged the code.
 func test(root, dir, bin string) ([]string, error) {
-	code, out, envErr := toolchain.Exec(root, dir, bin, "test", "./...")
+	code, out, envErr := toolchain.Exec(root, dir, bin, "test", "-count=1", "./...")
 	if envErr != nil || code == 0 {
 		return nil, envErr
 	}
 	errs := failureLines(dir, out)
 	if len(errs) == 0 {
-		return nil, checkkit.NoVerdict(toolchain.Label(dir, "go test ./..."), code, out)
+		return nil, checkkit.NoVerdict(toolchain.Label(dir, "go test -count=1 ./..."), code, out)
 	}
 	return errs, nil
 }

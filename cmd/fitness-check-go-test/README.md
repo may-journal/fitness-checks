@@ -1,6 +1,6 @@
 # go-test
 
-Runs `go test ./...` in every Go module of the repo and reports the failing tests. It is on by default.
+Runs `go test -count=1 ./...` in every Go module of the repo and reports the failing tests, so every run runs every test. It is on by default.
 
 ## Behavior
 
