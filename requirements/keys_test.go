@@ -21,4 +21,8 @@ var checkKeys = map[string]map[string]any{
 	"swift-storybook-requirements": {"swiftStorybookRequirements.maxPagesPerAcceptance": 1.0},
 	"architecture-contract":        {"architecture.componentFolders": nil, "architecture.groups": nil},
 	"no-certain-characters":        {"noCertainCharacters.characters": []any{"U+2014"}},
+	"markdown-allowlist": {"markdownAllowlist.allow": []any{
+		"**/README.md", "docs/architecture*", "docs/architecture*/**", "docs/requirements/**",
+		"LICENSE*", "CHANGELOG.md", "changelog/**", "tests/**", ".github/**",
+	}},
 }

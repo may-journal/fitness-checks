@@ -50,6 +50,7 @@
     "cmd/fitness-check-java-version",
     "cmd/fitness-check-local-branch",
     "cmd/fitness-check-localized-text",
+    "cmd/fitness-check-markdown-allowlist",
     "cmd/fitness-check-markdown-filename-camel-case",
     "cmd/fitness-check-markdown-filename-kebab-case",
     "cmd/fitness-check-markdown-links",

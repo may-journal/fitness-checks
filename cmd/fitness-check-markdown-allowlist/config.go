@@ -1,0 +1,35 @@
+package main
+
+import _ "embed"
+
+// fileConfig is the check's key in .fitnessrc.json, which --describe lists.
+type fileConfig struct {
+	// MarkdownAllowlist holds options for this check.
+	MarkdownAllowlist options `json:"markdownAllowlist"`
+}
+
+// options holds what a repo sets under markdownAllowlist.
+type options struct {
+	// Allow lists the globs, from the repo or package root, where Markdown and
+	// text files may live. A repo's list replaces this one.
+	Allow []string `json:"allow"`
+}
+
+// defaults allow the architecture, the requirements, READMEs, licenses,
+// changelogs, test fixtures and the GitHub templates the org syncs.
+var defaults = fileConfig{MarkdownAllowlist: options{Allow: []string{
+	"**/README.md",
+	"docs/architecture*",
+	"docs/architecture*/**",
+	"docs/requirements/**",
+	"LICENSE*",
+	"CHANGELOG.md",
+	"changelog/**",
+	"tests/**",
+	".github/**",
+}}}
+
+// configSource is this file, whose doc comments describe each key.
+//
+//go:embed config.go
+var configSource []byte

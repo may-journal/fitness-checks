@@ -341,7 +341,7 @@ architecture-model-go architecture-model-java architecture-model-node architectu
 build-output-untracked changelog changelog-bullets changelog-updated
 comment-structure commit-attribution cspell doc-template duplicate-code
 epic-structure gitignore-why issue-checklist issue-link-once local-branch
-markdown-filename-camel-case
+markdown-allowlist markdown-filename-camel-case
 markdown-filename-kebab-case markdown-links
 markdown-no-bold-italic mermaid-callout-why mermaid-callouts
 mermaid-diagram-prose mermaid-diagram-table-gap mermaid-legend
