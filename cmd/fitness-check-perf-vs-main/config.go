@@ -5,7 +5,7 @@ import _ "embed"
 // fileConfig holds the check's top-level keys in .fitnessrc.json, which
 // --describe lists.
 type fileConfig struct {
-	// PerfMarginPct is how many percent of main's median CPU time a check
+	// PerfMarginPct is how many percent of main's median time a check
 	// may grow by on a pull request. A missing, zero or negative value takes the
 	// default.
 	PerfMarginPct int `json:"perfMarginPct"`

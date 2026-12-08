@@ -30,18 +30,17 @@ const (
 	marker  = "<!-- fitness:perf-vs-main -->"
 )
 
-// runs maps each check to its CPU times, one per run; -1 marks a run where
-// the check did not start.
+// runs maps each check to its times, one per run; -1 marks a run where the
+// check did not start.
 type runs map[string][]int
 
-// reports writes one report per run of each side under perf/, as CI saves
-// them. A nil side writes no report; cpu false leaves cpuMs out, as an older
-// runner does.
-func reports(mainRuns, prRuns runs, cpu bool) map[string]string {
+// reports writes each side's runs under perf/ as CI saves them. Without
+// mainCPU, main's reports lack cpuMs as an older runner's do.
+func reports(mainRuns, prRuns runs, mainCPU bool) map[string]string {
 	files := map[string]string{}
 	for side, r := range map[string]runs{"main": mainRuns, "pr": prRuns} {
 		for i := range runCount(r) {
-			files[fmt.Sprintf("perf/%s-%d.json", side, i+1)] = report(r, i, cpu || side == "pr")
+			files[fmt.Sprintf("perf/%s-%d.json", side, i+1)] = report(r, i, mainCPU || side == "pr")
 		}
 	}
 	return files
@@ -55,13 +54,14 @@ func runCount(r runs) int {
 	return 0
 }
 
-// report is run i of r as `fitness --all --json` writes it.
+// report is run i of r as `fitness --all --json` writes it. With cpu the
+// time is cpuMs and the wall time one more, so a test sees which one counts.
 func report(r runs, i int, cpu bool) string {
 	var checks []map[string]any
 	for name, times := range r {
-		c := map[string]any{"name": name, "ok": true, "ms": 1, "stage": "fast", "notStarted": times[i] < 0}
+		c := map[string]any{"name": name, "ok": true, "ms": times[i], "stage": "fast", "notStarted": times[i] < 0}
 		if cpu && times[i] >= 0 {
-			c["cpuMs"] = times[i]
+			c["cpuMs"], c["ms"] = times[i], times[i]+1
 		}
 		checks = append(checks, c)
 	}
@@ -104,11 +104,11 @@ func Test0001_3(t *testing.T) {
 		t.Parallel()
 		files := reports(
 			runs{"cspell": {1000, 1000, 1000}, "gofmt": {10, 10, 10}},
-			runs{"cspell": {1090, 1100, 1080}, "gofmt": {50, 60, -1}, "changelog": {5, 5, 5}}, true)
+			runs{"cspell": {1090, 1100, 1080}, "gofmt": {50, 60, -1}}, true)
 		out, code := perf(t, files, nil, "--reports", "perf")
 		acceptance.Sees(t, out, code, 0, heading,
 			"Median CPU time per check over 3 full runs each, main and the PR by turns. A check fails past main plus 10% or 50 ms, whichever is larger.",
-			columns, "| cspell | 1000 | 1090 | 1100 | within |", "| gofmt | 10 | 55 | 60 | within |", "| changelog | - | 5 | - | within |")
+			columns, "| cspell | 1000 | 1090 | 1100 | within |", "| gofmt | 10 | 55 | 60 | within |")
 		if seen := acceptance.Read(out); strings.Index(seen, "| cspell |") > strings.Index(seen, "| gofmt |") {
 			t.Errorf("the table must list the largest growth first:\n%s", out)
 		}
@@ -124,11 +124,26 @@ func Test0001_3(t *testing.T) {
 		out, code = perf(t, files, nil, "--reports=perf")
 		acceptance.Sees(t, out, code, 1, "| cspell | 1000 | 1150 | 1100 | over |", "| gofmt | 10 | 25 | 60 | within |")
 	})
-	t.Run("0001.3.4 a main runner with no CPU time sets the first baseline", func(t *testing.T) {
+	t.Run("0001.3.4 a main runner with no CPU time compares wall time", func(t *testing.T) {
 		t.Parallel()
-		files := reports(runs{"cspell": {100}}, runs{"cspell": {900}}, false)
+		files := reports(runs{"cspell": {100, 120, 110}, "gofmt": {1000, 1000, 1000}},
+			runs{"cspell": {900, 900, 900}, "gofmt": {1000, 1000, 1000}}, false)
 		out, code := perf(t, files, nil, "--reports=perf")
-		acceptance.Sees(t, out, code, 0, "this run sets the first baseline and fails nothing", "| cspell | - | 900 | - | within |")
+		acceptance.Sees(t, out, code, 1,
+			"Median wall time per check over 3 full runs each, main and the PR by turns, since a runner reports no processor time yet.",
+			"| cspell | 110 | 901 | 160 | over |", "| gofmt | 1000 | 1001 | 1100 | within |",
+			"cspell: its median wall time is 901 ms on this PR against 110 ms on main, over its limit of 160 ms.")
+	})
+	t.Run("0001.3.5 a check main's reports miss fails with why and the next step", func(t *testing.T) {
+		t.Parallel()
+		files := reports(runs{"gofmt": {10}}, runs{"gofmt": {10}, "changelog": {5}}, true)
+		out, code := perf(t, files, nil, "--reports=perf")
+		acceptance.Sees(t, out, code, 1, "| changelog | - | 5 | - | missing |",
+			"changelog: main's reports hold no CPU time for this check, so its 5 ms on this PR has nothing to compare with.",
+			"No PR may make fitness slower than main, so each check needs main's number to compare.",
+			"Next: make main's runner report changelog, or rerun the speed job if main's build failed.")
+		out, code = perf(t, reports(runs{"gofmt": {-1}}, runs{"gofmt": {10}}, true), nil, "--reports=perf")
+		acceptance.Sees(t, out, code, 1, "| gofmt | - | 10 | - | missing |", "Next: make main's runner report gofmt")
 	})
 }
 
