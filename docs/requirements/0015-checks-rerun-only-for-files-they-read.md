@@ -20,3 +20,8 @@ checks started again by an edit
          1. THEN the check's patterns leave that file out
          2. THEN the check requires no whole repo
 2. Removed in 2026.12.07.0000: Go checks keep no pass between runs
+3. Markdown owners are catalog checks
+   1. GIVEN Developer has the checks that declare the Markdown files they own
+      1. WHEN the owner test reads each declaration
+         1. THEN it names a check folder under cmd
+         2. THEN no two owners name the same page
