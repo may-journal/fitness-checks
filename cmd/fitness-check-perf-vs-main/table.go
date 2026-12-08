@@ -11,9 +11,9 @@ const heading = "## Fitness speed against main"
 
 // table renders the median table in Markdown: a heading, how the check
 // measured, then one line per check.
-func table(rows []row, s sides, m margins) string {
+func table(rows []row, s sides, m margins, mt metric) string {
 	lines := []string{
-		heading, "", method(len(s.main), len(s.pr), m), "",
+		heading, "", method(len(s.main), len(s.pr), m, mt), "",
 		"| Check | Main ms | PR ms | Limit ms | Result |",
 		"| --- | --- | --- | --- | --- |",
 	}
@@ -23,21 +23,30 @@ func table(rows []row, s sides, m margins) string {
 	return strings.Join(lines, "\n")
 }
 
-// method says how the medians were measured and when a check fails.
-func method(mainRuns, prRuns int, m margins) string {
+// method says which time the medians compare, how they were measured and
+// when a check fails.
+func method(mainRuns, prRuns int, m margins, mt metric) string {
 	runs := fmt.Sprintf("%d full runs each", prRuns)
 	if mainRuns != prRuns {
 		runs = fmt.Sprintf("%d full runs of main and %d of the PR", mainRuns, prRuns)
 	}
-	return fmt.Sprintf("Median CPU time per check over %s, main and the PR by turns. "+
-		"A check fails past main plus %d%% or %d ms, whichever is larger.", runs, m.pct, m.ms)
+	since := ""
+	if !mt.cpu {
+		since = ", since a runner reports no processor time yet"
+	}
+	return fmt.Sprintf("Median %s per check over %s, main and the PR by turns%s. "+
+		"A check fails past main plus %d%% or %d ms, whichever is larger.", mt.name, runs, since, m.pct, m.ms)
 }
 
-// cells renders the row, with "-" where main did not run the check.
+// cells renders the row, with "-" for main where its reports miss the
+// check. A new check shows the cap as its limit.
 func (r row) cells() string {
-	mainMs, limit, result := "-", "-", "within"
+	mainMs, limit, result := "-", "-", "missing"
+	if r.isNew {
+		limit, result = ms(r.limit), "new"
+	}
 	if r.hasMain {
-		mainMs, limit = ms(r.main), ms(r.limit)
+		mainMs, limit, result = ms(r.main), ms(r.limit), "within"
 	}
 	if r.overLimit {
 		result = "over"

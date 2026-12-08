@@ -36,8 +36,38 @@ const (
 		"and keep no result between runs to pass"
 )
 
+// The rule a check main's reports miss breaks, why it holds, and the next step.
+const (
+	missingRule = "missing-from-main"
+	whyMain     = "No PR may make fitness slower than main, so each check needs main's number to compare."
+	nextMain    = "make main's runner report %s, or rerun the speed job if main's build failed"
+)
+
+// The rule a new check over the cap breaks, why it holds, and the next step.
+const (
+	newRule = "new-check-over-cap"
+	whyNew  = "A new check has no main number to compare, so an absolute cap keeps it from slowing the suite."
+	nextNew = "make %s faster until its median fits the cap. Never raise perfNewCheckMs to pass"
+)
+
+// metric is the time both sides compare: CPU time when every report records
+// it, else wall time.
+type metric struct {
+	cpu  bool
+	name string
+}
+
+// metricOf picks CPU time when every started check on both sides records
+// it, and wall time otherwise, so the sides never mix measures.
+func metricOf(s sides) metric {
+	if everyCPU(s) {
+		return metric{cpu: true, name: "CPU time"}
+	}
+	return metric{name: "wall time"}
+}
+
 // run judges nothing without --reports, so an ordinary suite run stays
-// quiet. With it, each check's median CPU time on the PR must stay within
+// quiet. With it, each check's median time on the PR must stay within
 // its limit over main's.
 func run(root string, args []string) (checkkit.Result, error) {
 	dir, given := reportsDir(args)
@@ -77,16 +107,19 @@ func inRoot(root, dir string) string {
 	return filepath.Join(root, dir)
 }
 
-// margins are how far a check may grow past main. It may grow by a percent
-// of main's median or a number of milliseconds, whichever is larger.
-type margins struct{ pct, ms int }
+// margins let a check grow past main by the larger of pct and ms, and cap a new check at newMs.
+type margins struct{ pct, ms, newMs int }
 
-// readMargins reads perfMarginPct and perfMarginMs; a missing, zero or
-// negative value takes its default.
+// readMargins reads perfMarginPct, perfMarginMs and perfNewCheckMs; a
+// missing, zero or negative value takes its default.
 func readMargins(root string) (margins, error) {
 	var c fileConfig
 	err := config.Read(root, &c)
-	return margins{orDefault(c.PerfMarginPct, defaults.PerfMarginPct), orDefault(c.PerfMarginMs, defaults.PerfMarginMs)}, err
+	return margins{
+		orDefault(c.PerfMarginPct, defaults.PerfMarginPct),
+		orDefault(c.PerfMarginMs, defaults.PerfMarginMs),
+		orDefault(c.PerfNewCheckMs, defaults.PerfNewCheckMs),
+	}, err
 }
 
 // orDefault is v when it is positive, else def.
@@ -97,19 +130,20 @@ func orDefault(v, def int) int {
 	return def
 }
 
-// limit is the most CPU time a check may take on the PR given main's median.
+// limit is the most time a check may take on the PR given main's median.
 func (m margins) limit(main float64) float64 {
 	return main + math.Max(main*float64(m.pct)/100, float64(m.ms))
 }
 
-// row is one check's medians and verdict.
+// row is one check's medians and verdict. A new check is one no main report
+// lists; its limit is the cap on new checks.
 type row struct {
-	name               string
-	main, pr, limit    float64
-	hasMain, overLimit bool
+	name                      string
+	main, pr, limit           float64
+	hasMain, isNew, overLimit bool
 }
 
-// growth is how much CPU time the PR added to the check; a check main did
+// growth is how much time the PR added to the check; a check main did
 // not run grew by all of it.
 func (r row) growth() float64 {
 	return r.pr - r.main
@@ -118,17 +152,15 @@ func (r row) growth() float64 {
 // judge compares each check the PR ran with main's median, then shows the
 // table and publishes it.
 func judge(s sides, m margins) checkkit.Result {
-	mainMs, prMs := medians(s.main), medians(s.pr)
-	rows := compare(mainMs, prMs, m)
-	text := table(rows, s, m)
+	mt := metricOf(s)
+	base := baseline{medians(s.main, mt.cpu), listed(s.main), len(s.main)}
+	rows := compare(base, medians(s.pr, mt.cpu), m)
+	text := table(rows, s, m, mt)
 	info := append(nonEmpty(strings.Split(text, "\n")), publish(text)...)
-	if len(mainMs) == 0 {
-		info = append(info, "main's runner records no CPU time per check, so this run sets the first baseline and fails nothing.")
-	}
 	var found []checkkit.Finding
 	for _, r := range rows {
-		if r.overLimit {
-			found = append(found, finding(r))
+		if f, failed := r.finding(mt); failed {
+			found = append(found, f)
 		}
 	}
 	res := checkkit.Found(len(rows), line, found...)
@@ -136,14 +168,31 @@ func judge(s sides, m margins) checkkit.Result {
 	return res
 }
 
-// finding names the check over its limit with both medians and the limit.
-func finding(r row) checkkit.Finding {
+// finding fails a check main's reports miss or one over its limit; a check
+// within its limit gives false.
+func (r row) finding(mt metric) (checkkit.Finding, bool) {
+	if r.isNew {
+		return checkkit.Finding{
+			Rule: newRule,
+			Message: fmt.Sprintf("%s: this new check's median %s is %s ms on this PR, over the %s ms cap on new checks. %s",
+				r.name, mt.name, ms(r.pr), ms(r.limit), whyNew),
+			Fix: fmt.Sprintf(nextNew, r.name),
+		}, r.overLimit
+	}
+	if !r.hasMain {
+		return checkkit.Finding{
+			Rule: missingRule,
+			Message: fmt.Sprintf("%s: main's reports hold no %s for this check, so its %s ms on this PR has nothing to compare with. %s",
+				r.name, mt.name, ms(r.pr), whyMain),
+			Fix: fmt.Sprintf(nextMain, r.name),
+		}, true
+	}
 	return checkkit.Finding{
 		Rule: rule,
-		Message: fmt.Sprintf("%s: its median CPU time is %s ms on this PR against %s ms on main, over its limit of %s ms. %s",
-			r.name, ms(r.pr), ms(r.main), ms(r.limit), why),
+		Message: fmt.Sprintf("%s: its median %s is %s ms on this PR against %s ms on main, over its limit of %s ms. %s",
+			r.name, mt.name, ms(r.pr), ms(r.main), ms(r.limit), why),
 		Fix: fmt.Sprintf(nextFix, r.name),
-	}
+	}, r.overLimit
 }
 
 // line renders a finding as what is wrong, why, and the next step.
@@ -151,22 +200,46 @@ func line(f checkkit.Finding) string {
 	return f.Message + " Next: " + f.Fix + "."
 }
 
+// baseline is what main's reports give each check: its median, how many
+// reports list it, and how many reports there are.
+type baseline struct {
+	medians map[string]float64
+	listed  map[string]int
+	reports int
+}
+
 // compare builds a row for each check the PR ran, largest growth first.
-func compare(mainMs, prMs map[string]float64, m margins) []row {
+func compare(base baseline, prMs map[string]float64, m margins) []row {
 	rows := make([]row, 0, len(prMs))
 	for name, pr := range prMs {
-		r := row{name: name, pr: pr}
-		r.main, r.hasMain = mainMs[name]
-		if r.hasMain {
-			r.limit = m.limit(r.main)
-			r.overLimit = pr > r.limit
-		}
-		rows = append(rows, r)
+		rows = append(rows, base.row(name, pr, m))
 	}
 	slices.SortFunc(rows, func(a, b row) int {
 		return cmp.Or(cmp.Compare(b.growth(), a.growth()), strings.Compare(a.name, b.name))
 	})
 	return rows
+}
+
+// row judges one check the PR ran against the cap on new checks or its limit over main.
+func (base baseline) row(name string, pr float64, m margins) row {
+	r := row{name: name, pr: pr}
+	if base.listed[name] == 0 {
+		r.isNew, r.limit = true, float64(m.newMs)
+		r.overLimit = pr > r.limit
+		return r
+	}
+	r.main, r.hasMain = base.mainOf(name)
+	if r.hasMain {
+		r.limit = m.limit(r.main)
+		r.overLimit = pr > r.limit
+	}
+	return r
+}
+
+// mainOf gives main's median for a check only when every main report lists it.
+func (base baseline) mainOf(name string) (float64, bool) {
+	v, ok := base.medians[name]
+	return v, ok && base.listed[name] == base.reports
 }
 
 // ms renders milliseconds to one decimal place at most.
