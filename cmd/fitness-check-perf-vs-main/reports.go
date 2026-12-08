@@ -121,3 +121,26 @@ func median(s []float64) float64 {
 	}
 	return (s[mid-1] + s[mid]) / 2
 }
+
+// listed counts, for each check, how many reports hold a row for it,
+// started or not.
+func listed(reports []report) map[string]int {
+	counts := map[string]int{}
+	for _, r := range reports {
+		for _, name := range r.names() {
+			counts[name]++
+		}
+	}
+	return counts
+}
+
+// names lists each check r holds a row for, once.
+func (r report) names() []string {
+	var out []string
+	for _, e := range r.Checks {
+		if !slices.Contains(out, e.Name) {
+			out = append(out, e.Name)
+		}
+	}
+	return out
+}

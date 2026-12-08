@@ -19,6 +19,7 @@ Checks the pull request ran
       1. WHEN the check explains itself
          1. THEN it lists `perfMarginPct` with 10
          2. THEN it lists `perfMarginMs` with 50
+         3. THEN it lists `perfNewCheckMs` with 500
 2. An ordinary run judges nothing
    1. GIVEN Developer has a repo
       1. WHEN the check runs without `--reports`
@@ -38,10 +39,13 @@ Checks the pull request ran
       4. WHEN main's runner records no CPU time
          1. THEN it compares the wall time of both sides
          2. THEN the table names wall time
-      5. WHEN main's reports miss a check the pull request ran
+      5. WHEN some of main's reports miss a check the pull request ran
          1. THEN it fails naming the check they miss
          2. THEN it says why each check needs main's number
          3. THEN it asks main's runner to report the check
+      6. WHEN no main report lists a check the pull request ran
+         1. THEN it passes while its median fits `perfNewCheckMs`
+         2. THEN it fails past that cap saying why new checks have one
 4. A broken reports folder fails
    1. GIVEN CI passes `--reports`
       1. WHEN the reports of a side are missing

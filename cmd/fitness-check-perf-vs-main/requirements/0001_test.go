@@ -30,9 +30,12 @@ const (
 	marker  = "<!-- fitness:perf-vs-main -->"
 )
 
-// runs maps each check to its times, one per run; -1 marks a run where the
-// check did not start.
+// runs maps each check to one time per run, where -1 marks a run it did not start.
+// The absent value marks a report with no row for it.
 type runs map[string][]int
+
+// absent marks a run whose report lists no row for the check.
+const absent = -2
 
 // reports writes each side's runs under perf/ as CI saves them. Without
 // mainCPU, main's reports lack cpuMs as an older runner's do.
@@ -59,6 +62,9 @@ func runCount(r runs) int {
 func report(r runs, i int, cpu bool) string {
 	var checks []map[string]any
 	for name, times := range r {
+		if times[i] == absent {
+			continue
+		}
 		c := map[string]any{"name": name, "ok": true, "ms": times[i], "stage": "fast", "notStarted": times[i] < 0}
 		if cpu && times[i] >= 0 {
 			c["cpuMs"], c["ms"] = times[i], times[i]+1
@@ -79,7 +85,7 @@ func perf(t *testing.T, files map[string]string, env []string, args ...string) (
 func Test0001_1(t *testing.T) {
 	t.Parallel()
 	out, code := acceptance.Fitness(t, acceptance.Example(t, "happyRepo", nil), nil, "explain", "perf-vs-main")
-	acceptance.Sees(t, out, code, 0, "perfMarginPct", "10", "perfMarginMs", "50")
+	acceptance.Sees(t, out, code, 0, "perfMarginPct", "10", "perfMarginMs", "50", "perfNewCheckMs", "500")
 }
 
 func Test0001_2(t *testing.T) {
@@ -136,7 +142,7 @@ func Test0001_3(t *testing.T) {
 	})
 	t.Run("0001.3.5 a check main's reports miss fails with why and the next step", func(t *testing.T) {
 		t.Parallel()
-		files := reports(runs{"gofmt": {10}}, runs{"gofmt": {10}, "changelog": {5}}, true)
+		files := reports(runs{"gofmt": {10, 10}, "changelog": {5, absent}}, runs{"gofmt": {10, 10}, "changelog": {5, 5}}, true)
 		out, code := perf(t, files, nil, "--reports=perf")
 		acceptance.Sees(t, out, code, 1, "| changelog | - | 5 | - | missing |",
 			"changelog: main's reports hold no CPU time for this check, so its 5 ms on this PR has nothing to compare with.",
@@ -144,6 +150,16 @@ func Test0001_3(t *testing.T) {
 			"Next: make main's runner report changelog, or rerun the speed job if main's build failed.")
 		out, code = perf(t, reports(runs{"gofmt": {-1}}, runs{"gofmt": {10}}, true), nil, "--reports=perf")
 		acceptance.Sees(t, out, code, 1, "| gofmt | - | 10 | - | missing |", "Next: make main's runner report gofmt")
+	})
+	t.Run("0001.3.6 a new check passes under the cap and fails over it", func(t *testing.T) {
+		t.Parallel()
+		out, code := perf(t, reports(runs{"gofmt": {10}}, runs{"gofmt": {10}, "changelog": {400}}, true), nil, "--reports=perf")
+		acceptance.Sees(t, out, code, 0, "| changelog | - | 400 | 500 | new |", "| gofmt | 10 | 10 | 60 | within |")
+		out, code = perf(t, reports(runs{"gofmt": {10}}, runs{"gofmt": {10}, "changelog": {600}}, true), nil, "--reports=perf")
+		acceptance.Sees(t, out, code, 1, "| changelog | - | 600 | 500 | over |",
+			"changelog: this new check's median CPU time is 600 ms on this PR, over the 500 ms cap on new checks.",
+			"A new check has no main number to compare, so an absolute cap keeps it from slowing the suite.",
+			"Next: make changelog faster until its median fits the cap. Never raise perfNewCheckMs to pass.")
 	})
 }
 

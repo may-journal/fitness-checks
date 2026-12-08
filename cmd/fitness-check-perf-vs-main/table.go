@@ -38,10 +38,13 @@ func method(mainRuns, prRuns int, m margins, mt metric) string {
 		"A check fails past main plus %d%% or %d ms, whichever is larger.", mt.name, runs, since, m.pct, m.ms)
 }
 
-// cells renders the row, with "-" and "missing" where main's reports miss
-// the check.
+// cells renders the row, with "-" for main where its reports miss the
+// check. A new check shows the cap as its limit.
 func (r row) cells() string {
 	mainMs, limit, result := "-", "-", "missing"
+	if r.isNew {
+		limit, result = ms(r.limit), "new"
+	}
 	if r.hasMain {
 		mainMs, limit, result = ms(r.main), ms(r.limit), "within"
 	}
