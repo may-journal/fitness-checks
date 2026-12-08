@@ -1,8 +1,11 @@
 package requirements
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
+	"github.com/may-journal/fitness-checks/internal/owned"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 )
 
@@ -37,4 +40,28 @@ var unreadEdits = map[string][2]string{
 	"localized-text":               {"App/Words.xcstrings", "README.md"},
 	"repeated-string-literals":     {"web/app.ts", "README.md"},
 	"swift-storybook-requirements": {"docs/requirements/0001-home.md", "README.md"},
+}
+
+func Test0015_3(t *testing.T) {
+	t.Parallel()
+	runCases(t, []edgeCase{
+		{"each Markdown owner names a check folder under cmd", func(t *testing.T) {
+			t.Parallel()
+			for _, o := range owned.Owners {
+				if _, err := os.Stat(filepath.Join("..", "cmd", "fitness-check-"+o.Check)); err != nil {
+					t.Errorf("owner %q names no check folder under cmd: %v", o.Check, err)
+				}
+			}
+		}},
+		{"no two Markdown owners name the same page", func(t *testing.T) {
+			t.Parallel()
+			seen := map[string]bool{}
+			for _, o := range owned.Owners {
+				if seen[o.Page] {
+					t.Errorf("two owners name the page %q", o.Page)
+				}
+				seen[o.Page] = true
+			}
+		}},
+	})
 }

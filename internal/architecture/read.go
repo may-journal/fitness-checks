@@ -245,3 +245,9 @@ func (r *viewReader) headingBefore(line int) string {
 	}
 	return ""
 }
+
+// IsView reports whether file, a path inside its package root, is one of the
+// numbered architecture pages the architecture checks own.
+func IsView(file string) bool {
+	return viewFile(file) != ""
+}
