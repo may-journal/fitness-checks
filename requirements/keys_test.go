@@ -1,5 +1,7 @@
 package requirements
 
+// cspell:ignore testflight altool
+
 // checkKeys maps each check that reads .fitnessrc.json keys to each leaf key
 // it declares and that key's default, nil for none. No other check declares
 // a key; adr-checks reads adrAsIssue, which adr-as-issue declares.
@@ -34,5 +36,7 @@ var checkKeys = map[string]map[string]any{
 		"noInlineScripts.dataExtensions": []any{".md", ".json", ".jsonl", ".txt", ".yml", ".yaml", ".toml", ".csv", ".tsv",
 			".xml", ".html", ".svg", ".diff", ".patch"},
 	},
+	"xcode-cloud-uploads": {"xcodeCloudUploads.uploadCommands": []any{"upload_to_testflight", "testflight", "pilot",
+		"altool --upload-app", "altool --upload-package"}},
 	"issue-kind-label": {"issueKindLabel.prefixes": map[string]any{"[ADR]": "ADR", "[Epic]": "Epic", "[Plan]": "Plan"}},
 }
