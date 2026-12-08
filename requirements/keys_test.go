@@ -22,11 +22,7 @@ var checkKeys = map[string]map[string]any{
 	"architecture-contract":        {"architecture.componentFolders": nil, "architecture.groups": nil},
 	"no-certain-characters":        {"noCertainCharacters.characters": []any{"U+2014"}},
 	"perf-vs-main":                 {"perfMarginPct": 10.0, "perfMarginMs": 50.0, "perfNewCheckMs": 500.0},
-	"markdown-allowlist": {"markdownAllowlist.allow": []any{
-		"**/README.md", "docs/architecture*", "docs/architecture*/**", "docs/requirements/**",
-		"LICENSE*", "CHANGELOG.md", "changelog/**", "tests/**", ".github/**",
-		"**/testdata/**", "**/fastlane/**", "**/requirements*.txt", "**/CMakeLists.txt", "**/robots.txt", "**/llms.txt", "**/version.txt",
-	}},
+	"markdown-allowlist":           {"markdownAllowlist.allow": nil},
 	"no-inline-scripts": {
 		"noInlineScripts.interpreters": []any{"python", "python3", "node", "nodejs", "deno", "bun", "ruby", "perl", "php",
 			"lua", "bash", "sh", "zsh", "dash", "ksh", "fish"},

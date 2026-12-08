@@ -53,8 +53,11 @@ func Test0015_3(t *testing.T) {
 				}
 			}
 		}},
-		{"no two Markdown owners name the same page", func(t *testing.T) {
+		{"no two Markdown owners name the same page for a stray file's facts", func(t *testing.T) {
 			t.Parallel()
+			if got := owned.Home("docs/HISTORY.md").Check; got != "changelog" {
+				t.Errorf("a stray history file belongs on the %s page, want changelog", got)
+			}
 			seen := map[string]bool{}
 			for _, o := range owned.Owners {
 				if seen[o.Page] {

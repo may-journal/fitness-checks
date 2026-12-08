@@ -4,8 +4,6 @@
 package requirements
 
 import (
-	"maps"
-	"slices"
 	"strings"
 	"testing"
 
@@ -15,11 +13,16 @@ import (
 // TestMain keeps the host's git config out of the example repos.
 func TestMain(m *testing.M) { acceptance.Main(m) }
 
-// Why the rule exists and the next step, as each failing line says them.
+// why is the reason each failing line gives, and next opens its next step.
 const (
-	why  = "a Markdown or text file outside the allowlist; the repo's text holds one copy of the architecture and the requirements, and every rule is a check"
-	next = "Next: move each rule into a fitness check and each note into an issue or pull request comment, then delete the file."
+	why  = "no check owns this Markdown or text file; the repo's text holds one copy of the architecture and the requirements, each in a file a check judges, and every rule is a check"
+	next = "Next: move its facts into "
 )
+
+// homeOf is the next step that sends a stray file's facts to page, which check judges.
+func homeOf(page, check string) string {
+	return next + page + ", which " + check + " judges"
+}
 
 // allowlist runs the check on happyRepo with files written over it.
 func allowlist(t *testing.T, files map[string]string) (string, int) {
@@ -40,25 +43,27 @@ func passes(t *testing.T, out string, code int, paths ...string) {
 
 func Test0001_1(t *testing.T) {
 	t.Parallel()
-	t.Run("0001.1.1 a text file outside the allowlist fails with why and the next step", func(t *testing.T) {
+	t.Run("0001.1.1 a file no check owns fails naming the page for its facts", func(t *testing.T) {
 		t.Parallel()
 		out, code := allowlist(t, map[string]string{
-			"AGENTS.md":           "# Rules\n\nAlways run the tests.\n",
-			"docs/notes.mdx":      "# Notes\n",
-			"src/todo.txt":        "ship it\n",
-			"src/guide.markdown":  "# Guide\n",
-			"assets/screen.png":   "png",
-			"src/main.go":         "package main\n",
-			"docs/notes/plain.md": "# Plain\n",
-			"NOTES.MD":            "# Notes\n",
-			"src/fake.go":         "package src\n\nconst doc = `\n//go:embed *.md\n`\n",
-			"src/fake.md":         "# Fake\n",
+			"AGENTS.md":          "# Rules\n\nAlways run the tests.\n",
+			"docs/notes.mdx":     "# Notes\n",
+			"src/todo.txt":       "ship it\n",
+			"src/guide.markdown": "# Guide\n",
+			"assets/screen.png":  "png",
+			"src/main.go":        "package main\n",
+			"NOTES.MD":           "# Notes\n",
+			"HISTORY.md":         "# History\n",
+			"src/fake.go":        "package src\n\nconst doc = `\n//go:embed *.md\n`\n",
+			"src/fake.md":        "# Fake\n",
 		})
 		acceptance.Sees(t, out, code, 1,
 			"AGENTS.md: "+why, "docs/notes.mdx: "+why, "src/todo.txt: "+why,
-			"src/guide.markdown: "+why, "docs/notes/plain.md: "+why,
-			"NOTES.MD: "+why, "src/fake.md: "+why, next,
-			"markdownAllowlist.allow in .fitnessrc.json",
+			"src/guide.markdown: "+why, "NOTES.MD: "+why, "src/fake.md: "+why,
+			"AGENTS.md: "+why+". "+homeOf("a numbered requirement doc in docs/requirements", "requirements"),
+			"HISTORY.md: "+why+". "+homeOf("an entry in changelog/", "changelog"),
+			"src/todo.txt: "+why+". "+homeOf("the numbered pages in docs/architecture", "architecture-components"),
+			"exact path is added to markdownAllowlist.allow in .fitnessrc.json",
 		)
 		for _, kept := range []string{"assets/screen.png", "src/main.go"} {
 			if strings.Contains(out, kept+":") {
@@ -66,33 +71,54 @@ func Test0001_1(t *testing.T) {
 			}
 		}
 	})
-	t.Run("0001.1.2 files at the default places or a package requirement folder pass", func(t *testing.T) {
+	t.Run("0001.1.2 an extra architecture page or a README in a test folder fails", func(t *testing.T) {
 		t.Parallel()
-		files := map[string]string{
-			"src/README.md":                               "# Src\n",
+		out, code := allowlist(t, map[string]string{
+			"docs/architecture/01-system-context.md": "# Context\n",
+			"docs/architecture/org.md":               "# Org\n",
+			"docs/architecture.md":                   "# Architecture\n",
+			"tests/fixtures/README.md":               "# Fixtures\n",
+			"src/testdata/README.md":                 "# Data\n",
+		})
+		acceptance.Sees(t, out, code, 1,
+			"docs/architecture/org.md: "+why+". "+homeOf("the numbered pages in docs/architecture", "architecture-components"),
+			"docs/architecture.md: "+why,
+			"tests/fixtures/README.md: "+why+". "+homeOf("the README.md of the folder it describes", "readme-behavior"),
+			"src/testdata/README.md: "+why,
+		)
+		if strings.Contains(out, "docs/architecture/01-system-context.md:") {
+			t.Errorf("a numbered architecture page is owned, yet it was reported:\n%s", out)
+		}
+	})
+	t.Run("0001.1.3 each owned file passes", func(t *testing.T) {
+		t.Parallel()
+		owned := map[string]string{
 			"docs/architecture/01-system-context.md":      "# Context\n",
-			"docs/architecture.md":                        "# Architecture\n",
+			"docs/architecture/05-user-journey.md":        "# Journey\n",
+			"architecture/02-containers.md":               "# Containers\n",
 			"docs/requirements/0001-it-works.md":          "# 0001 It Works\n",
-			"LICENSE.txt":                                 "MIT\n",
+			"docs/requirements/template.md":               "# Template\n",
 			"changelog/2026-12-07-0000-start.md":          "### 2026.12.07.0000\n",
-			"tests/fixtures/input.md":                     "# Input\n",
+			"CHANGELOG.md":                                "# Changelog\n",
+			"src/README.md":                               "# Src\n",
 			".github/ISSUE_TEMPLATE/plan.md":              "# Plan\n",
-			"go/pkg/testdata/in.txt":                      "in\n",
-			"ios/fastlane/metadata/en-US/description.txt": "An app\n",
-			"py/requirements-dev.txt":                     "flask\n",
-			"native/CMakeLists.txt":                       "project(x)\n",
-			"web/robots.txt":                              "User-agent: *\n",
-			"docs/Readme.md":                              "# Docs\n",
-			"llms.txt":                                    "# Project\n",
-			"VERSION.txt":                                 "1.0.0\n",
+			".github/PULL_REQUEST_TEMPLATE.md":            "# PR\n",
+			"version.txt":                                 "1.0.0\n",
 			".fitnessrc.json":                             `{"packages": ["cmd/tool"]}`,
 			"cmd/tool/docs/requirements/0001-it-runs.md":  "# 0001 It Runs\n",
 			"cmd/tool/docs/architecture/03-components.md": "# Components\n",
+			"cmd/tool/README.md":                          "# Tool\n",
+			".github/fitness-setup.md":                    "# Fitness setup\n",
+			"tests/examples/demo/notes.md":                "# Notes\n",
 		}
-		out, code := allowlist(t, files)
-		passes(t, out, code, "src/README.md", "docs/architecture.md", "LICENSE.txt", "tests/fixtures/input.md", "web/robots.txt", "cmd/tool/docs/requirements/0001-it-runs.md", "docs/Readme.md", "VERSION.txt")
+		out, code := allowlist(t, owned)
+		var paths []string
+		for p := range owned {
+			paths = append(paths, p)
+		}
+		passes(t, out, code, paths...)
 	})
-	t.Run("0001.1.3 embedded, untracked and generated files pass", func(t *testing.T) {
+	t.Run("0001.1.4 embedded, untracked and generated files pass", func(t *testing.T) {
 		t.Parallel()
 		repo := acceptance.Example(t, "happyRepo", map[string]string{
 			".gitattributes":                 "gen/*.md linguist-generated\n",
@@ -119,40 +145,24 @@ func Test0001_1(t *testing.T) {
 
 func Test0001_2(t *testing.T) {
 	t.Parallel()
-	t.Run("0001.2.1 a repo's globs replace the default and owned files still pass", func(t *testing.T) {
-		t.Parallel()
-		owned := map[string]string{
-			"CHANGELOG.md":                           "# Changelog\n",
-			"changelog/2026-01-02-0304-feature.md":   "### 2026.01.02.0304\n",
-			"docs/architecture/01-system-context.md": "# System Context\n",
-			"version.txt":                            "1.0.0\n",
-			"docs/notes/template.md":                 "# Template\n",
-			"src/README.md":                          "# Src\n",
-			"tests/examples/demo/notes.md":           "# Notes\n",
-			".github/fitness-setup.md":               "# Fitness setup\n",
-		}
-		files := map[string]string{
-			".fitnessrc.json":  `{"markdownAllowlist": {"allow": ["data/**/*.txt"]}}`,
-			"data/a/words.txt": "word\n",
-			"HISTORY.md":       "# History\n",
-		}
-		for f, body := range owned {
-			files[f] = body
-		}
-		out, code := allowlist(t, files)
-		acceptance.Sees(t, out, code, 1, "HISTORY.md: "+why)
-		for _, kept := range append(slices.Collect(maps.Keys(owned)), "data/a/words.txt") {
-			if strings.Contains(out, kept+":") {
-				t.Errorf("%s is owned by a check or matches a configured glob, yet it was reported:\n%s", kept, out)
-			}
-		}
-	})
-	t.Run("0001.2.2 a glob that does not parse fails naming it", func(t *testing.T) {
+	t.Run("0001.2.1 a listed exact path passes", func(t *testing.T) {
 		t.Parallel()
 		out, code := allowlist(t, map[string]string{
-			".fitnessrc.json": `{"markdownAllowlist": {"allow": ["docs/[notes"]}}`,
+			".fitnessrc.json":         `{"markdownAllowlist": {"allow": ["tests/fixtures/input.md"]}}`,
+			"tests/fixtures/input.md": "# Input\n",
+			"tests/fixtures/other.md": "# Other\n",
 		})
-		acceptance.Sees(t, out, code, 1, "markdownAllowlist.allow holds `docs/[notes`, which is no valid glob")
+		acceptance.Sees(t, out, code, 1, "tests/fixtures/other.md: "+why)
+		if strings.Contains(out, "tests/fixtures/input.md:") {
+			t.Errorf("tests/fixtures/input.md is listed by its exact path, yet it was reported:\n%s", out)
+		}
+	})
+	t.Run("0001.2.2 a glob entry fails naming it", func(t *testing.T) {
+		t.Parallel()
+		out, code := allowlist(t, map[string]string{
+			".fitnessrc.json": `{"markdownAllowlist": {"allow": ["docs/**"]}}`,
+		})
+		acceptance.Sees(t, out, code, 1, "markdownAllowlist.allow holds `docs/**`, a glob")
 	})
 }
 
@@ -180,7 +190,7 @@ func Test0001_3(t *testing.T) {
 		out, code := acceptance.Fitness(t, repo, nil, "markdown-allowlist")
 		acceptance.Sees(t, out, code, 1, "AGENTS.md: "+why)
 		for _, change := range []map[string]string{
-			{".fitnessrc.json": `{"markdownAllowlist": {"allow": ["**/README.md", "CHANGELOG.md"]}}`},
+			{".fitnessrc.json": `{"markdownAllowlist": {"allow": ["README.md"]}}`},
 			{".gitattributes": "*.png binary\n"},
 			{"src/main.go": "package main\n"},
 		} {

@@ -24,4 +24,4 @@ checks started again by an edit
    1. GIVEN Developer has the checks that declare the Markdown files they own
       1. WHEN the owner test reads each declaration
          1. THEN it names a check folder under cmd
-         2. THEN no two owners name the same page
+         2. THEN no two owners name the same page for a stray file's facts

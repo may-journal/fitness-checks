@@ -1,20 +1,15 @@
 package main
 
-// cspell:ignore bmatcuk Unvalidated
-
 import (
 	"path"
 	"slices"
 	"strings"
-
-	"github.com/bmatcuk/doublestar/v4"
 
 	"github.com/may-journal/fitness-checks/internal/config"
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/owned"
 	"github.com/may-journal/fitness-checks/internal/packages"
 	"github.com/may-journal/fitness-checks/internal/program"
-	"github.com/may-journal/fitness-checks/internal/requirement"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 	"github.com/may-journal/fitness-runner/go/pkg/lang/golang"
 	"github.com/may-journal/fitness-runner/go/pkg/mdx"
@@ -36,14 +31,8 @@ func main() {
 	})
 }
 
-// The rule each finding names, why it holds, and the next step.
-const (
-	rule    = "markdown-outside-allowlist"
-	why     = "a Markdown or text file outside the allowlist; the repo's text holds one copy of the architecture and the requirements, and every rule is a check"
-	nextFix = "move each rule into a fitness check and each note into an issue or pull request comment, then delete the file. " +
-		"Architecture goes in docs/architecture and requirements in docs/requirements. " +
-		"A file code reads stays only when its glob is added to markdownAllowlist.allow in .fitnessrc.json"
-)
+// rule names what each finding enforces.
+const rule = "markdown-not-owned"
 
 func run(root string, _ []string) (checkkit.Result, error) {
 	files, err := walkfs.AllFiles(root)
@@ -59,7 +48,7 @@ func run(root string, _ []string) (checkkit.Result, error) {
 	var found []checkkit.Finding
 	for _, f := range texts {
 		if !placed.allowed(f) {
-			found = append(found, checkkit.Finding{File: f, Rule: rule, Message: why, Fix: nextFix})
+			found = append(found, stray(f))
 		}
 	}
 	return checkkit.Found(len(texts), line, found...), nil
@@ -82,47 +71,55 @@ func textFiles(files []string) []string {
 	return out
 }
 
-// allowlist reads markdownAllowlist.allow, failing on a glob that does not
-// parse so a typo never allows nothing in silence.
+// stray is the finding for f, a file no check owns: why the rule holds
+// and which page should hold its facts.
+func stray(f string) checkkit.Finding {
+	home := owned.Home(f)
+	return checkkit.Finding{
+		File: f,
+		Rule: rule,
+		Message: "no check owns this Markdown or text file; the repo's text holds one copy of the architecture and the requirements, " +
+			"each in a file a check judges, and every rule is a check",
+		Fix: "move its facts into " + home.Page + ", which " + home.Check + " judges, move any rule into a fitness check, then delete the file. " +
+			"A file code reads stays only when its exact path is added to markdownAllowlist.allow in .fitnessrc.json",
+	}
+}
+
+// allowlist reads markdownAllowlist.allow, failing on an entry that is a
+// glob, since only an exact path may stay.
 func allowlist(root string) ([]string, error) {
 	c := defaults
-	c.MarkdownAllowlist.Allow = slices.Clone(defaults.MarkdownAllowlist.Allow)
 	if err := config.Read(root, &c); err != nil {
 		return nil, err
 	}
-	for _, g := range c.MarkdownAllowlist.Allow {
-		if !doublestar.ValidatePattern(g) {
-			return nil, &badGlob{g}
+	for _, p := range c.MarkdownAllowlist.Allow {
+		if strings.ContainsAny(p, "*?[{") {
+			return nil, &globEntry{p}
 		}
 	}
 	return c.MarkdownAllowlist.Allow, nil
 }
 
-// badGlob is an allowlist entry that is no valid glob.
-type badGlob struct{ glob string }
+// globEntry is an allowlist entry that names a pattern, not one file.
+type globEntry struct{ entry string }
 
-func (b *badGlob) Error() string {
-	return config.FileName + ": markdownAllowlist.allow holds `" + b.glob + "`, which is no valid glob. Next: fix its brackets or braces so it parses."
+func (g *globEntry) Error() string {
+	return config.FileName + ": markdownAllowlist.allow holds `" + g.entry + "`, a glob; a glob lets any file into a folder. " +
+		"Next: list each file's exact repo path, or move its facts into a page a check owns."
 }
 
-// placer says whether a text file sits where the repo allows one.
+// placer says whether a text file may stay.
 type placer struct {
 	allow    []string
 	roots    []string
 	embedded map[string]bool
 }
 
-// allowed reports whether code embeds f, a check owns it, a requirement
-// folder holds it, or a glob matches it. Globs match in any case, from the
-// repo or package root.
+// allowed reports whether code embeds f, a check owns it, or the repo lists
+// its exact path.
 func (p placer) allowed(f string) bool {
-	if _, ok := owned.Of(p.roots, f); ok || p.embedded[f] || requirement.InDocs(p.roots, f) {
+	if _, ok := owned.Of(p.roots, f); ok {
 		return true
 	}
-	lower := strings.ToLower(f)
-	inPackage := strings.ToLower(packages.Rel(packages.Of(p.roots, f), f))
-	return slices.ContainsFunc(p.allow, func(g string) bool {
-		g = strings.ToLower(g)
-		return doublestar.MatchUnvalidated(g, lower) || doublestar.MatchUnvalidated(g, inPackage)
-	})
+	return p.embedded[f] || slices.Contains(p.allow, f)
 }
