@@ -4,7 +4,9 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"path"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -38,19 +40,32 @@ const ruleUpload = "upload-outside-xcode-cloud"
 
 func run(root string, _ []string) (checkkit.Result, error) {
 	commands := loadCommands(root)
-	return walkfs.ScanFindings(root, append([]string{fastfile}, scriptExts...), render,
-		func(file, content string) []checkkit.Finding {
-			if !inScope(file) {
-				return nil
-			}
-			return uploads(file, content, commands)
-		}), nil
+	files := uploadFiles(root)
+	var found []checkkit.Finding
+	var skipped []string
+	for _, file := range files {
+		data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(file)))
+		if err != nil {
+			skipped = append(skipped, walkfs.Unreadable(file, err))
+			continue
+		}
+		found = append(found, uploads(file, string(data), commands)...)
+	}
+	res := checkkit.Found(len(files)-len(skipped), render, found...)
+	res.Info = skipped
+	return res, nil
 }
 
-// inScope reports whether file is a Fastfile or a script, leaving out a
-// name that only ends in Fastfile.
-func inScope(file string) bool {
-	return path.Base(file) == fastfile || slices.Contains(scriptExts, path.Ext(file))
+// uploadFiles is the in-scope Fastfile files and scripts, leaving out a name
+// that only ends in Fastfile.
+func uploadFiles(root string) []string {
+	var out []string
+	for _, f := range walkfs.InScope(walkfs.FilesByExt(root, append([]string{fastfile}, scriptExts...)...)) {
+		if path.Base(f) == fastfile || slices.Contains(scriptExts, path.Ext(f)) {
+			out = append(out, f)
+		}
+	}
+	return out
 }
 
 // render is a finding's error line: where, what is wrong, and the fix.
@@ -58,15 +73,31 @@ func render(f checkkit.Finding) string {
 	return fmt.Sprintf("%s:%d: %s. %s", f.File, f.Line, f.Message, f.Fix)
 }
 
-// uploads finds each line of content that runs one of commands.
+// uploads finds each line of content that runs one of commands. A line
+// that ends in a backslash goes on, so a split command is read whole.
 func uploads(file, content string, commands [][]string) []checkkit.Finding {
 	var out []checkkit.Finding
-	for i, line := range strings.Split(content, "\n") {
-		if command := uploadIn(line, commands); command != "" {
-			out = append(out, finding(file, i+1, command))
+	lines := strings.Split(content, "\n")
+	for i := 0; i < len(lines); i++ {
+		start := i
+		var text string
+		text, i = joined(lines, i)
+		if command := uploadIn(text, commands); command != "" {
+			out = append(out, finding(file, start+1, command))
 		}
 	}
 	return out
+}
+
+// joined is lines[i] with each line a trailing backslash continues, and the
+// index of the last line it took.
+func joined(lines []string, i int) (string, int) {
+	text := lines[i]
+	for strings.HasSuffix(text, `\`) && i+1 < len(lines) {
+		i++
+		text = strings.TrimSuffix(text, `\`) + " " + lines[i]
+	}
+	return text, i
 }
 
 // finding is the finding for an upload by command at line.
@@ -78,33 +109,49 @@ func finding(file string, line int, command string) checkkit.Finding {
 			"Remove the upload, keep any build or test steps, and ship by merging the PR to main, where Xcode Cloud uploads the build"}
 }
 
-// wordRe finds a word on a line: a name, flag or path. A Ruby symbol keeps
-// its colon, so a lane named `:testflight` is no call to that action.
-var wordRe = regexp.MustCompile(`:?[A-Za-z0-9_./-]+`)
+// wordRe finds a word, split at dots, and the `:` or `=` right after it.
+// A Ruby symbol keeps its colon, so a lane named `:testflight` is no call.
+var wordRe = regexp.MustCompile(`(:?[A-Za-z0-9_/-]+)([:=]?)`)
 
 // quotedRe finds a quoted string, which holds prose or a path more often
 // than an action call.
 var quotedRe = regexp.MustCompile(`"(?:[^"\\]|\\.)*"|'[^']*'`)
 
-// uploadIn is the upload command a line outside a comment runs, or "". A
+// commentRe finds where a comment starts on a line whose quotes are masked.
+var commentRe = regexp.MustCompile(`(^|\s)#`)
+
+// uploadIn is the upload command a line runs outside comments, or "". A
 // one-word action counts only outside quotes, so prose naming TestFlight passes.
 func uploadIn(line string, commands [][]string) string {
-	text := strings.TrimSpace(line)
-	if strings.HasPrefix(text, "#") {
-		return ""
+	masked := quotedRe.ReplaceAllStringFunc(line, func(s string) string { return strings.Repeat(" ", len(s)) })
+	if at := commentRe.FindStringIndex(masked); at != nil {
+		line, masked = line[:at[0]], masked[:at[0]]
 	}
-	all := wordRe.FindAllString(text, -1)
-	unquoted := wordRe.FindAllString(quotedRe.ReplaceAllString(text, " "), -1)
+	all, unquoted := words(line), words(masked)
 	for _, command := range commands {
-		words := unquoted
-		if len(command) > 1 {
-			words = all
-		}
-		if holdsInOrder(words, command) {
+		if runs(command, unquoted, all) {
 			return strings.Join(command, " ")
 		}
 	}
 	return ""
+}
+
+// runs reports whether a line with words unquoted, and all its words, runs
+// command. Only a command of more words counts inside quotes.
+func runs(command, unquoted, all []string) bool {
+	return holdsInOrder(unquoted, command) || len(command) > 1 && holdsInOrder(all, command)
+}
+
+// words is the command and argument words of text. It leaves out a key or
+// variable that a `:` or `=` follows, such as `testflight: false`.
+func words(text string) []string {
+	var out []string
+	for _, m := range wordRe.FindAllStringSubmatch(text, -1) {
+		if m[2] == "" {
+			out = append(out, m[1])
+		}
+	}
+	return out
 }
 
 // holdsInOrder reports whether words hold each of want, in order.
