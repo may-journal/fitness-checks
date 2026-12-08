@@ -21,7 +21,7 @@ const uploadLane = "default_platform(:ios)\nlane :beta do\n  build_app(scheme: \
 
 // buildLane is a Fastfile whose lanes build, test and notarize, and upload nothing.
 const buildLane = "default_platform(:ios)\nlane :build do\n  build_app(scheme: \"App\")\n  run_tests(scheme: \"App\")\nend\n" +
-	"lane :testflight do\n  # upload_to_testflight is Xcode Cloud's job\n  UI.message(\"Xcode Cloud sends this to testflight; see fastlane/testflight/notes.txt\")\n  build_app(scheme: \"App\")\nend\n"
+	"lane :testflight do\n  # upload_to_testflight is Xcode Cloud's job\n  UI.message(\"Xcode Cloud sends this to testflight; see fastlane/testflight/notes.txt\")\n  build_app(scheme: \"App\") # then upload_to_testflight runs on Xcode Cloud\n  setup_ci(testflight: false)\nend\n"
 
 // notarizeScript builds and notarizes with xcrun, and uploads nothing.
 const notarizeScript = "#!/bin/sh\nset -eu\nxcodebuild -scheme App archive\nxcrun notarytool submit App.zip --wait\n# xcrun altool --upload-app -f App.ipa\n"
@@ -36,13 +36,15 @@ func Test0001_1(t *testing.T) {
 	t.Parallel()
 	t.Run("an upload lane or script fails naming file and line with why and how to ship", func(t *testing.T) {
 		t.Parallel()
-		script := "#!/bin/sh\nset -eu\nxcrun altool --upload-app -f App.ipa --type ios\nbundle exec fastlane pilot upload\n"
+		script := "#!/bin/sh\nset -eu\nxcrun altool --upload-app -f App.ipa --type ios\nbundle exec fastlane pilot upload\nxcrun altool \\\n  --upload-package App.pkg\n"
 		out, code := uploadCheck(t, map[string]string{"fastlane/Fastfile": uploadLane, "scripts/ship.sh": script,
-			"fastlane/actions/ship.rb": "def ship\n  sh(\"xcrun altool --upload-app -f App.ipa\")\nend\n"})
+			"fastlane/actions/ship.rb": "def ship\n  sh(\"xcrun altool --upload-app -f App.ipa\")\n  other_action.upload_to_testflight\nend\n"})
 		acceptance.Sees(t, out, code, 1,
 			"fastlane/Fastfile:4: `upload_to_testflight` uploads a build to TestFlight from this machine",
 			"scripts/ship.sh:3: `altool --upload-app` uploads a build to TestFlight",
 			"scripts/ship.sh:4: `pilot` uploads a build to TestFlight",
+			"scripts/ship.sh:5: `altool --upload-package` uploads a build to TestFlight",
+			"fastlane/actions/ship.rb:3: `upload_to_testflight` uploads a build to TestFlight",
 			"fastlane/actions/ship.rb:2: `altool --upload-app` uploads a build to TestFlight", why, ship)
 	})
 }
@@ -51,7 +53,8 @@ func Test0001_2(t *testing.T) {
 	t.Parallel()
 	t.Run("a build-only lane, a notarizing script and a lane named after TestFlight pass", func(t *testing.T) {
 		t.Parallel()
-		out, code := uploadCheck(t, map[string]string{"fastlane/Fastfile": buildLane, "scripts/notarize.sh": notarizeScript})
+		out, code := uploadCheck(t, map[string]string{"fastlane/Fastfile": buildLane, "scripts/notarize.sh": notarizeScript,
+			"fastlane/OldFastfile": uploadLane})
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 		acceptance.PassedWith(t, out, "xcode-cloud-uploads", "2")
 		if strings.Contains(out, "uploads a build") {

@@ -10,7 +10,7 @@ Each tracked `Fastfile` and each Ruby or shell script, by the extensions `.rb`, 
 
 A line that holds an upload command's words in order, such as `upload_to_testflight`, `pilot upload` or `xcrun altool --upload-app`. A command of more words also counts inside quotes, as in `sh("xcrun altool --upload-app ...")`. A one-word action counts only outside quotes, so prose or a path that names TestFlight passes.
 
-A comment line passes, as does a build-only lane and a script that notarizes with `xcrun notarytool`. A Ruby symbol such as `lane :testflight` names a lane and passes.
+A comment passes, as does a build-only lane and a script that notarizes with `xcrun notarytool`. A Ruby symbol such as `lane :testflight` names a lane and passes, and so does a key such as `testflight: false`. A line that ends in a backslash is read with the next.
 
 ## Behavior
 
