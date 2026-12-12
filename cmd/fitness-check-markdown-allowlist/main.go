@@ -11,6 +11,7 @@ import (
 
 	"github.com/may-journal/fitness-checks/internal/config"
 	"github.com/may-journal/fitness-checks/internal/match"
+	"github.com/may-journal/fitness-checks/internal/owned"
 	"github.com/may-journal/fitness-checks/internal/packages"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-checks/internal/requirement"
@@ -111,10 +112,11 @@ type placer struct {
 	embedded map[string]bool
 }
 
-// allowed reports whether code embeds f, a requirement folder holds it, or
-// a glob matches it. Globs match in any case, from the repo or package root.
+// allowed reports whether code embeds f, a check owns it, a requirement
+// folder holds it, or a glob matches it. Globs match in any case, from the
+// repo or package root.
 func (p placer) allowed(f string) bool {
-	if p.embedded[f] || requirement.InDocs(p.roots, f) {
+	if _, ok := owned.Of(p.roots, f); ok || p.embedded[f] || requirement.InDocs(p.roots, f) {
 		return true
 	}
 	lower := strings.ToLower(f)

@@ -4,6 +4,8 @@
 package requirements
 
 import (
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -117,16 +119,32 @@ func Test0001_1(t *testing.T) {
 
 func Test0001_2(t *testing.T) {
 	t.Parallel()
-	t.Run("0001.2.1 a repo's globs replace the default", func(t *testing.T) {
+	t.Run("0001.2.1 a repo's globs replace the default and owned files still pass", func(t *testing.T) {
 		t.Parallel()
-		out, code := allowlist(t, map[string]string{
-			".fitnessrc.json":  `{"markdownAllowlist": {"allow": ["**/README.md", "data/**/*.txt"]}}`,
+		owned := map[string]string{
+			"CHANGELOG.md":                           "# Changelog\n",
+			"changelog/2026-01-02-0304-feature.md":   "### 2026.01.02.0304\n",
+			"docs/architecture/01-system-context.md": "# System Context\n",
+			"version.txt":                            "1.0.0\n",
+			"docs/notes/template.md":                 "# Template\n",
+			"src/README.md":                          "# Src\n",
+			"tests/examples/demo/notes.md":           "# Notes\n",
+			".github/fitness-setup.md":               "# Fitness setup\n",
+		}
+		files := map[string]string{
+			".fitnessrc.json":  `{"markdownAllowlist": {"allow": ["data/**/*.txt"]}}`,
 			"data/a/words.txt": "word\n",
-			"CHANGELOG.md":     "# Changelog\n",
-		})
-		acceptance.Sees(t, out, code, 1, "CHANGELOG.md: "+why)
-		if strings.Contains(out, "data/a/words.txt:") {
-			t.Errorf("data/a/words.txt matches a configured glob, yet it was reported:\n%s", out)
+			"HISTORY.md":       "# History\n",
+		}
+		for f, body := range owned {
+			files[f] = body
+		}
+		out, code := allowlist(t, files)
+		acceptance.Sees(t, out, code, 1, "HISTORY.md: "+why)
+		for _, kept := range append(slices.Collect(maps.Keys(owned)), "data/a/words.txt") {
+			if strings.Contains(out, kept+":") {
+				t.Errorf("%s is owned by a check or matches a configured glob, yet it was reported:\n%s", kept, out)
+			}
 		}
 	})
 	t.Run("0001.2.2 a glob that does not parse fails naming it", func(t *testing.T) {

@@ -18,20 +18,21 @@ C4Component
         Component(internal_lang, "9 internal/lang", "Go", "internal/lang")
         Component(internal_match, "10 internal/match", "Go", "internal/match")
         Component(internal_mdfilename, "11 internal/mdfilename", "Go", "internal/mdfilename")
-        Component(internal_packages, "12 internal/packages", "Go", "internal/packages")
-        Component(internal_program, "13 internal/program", "Go", "internal/program")
-        Component(internal_requirement, "14 internal/requirement", "Go", "internal/requirement")
-        Component(internal_sharedconf, "15 internal/sharedconf", "Go", "internal/sharedconf")
-        Component(internal_spell, "16 internal/spell", "Go", "internal/spell")
-        Component(internal_textfile, "17 internal/textfile", "Go", "internal/textfile")
-        Component(internal_units, "18 internal/units", "Go", "internal/units")
-        Component(internal_waiting, "19 internal/waiting", "Go", "internal/waiting")
+        Component(internal_owned, "12 internal/owned", "Go", "internal/owned")
+        Component(internal_packages, "13 internal/packages", "Go", "internal/packages")
+        Component(internal_program, "14 internal/program", "Go", "internal/program")
+        Component(internal_requirement, "15 internal/requirement", "Go", "internal/requirement")
+        Component(internal_sharedconf, "16 internal/sharedconf", "Go", "internal/sharedconf")
+        Component(internal_spell, "17 internal/spell", "Go", "internal/spell")
+        Component(internal_textfile, "18 internal/textfile", "Go", "internal/textfile")
+        Component(internal_units, "19 internal/units", "Go", "internal/units")
+        Component(internal_waiting, "20 internal/waiting", "Go", "internal/waiting")
     }
     Container_Boundary(unreached, "Unreached") {
-        Component(internal_acceptance, "20 internal/acceptance", "Go", "internal/acceptance")
+        Component(internal_acceptance, "21 internal/acceptance", "Go", "internal/acceptance")
     }
-    System_Ext(engine, "21 Fitness runner", "engine and go/pkg")
-    System_Ext(peers, "22 Peer tools", "each language module's formatters, linters and test runners")
+    System_Ext(engine, "22 Fitness runner", "engine and go/pkg")
+    System_Ext(peers, "23 Peer tools", "each language module's formatters, linters and test runners")
 
     Rel(developer, engine, "A")
     Rel(engine, check_programs, "B")
@@ -50,25 +51,29 @@ C4Component
     Rel(check_programs, internal_sharedconf, "O")
     Rel(check_programs, internal_spell, "P")
     Rel(check_programs, internal_clonedetect, "Q")
-    Rel(check_programs, internal_requirement, "R")
-    Rel(check_programs, internal_mdfilename, "S")
-    Rel(check_programs, internal_diagrams, "T")
-    Rel(check_programs, internal_textfile, "U")
-    Rel(internal_architecture, internal_requirement, "V")
-    Rel(internal_architecture, internal_lang, "W")
-    Rel(internal_architecture, internal_units, "X")
-    Rel(internal_architecture, internal_config, "Y")
-    Rel(internal_architecture, internal_packages, "Z")
-    Rel(internal_describe, internal_match, "AA")
-    Rel(internal_diagrams, internal_match, "BB")
-    Rel(internal_lang, internal_units, "CC")
-    Rel(internal_lang, internal_packages, "DD")
-    Rel(internal_lang, internal_requirement, "EE")
-    Rel(internal_lang, internal_config, "FF")
-    Rel(internal_requirement, internal_packages, "GG")
-    Rel(internal_requirement, internal_config, "HH")
-    Rel(internal_textfile, internal_match, "II")
-    Rel(internal_waiting, internal_config, "JJ")
+    Rel(check_programs, internal_owned, "R")
+    Rel(check_programs, internal_requirement, "S")
+    Rel(check_programs, internal_mdfilename, "T")
+    Rel(check_programs, internal_diagrams, "U")
+    Rel(check_programs, internal_textfile, "V")
+    Rel(internal_architecture, internal_requirement, "W")
+    Rel(internal_architecture, internal_lang, "X")
+    Rel(internal_architecture, internal_units, "Y")
+    Rel(internal_architecture, internal_config, "Z")
+    Rel(internal_architecture, internal_packages, "AA")
+    Rel(internal_describe, internal_match, "BB")
+    Rel(internal_diagrams, internal_match, "CC")
+    Rel(internal_lang, internal_units, "DD")
+    Rel(internal_lang, internal_packages, "EE")
+    Rel(internal_lang, internal_requirement, "FF")
+    Rel(internal_lang, internal_config, "GG")
+    Rel(internal_owned, internal_architecture, "HH")
+    Rel(internal_owned, internal_packages, "II")
+    Rel(internal_owned, internal_requirement, "JJ")
+    Rel(internal_requirement, internal_packages, "KK")
+    Rel(internal_requirement, internal_config, "LL")
+    Rel(internal_textfile, internal_match, "MM")
+    Rel(internal_waiting, internal_config, "NN")
 
     UpdateElementStyle(developer, $bgColor="#334155", $borderColor="#1e293b", $fontColor="#ffffff")
     UpdateElementStyle(check_programs, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
@@ -81,6 +86,7 @@ C4Component
     UpdateElementStyle(internal_lang, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
     UpdateElementStyle(internal_match, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
     UpdateElementStyle(internal_mdfilename, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
+    UpdateElementStyle(internal_owned, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
     UpdateElementStyle(internal_packages, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
     UpdateElementStyle(internal_program, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
     UpdateElementStyle(internal_requirement, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
@@ -124,17 +130,18 @@ Numbers on nodes and letters on arrows match the callout table. Fitness writes e
 | 9 | Holds the code in `internal/lang`. | [internal/lang/golang/coverage/audit.go](../../internal/lang/golang/coverage/audit.go#L1) proves it. |
 | 10 | Holds the code in `internal/match`. | [internal/match/match.go](../../internal/match/match.go#L4) proves it. |
 | 11 | Holds the code in `internal/mdfilename`. | [internal/mdfilename/mdfilename.go](../../internal/mdfilename/mdfilename.go#L7) proves it. |
-| 12 | Holds the code in `internal/packages`. | [internal/packages/packages.go](../../internal/packages/packages.go#L3) proves it. |
-| 13 | Holds the code in `internal/program`. | [internal/program/program.go](../../internal/program/program.go#L4) proves it. |
-| 14 | Holds the code in `internal/requirement`. | [internal/requirement/doc.go](../../internal/requirement/doc.go#L1) proves it. |
-| 15 | Holds the code in `internal/sharedconf`. | [internal/sharedconf/sharedconf.go](../../internal/sharedconf/sharedconf.go#L3) proves it. |
-| 16 | Holds the code in `internal/spell`. | [internal/spell/dicts.go](../../internal/spell/dicts.go#L1) proves it. |
-| 17 | Holds the code in `internal/textfile`. | [internal/textfile/encoding.go](../../internal/textfile/encoding.go#L1) proves it. |
-| 18 | Holds the code in `internal/units`. | [internal/units/units.go](../../internal/units/units.go#L6) proves it. |
-| 19 | Holds the code in `internal/waiting`. | [internal/waiting/config.go](../../internal/waiting/config.go#L1) proves it. |
-| 20 | Holds the code in `internal/acceptance`. | [internal/acceptance/acceptance.go](../../internal/acceptance/acceptance.go#L4) proves it. |
-| 21 | The engine, plus `checkkit` and the other shared packages under its `go/pkg`. | Checks import the engine's library, never the reverse. |
-| 22 | Tool-wrapper checks exec the real peer tool. | Orchestration, not reimplementation. |
+| 12 | Holds the code in `internal/owned`. | [internal/owned/owned.go](../../internal/owned/owned.go#L4) proves it. |
+| 13 | Holds the code in `internal/packages`. | [internal/packages/packages.go](../../internal/packages/packages.go#L3) proves it. |
+| 14 | Holds the code in `internal/program`. | [internal/program/program.go](../../internal/program/program.go#L4) proves it. |
+| 15 | Holds the code in `internal/requirement`. | [internal/requirement/doc.go](../../internal/requirement/doc.go#L1) proves it. |
+| 16 | Holds the code in `internal/sharedconf`. | [internal/sharedconf/sharedconf.go](../../internal/sharedconf/sharedconf.go#L3) proves it. |
+| 17 | Holds the code in `internal/spell`. | [internal/spell/dicts.go](../../internal/spell/dicts.go#L1) proves it. |
+| 18 | Holds the code in `internal/textfile`. | [internal/textfile/encoding.go](../../internal/textfile/encoding.go#L1) proves it. |
+| 19 | Holds the code in `internal/units`. | [internal/units/units.go](../../internal/units/units.go#L6) proves it. |
+| 20 | Holds the code in `internal/waiting`. | [internal/waiting/config.go](../../internal/waiting/config.go#L1) proves it. |
+| 21 | Holds the code in `internal/acceptance`. | [internal/acceptance/acceptance.go](../../internal/acceptance/acceptance.go#L4) proves it. |
+| 22 | The engine, plus `checkkit` and the other shared packages under its `go/pkg`. | Checks import the engine's library, never the reverse. |
+| 23 | Tool-wrapper checks exec the real peer tool. | Orchestration, not reimplementation. |
 | A | User-facing invocation. | Sole human entry point. |
 | B | The engine starts `fitness-check-<name>` with `--root` and `FITNESS_*` context. | One execution model for every check. |
 | C | Every run but `--describe` goes to `checkkit.Main`. | The protocol's emit and exit codes live once. |
@@ -152,22 +159,26 @@ Numbers on nodes and letters on arrows match the callout table. Fitness writes e
 | O | `Check programs` imports `internal/sharedconf`. | [cmd/fitness-check-cspell/main.go](../../cmd/fitness-check-cspell/main.go#L15) proves it. |
 | P | `Check programs` imports `internal/spell`. | [cmd/fitness-check-cspell/main.go](../../cmd/fitness-check-cspell/main.go#L16) proves it. |
 | Q | `Check programs` imports `internal/clonedetect`. | [cmd/fitness-check-duplicate-code/main.go](../../cmd/fitness-check-duplicate-code/main.go#L9) proves it. |
-| R | `Check programs` imports `internal/requirement`. | [cmd/fitness-check-markdown-allowlist/main.go](../../cmd/fitness-check-markdown-allowlist/main.go#L16) proves it. |
-| S | `Check programs` imports `internal/mdfilename`. | [cmd/fitness-check-markdown-filename-camel-case/main.go](../../cmd/fitness-check-markdown-filename-camel-case/main.go#L5) proves it. |
-| T | `Check programs` imports `internal/diagrams`. | [cmd/fitness-check-mermaid-callout-why/main.go](../../cmd/fitness-check-mermaid-callout-why/main.go#L7) proves it. |
-| U | `Check programs` imports `internal/textfile`. | [cmd/fitness-check-no-certain-characters/code.go](../../cmd/fitness-check-no-certain-characters/code.go#L8) proves it. |
-| V | `internal/architecture` imports `internal/requirement`. | [internal/architecture/actors.go](../../internal/architecture/actors.go#L7) proves it. |
-| W | `internal/architecture` imports `internal/lang`. | [internal/architecture/derive.go](../../internal/architecture/derive.go#L8) proves it. |
-| X | `internal/architecture` imports `internal/units`. | [internal/architecture/derive.go](../../internal/architecture/derive.go#L12) proves it. |
-| Y | `internal/architecture` imports `internal/config`. | [internal/architecture/generated.go](../../internal/architecture/generated.go#L12) proves it. |
-| Z | `internal/architecture` imports `internal/packages`. | [internal/architecture/journey.go](../../internal/architecture/journey.go#L5) proves it. |
-| AA | `internal/describe` imports `internal/match`. | [internal/describe/describe.go](../../internal/describe/describe.go#L7) proves it. |
-| BB | `internal/diagrams` imports `internal/match`. | [internal/diagrams/diagrams.go](../../internal/diagrams/diagrams.go#L9) proves it. |
-| CC | `internal/lang` imports `internal/units`. | [internal/lang/golang/layout/layout.go](../../internal/lang/golang/layout/layout.go#L15) proves it. |
-| DD | `internal/lang` imports `internal/packages`. | [internal/lang/swift/storybook/storybook.go](../../internal/lang/swift/storybook/storybook.go#L15) proves it. |
-| EE | `internal/lang` imports `internal/requirement`. | [internal/lang/swift/storybook/storybook.go](../../internal/lang/swift/storybook/storybook.go#L16) proves it. |
-| FF | `internal/lang` imports `internal/config`. | [internal/lang/swift/toggle/config.go](../../internal/lang/swift/toggle/config.go#L10) proves it. |
-| GG | `internal/requirement` imports `internal/packages`. | [internal/requirement/paths.go](../../internal/requirement/paths.go#L7) proves it. |
-| HH | `internal/requirement` imports `internal/config`. | [internal/requirement/steps.go](../../internal/requirement/steps.go#L3) proves it. |
-| II | `internal/textfile` imports `internal/match`. | [internal/textfile/textfile.go](../../internal/textfile/textfile.go#L15) proves it. |
-| JJ | `internal/waiting` imports `internal/config`. | [internal/waiting/config.go](../../internal/waiting/config.go#L6) proves it. |
+| R | `Check programs` imports `internal/owned`. | [cmd/fitness-check-markdown-allowlist/main.go](../../cmd/fitness-check-markdown-allowlist/main.go#L14) proves it. |
+| S | `Check programs` imports `internal/requirement`. | [cmd/fitness-check-markdown-allowlist/main.go](../../cmd/fitness-check-markdown-allowlist/main.go#L17) proves it. |
+| T | `Check programs` imports `internal/mdfilename`. | [cmd/fitness-check-markdown-filename-camel-case/main.go](../../cmd/fitness-check-markdown-filename-camel-case/main.go#L5) proves it. |
+| U | `Check programs` imports `internal/diagrams`. | [cmd/fitness-check-mermaid-callout-why/main.go](../../cmd/fitness-check-mermaid-callout-why/main.go#L7) proves it. |
+| V | `Check programs` imports `internal/textfile`. | [cmd/fitness-check-no-certain-characters/code.go](../../cmd/fitness-check-no-certain-characters/code.go#L8) proves it. |
+| W | `internal/architecture` imports `internal/requirement`. | [internal/architecture/actors.go](../../internal/architecture/actors.go#L7) proves it. |
+| X | `internal/architecture` imports `internal/lang`. | [internal/architecture/derive.go](../../internal/architecture/derive.go#L8) proves it. |
+| Y | `internal/architecture` imports `internal/units`. | [internal/architecture/derive.go](../../internal/architecture/derive.go#L12) proves it. |
+| Z | `internal/architecture` imports `internal/config`. | [internal/architecture/generated.go](../../internal/architecture/generated.go#L12) proves it. |
+| AA | `internal/architecture` imports `internal/packages`. | [internal/architecture/journey.go](../../internal/architecture/journey.go#L5) proves it. |
+| BB | `internal/describe` imports `internal/match`. | [internal/describe/describe.go](../../internal/describe/describe.go#L7) proves it. |
+| CC | `internal/diagrams` imports `internal/match`. | [internal/diagrams/diagrams.go](../../internal/diagrams/diagrams.go#L9) proves it. |
+| DD | `internal/lang` imports `internal/units`. | [internal/lang/golang/layout/layout.go](../../internal/lang/golang/layout/layout.go#L15) proves it. |
+| EE | `internal/lang` imports `internal/packages`. | [internal/lang/swift/storybook/storybook.go](../../internal/lang/swift/storybook/storybook.go#L15) proves it. |
+| FF | `internal/lang` imports `internal/requirement`. | [internal/lang/swift/storybook/storybook.go](../../internal/lang/swift/storybook/storybook.go#L16) proves it. |
+| GG | `internal/lang` imports `internal/config`. | [internal/lang/swift/toggle/config.go](../../internal/lang/swift/toggle/config.go#L10) proves it. |
+| HH | `internal/owned` imports `internal/architecture`. | [internal/owned/owned.go](../../internal/owned/owned.go#L11) proves it. |
+| II | `internal/owned` imports `internal/packages`. | [internal/owned/owned.go](../../internal/owned/owned.go#L12) proves it. |
+| JJ | `internal/owned` imports `internal/requirement`. | [internal/owned/owned.go](../../internal/owned/owned.go#L13) proves it. |
+| KK | `internal/requirement` imports `internal/packages`. | [internal/requirement/paths.go](../../internal/requirement/paths.go#L7) proves it. |
+| LL | `internal/requirement` imports `internal/config`. | [internal/requirement/steps.go](../../internal/requirement/steps.go#L3) proves it. |
+| MM | `internal/textfile` imports `internal/match`. | [internal/textfile/textfile.go](../../internal/textfile/textfile.go#L15) proves it. |
+| NN | `internal/waiting` imports `internal/config`. | [internal/waiting/config.go](../../internal/waiting/config.go#L6) proves it. |

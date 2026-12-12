@@ -29,6 +29,7 @@ Markdown and text files
    1. GIVEN Developer has a repo with `.fitnessrc.json`
       1. WHEN `markdownAllowlist.allow` lists globs
          1. THEN they replace the default
+         2. THEN each kind of file a check owns still passes
       2. WHEN a glob does not parse
          1. THEN it fails naming the glob
 3. A branch answers for the files it changes
