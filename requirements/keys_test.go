@@ -17,7 +17,7 @@ var checkKeys = map[string]map[string]any{
 	"go-complexity":                {"goComplexity.max": 5.0},
 	"localized-text":               {"localizedText.reference": nil, "localizedText.allow": nil},
 	"toggle-owned-variants":        {"toggleOwnedVariants.modifiers": nil, "toggleOwnedVariants.words": nil, "toggleOwnedVariants.allow": nil},
-	"requirements":                 {"requirements.maxAcceptances": 8.0, "requirements.maxSteps": 7.0},
+	"requirements":                 {"requirements.maxAcceptances": 8.0, "requirements.maxSteps": 7.0, "requirements.testCommand": nil},
 	"swift-storybook-requirements": {"swiftStorybookRequirements.maxPagesPerAcceptance": 1.0},
 	"architecture-contract":        {"architecture.componentFolders": nil, "architecture.groups": nil},
 	"no-certain-characters":        {"noCertainCharacters.characters": []any{"U+2014"}},

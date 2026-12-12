@@ -48,9 +48,20 @@ func run(root string, args []string) (checkkit.Result, error) {
 		return checkkit.Result{}, err
 	}
 	pairs, err := pairErrors(root, roots, paths, append(files, checks...), tests)
-	res := result(len(paths)+len(files), append(errs, pairs...))
+	errs, notes, err = thenRunTests(root, append(errs, pairs...), notes, err)
+	res := result(len(paths)+len(files), errs)
 	res.Info = notes
 	return res, err
+}
+
+// thenRunTests runs the repo's test command when the static checks found
+// nothing, adding its failures and notes to theirs.
+func thenRunTests(root string, errs, notes []string, err error) ([]string, []string, error) {
+	if len(errs) > 0 || err != nil {
+		return errs, notes, err
+	}
+	errs, ran, err := runTests(root)
+	return errs, append(notes, ran...), err
 }
 
 // pkg is one package root with the docs, tests and requirement checks it
