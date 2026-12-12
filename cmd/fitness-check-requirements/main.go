@@ -48,7 +48,13 @@ func run(root string, args []string) (checkkit.Result, error) {
 		return checkkit.Result{}, err
 	}
 	pairs, err := pairErrors(root, roots, paths, append(files, checks...), tests)
-	res := result(len(paths)+len(files), append(errs, pairs...))
+	errs = append(errs, pairs...)
+	if len(errs) == 0 && err == nil {
+		var ran []string
+		errs, ran, err = runTests(root)
+		notes = append(notes, ran...)
+	}
+	res := result(len(paths)+len(files), errs)
 	res.Info = notes
 	return res, err
 }
