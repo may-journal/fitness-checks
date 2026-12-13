@@ -25,5 +25,5 @@ checks started again by an edit
       1. WHEN the owner test reads each declaration
          1. THEN it names a check folder under cmd
          2. THEN no two owners name the same page
-      2. WHEN an agent instruction file such as `AGENTS.md` or a skill is looked up
+      2. WHEN an agent instruction file such as a nested `AGENTS.md` or a skill is looked up
          1. THEN a catalog check owns it

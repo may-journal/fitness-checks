@@ -65,7 +65,7 @@ func Test0015_3(t *testing.T) {
 		}},
 		{"0015.3.2 agent instructions belong to a catalog check", func(t *testing.T) {
 			t.Parallel()
-			for _, f := range []string{"AGENTS.md", "pkg/CLAUDE.md", "skills/ship/SKILL.md", ".cursor/rules/go.mdc"} {
+			for _, f := range []string{"AGENTS.md", "pkg/AGENTS.md", "skills/ship/SKILL.md", ".cursor/rules/go.mdc"} {
 				if o, ok := owned.Of(nil, f); !ok || o.Check != "agent-rules-enforced" {
 					t.Errorf("%s is owned by %q, want agent-rules-enforced", f, o.Check)
 				}

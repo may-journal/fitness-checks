@@ -35,5 +35,6 @@ changed agent rule lines
    1. GIVEN Developer has agent Markdown whose tag links a closed Plan
       1. WHEN the run scans the whole repo
          1. THEN the tag of the closed Plan fails
+         2. THEN a symlink to that file adds no second finding
       2. WHEN GitHub cannot answer
          1. THEN it passes with a note

@@ -5,8 +5,10 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/may-journal/fitness-checks/internal/agents"
@@ -47,6 +49,7 @@ func run(root string, _ []string) (checkkit.Result, error) {
 	if changes := gitx.CommitChanges(root); changes == nil {
 		files = j.scanAll(root, extra)
 	} else {
+		j.noClaude(slices.DeleteFunc(slices.Clone(changes), func(f string) bool { return !present(root, f) }))
 		files = j.scanDiff(root, changes, extra)
 	}
 	return j.result(files), nil
@@ -67,8 +70,9 @@ func (j *judge) scanAll(root string, extra []string) int {
 		j.notes = append(j.notes, "cannot list the repo's files: "+err.Error())
 		return 0
 	}
+	j.noClaude(all)
 	files := 0
-	for _, f := range slices.DeleteFunc(all, func(f string) bool { return !agents.Is(f, extra...) }) {
+	for _, f := range slices.DeleteFunc(all, func(f string) bool { return !judged(root, f, extra) }) {
 		raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(f)))
 		if err != nil {
 			j.notes = append(j.notes, walkfs.Unreadable(f, err))
@@ -80,6 +84,33 @@ func (j *judge) scanAll(root string, extra []string) int {
 		}
 	}
 	return files
+}
+
+// claudeName is the file Claude Code reads, which the repo replaces with
+// AGENTS.md so every agent reads one copy of the rules.
+const claudeName = "CLAUDE.md"
+
+// noClaude fails each CLAUDE.md among files, a file or a symlink, at any
+// depth.
+func (j *judge) noClaude(files []string) {
+	for _, f := range files {
+		if strings.EqualFold(path.Base(f), claudeName) {
+			j.errs = append(j.errs, f+": a CLAUDE.md file or symlink; agent instructions live in AGENTS.md alone, so every agent reads one copy. Next: move its content into AGENTS.md, then delete "+f+".")
+		}
+	}
+}
+
+// present reports whether the run judges f as kept, not deleted.
+func present(root, f string) bool {
+	_, ok := gitx.Judged(root, f)
+	return ok
+}
+
+// judged reports whether a full scan reads f: agent Markdown that is no
+// symlink. A link such as pkg/AGENTS.md to AGENTS.md holds no text of its own.
+func judged(root, f string, extra []string) bool {
+	info, err := os.Lstat(filepath.Join(root, filepath.FromSlash(f)))
+	return agents.Is(f, extra...) && err == nil && info.Mode()&os.ModeSymlink == 0
 }
 
 // scanDiff judges the rule lines a commit or pull request adds or changes

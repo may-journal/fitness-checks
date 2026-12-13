@@ -7,6 +7,8 @@ package requirements
 // cspell:ignore mispell
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -133,11 +135,22 @@ func Test0001_2(t *testing.T) {
 
 func Test0001_3(t *testing.T) {
 	t.Parallel()
-	given := map[string]string{"CLAUDE.md": "# Claude\n\n- Never use cron. {plan: " + shutPlan + "}\n"}
-	t.Run("0001.3.1 a full scan fails the tag of a closed Plan", func(t *testing.T) {
+	given := map[string]string{"AGENTS.md": "# Agents\n\n- Never use cron. {plan: " + shutPlan + "}\n"}
+	t.Run("0001.3.1 a full scan fails the tag of a closed Plan once even through a symlink", func(t *testing.T) {
 		t.Parallel()
 		out, code := scanned(t, given, github)
-		acceptance.Sees(t, out, code, 1, "CLAUDE.md:3: {plan: "+shutPlan+"} links a closed Plan")
+		acceptance.Sees(t, out, code, 1, "AGENTS.md:3: {plan: "+shutPlan+"} links a closed Plan")
+		rp := acceptance.StandIn(t, map[string][]acceptance.Response{"gh": github})
+		repo := acceptance.Example(t, "happyRepo", given)
+		acceptance.MustDo(t, os.MkdirAll(filepath.Join(repo, "pkg"), 0o755))
+		acceptance.MustDo(t, os.Symlink("../AGENTS.md", filepath.Join(repo, "pkg", "AGENTS.md")))
+		acceptance.Git(t, repo, "add", "-A")
+		acceptance.Git(t, repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "docs(agents): link pkg/AGENTS.md")
+		out, code = acceptance.Fitness(t, repo, rp.Env, check)
+		acceptance.Sees(t, out, code, 1, "AGENTS.md:3: {plan: "+shutPlan+"} links a closed Plan")
+		if strings.Contains(out, "pkg/AGENTS.md:3") {
+			t.Errorf("the symlink pkg/AGENTS.md was judged again:\n%s", out)
+		}
 	})
 	t.Run("0001.3.2 GitHub that cannot answer passes with a note", func(t *testing.T) {
 		t.Parallel()

@@ -6,6 +6,10 @@ Fails a change to agent instructions that adds a rule no fitness check enforces.
 
 [Requirements](docs/requirements)
 
+## CLAUDE.md
+
+A `CLAUDE.md` at any depth, a file or a symlink, fails too: agent instructions live in `AGENTS.md` alone. Claude Code reads `AGENTS.md` when no `CLAUDE.md` is present.
+
 ## Tags
 
 A rule line ends with `{check: <name>}`, naming a check in the [release index](../../README.md#release-index) or one this repo builds in `cmd/`. A rule with no check yet ends with `{plan: <URL>}`, linking the open Plan that will add it. A line may hold more than one tag.
@@ -14,7 +18,7 @@ A rule line says what an agent must or must not do. It holds a word such as neve
 
 ## Agent Markdown
 
-Agent Markdown is `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `skills/**/SKILL.md`, `llms.txt`, Markdown under `.claude/` and `.cursor/`, and `.github/copilot-instructions.md`, at any depth for the root names. `markdown-allowlist` counts these files as owned by this check.
+Agent Markdown is `AGENTS.md`, `GEMINI.md`, `skills/**/SKILL.md`, `llms.txt`, Markdown under `.claude/` and `.cursor/`, and `.github/copilot-instructions.md`, at any depth for the root names. `markdown-allowlist` counts these files as owned by this check.
 
 ## Scope
 
@@ -22,7 +26,7 @@ A commit or pull request judges only the lines it adds or changes, so a deleted 
 
 A line that rewords a removed line needs no new tag. It rewords one when at most a fifth of its letters differ.
 
-A full scan judges every tag, so a Plan that closed without its check fails.
+A full scan judges every tag, so a Plan that closed without its check fails. It reads a symlink, such as `pkg/AGENTS.md` to `AGENTS.md`, once through its target.
 
 ## GitHub access
 
@@ -34,12 +38,12 @@ The check reads the release index with `gh release download` and each Plan's sta
 fitness agent-rules-enforced
 ```
 
-Run `fitness explain agent-rules-enforced` for what each key does. This adds one more glob to the agent Markdown:
+Run `fitness explain agent-rules-enforced` for what each key does. This sets each key to its default:
 
 ```json
 {
   "agentRulesEnforced": {
-    "files": ["docs/agents/*.md"]
+    "files": []
   }
 }
 ```

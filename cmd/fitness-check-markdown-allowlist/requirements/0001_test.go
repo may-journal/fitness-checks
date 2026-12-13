@@ -5,6 +5,8 @@ package requirements
 
 import (
 	"maps"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -148,6 +150,13 @@ func Test0001_2(t *testing.T) {
 				t.Errorf("%s is owned by a check or matches a configured glob, yet it was reported:\n%s", kept, out)
 			}
 		}
+		linked := acceptance.Example(t, "happyRepo", map[string]string{"AGENTS.md": "# Agents\n", ".fitnessrc.json": `{"markdownAllowlist": {"allow": []}}`})
+		acceptance.MustDo(t, os.MkdirAll(filepath.Join(linked, "pkg"), 0o755))
+		acceptance.MustDo(t, os.Symlink("../AGENTS.md", filepath.Join(linked, "pkg", "AGENTS.md")))
+		acceptance.Git(t, linked, "add", "-A")
+		acceptance.Git(t, linked, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "docs(agents): link pkg/AGENTS.md")
+		out, code = acceptance.Fitness(t, linked, nil, "markdown-allowlist")
+		passes(t, out, code, "AGENTS.md", "pkg/AGENTS.md")
 	})
 	t.Run("0001.2.2 a glob that does not parse fails naming it", func(t *testing.T) {
 		t.Parallel()

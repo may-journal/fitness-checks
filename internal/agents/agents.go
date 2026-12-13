@@ -1,5 +1,5 @@
 // Package agents names agent Markdown: the instruction files agents read,
-// such as AGENTS.md, CLAUDE.md and skills. agent-rules-enforced judges their
+// such as AGENTS.md and skills. agent-rules-enforced judges their
 // rule lines, and markdown-allowlist counts them as files that check owns.
 package agents
 
@@ -15,7 +15,6 @@ import (
 // every repo. A repo adds its own through agentRulesEnforced.files.
 var Defaults = []string{
 	"**/AGENTS.md",
-	"**/CLAUDE.md",
 	"**/GEMINI.md",
 	"**/skills/**/SKILL.md",
 	"**/llms.txt",
