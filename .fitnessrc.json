@@ -96,7 +96,8 @@
     "cmd/fitness-check-vitest-coverage-full",
     "cmd/fitness-check-workflow-ref-exists",
     "cmd/fitness-check-workflow-reporting",
-    "cmd/fitness-check-workflow-scripts"
+    "cmd/fitness-check-workflow-scripts",
+    "cmd/fitness-check-xcode-cloud-uploads"
   ],
   "readmeDedupe": {
     "skip": [
