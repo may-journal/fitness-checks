@@ -81,6 +81,7 @@
     "cmd/fitness-check-prose-budget",
     "cmd/fitness-check-read-repo-first",
     "cmd/fitness-check-readme-behavior",
+    "cmd/fitness-check-readme-dedupe",
     "cmd/fitness-check-release-changelog",
     "cmd/fitness-check-repeated-string-literals",
     "cmd/fitness-check-requirements",
@@ -96,5 +97,19 @@
     "cmd/fitness-check-workflow-ref-exists",
     "cmd/fitness-check-workflow-reporting",
     "cmd/fitness-check-workflow-scripts"
-  ]
+  ],
+  "readmeDedupe": {
+    "skip": [
+      {
+        "path": "README.md",
+        "heading": "Release index",
+        "reason": "scripts/release-index.sh names this section as the home of the index.json format"
+      },
+      {
+        "path": "cmd/fitness-check-requirements/README.md",
+        "heading": "Template",
+        "reason": "internal/requirement links this section as the template a requirement doc copies"
+      }
+    ]
+  }
 }

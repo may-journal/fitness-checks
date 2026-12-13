@@ -1,17 +1,12 @@
 package main
 
 import (
-	"context"
-	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
-	"sync"
-	"time"
 
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
@@ -27,22 +22,12 @@ func main() {
 	})
 }
 
-// Section headings a README keeps.
-const (
-	behaviorHeading = "## Behavior"
-	exampleHeading  = "## Example"
-)
+// behaviorHeading is the section that holds a README's one link.
+const behaviorHeading = "## Behavior"
 
 // lone matches a line that is one Markdown link and nothing else, with its
 // target in group 1.
 var lone = regexp.MustCompile(`^\[[^\]]+\]\(([^)\s]+)\)$`)
-
-// checkReadme matches the README of a check program's folder, with the
-// check's name in group 1.
-var checkReadme = regexp.MustCompile(`(?:^|/)cmd/fitness-check-([a-z0-9-]+)/README\.md$`)
-
-// describeTimeout is how long a check program may take to describe itself.
-const describeTimeout = 20 * time.Second
 
 func run(root string, _ []string) (checkkit.Result, error) {
 	var readmes []string
@@ -51,8 +36,7 @@ func run(root string, _ []string) (checkkit.Result, error) {
 			readmes = append(readmes, rel)
 		}
 	}
-	// Each README is judged beside the others, since a check's README waits
-	// on its program's --describe answer.
+	// Each README is judged beside the others.
 	judged := par.Map(len(readmes), 0, func(i int) verdict { return judgeFile(root, readmes[i]) })
 	var errs, info []string
 	files := 0
@@ -78,22 +62,13 @@ func judgeFile(root, rel string) verdict {
 	if err != nil {
 		return verdict{info: []string{walkfs.Unreadable(rel, err)}}
 	}
-	errs, info := judge(root, rel, string(raw))
-	return verdict{read: true, errs: errs, info: info}
+	return verdict{read: true, errs: judge(root, rel, string(raw))}
 }
 
-// judge lists the errors of one README, and the notes about what it could
-// not judge.
-func judge(root, rel, text string) (errs, info []string) {
+// judge lists the errors of one README.
+func judge(root, rel, text string) []string {
 	lines := strings.Split(text, "\n")
-	errs = behaviorErrors(root, rel, lines)
-	errs = append(errs, stepErrors(rel, lines)...)
-	m := checkReadme.FindStringSubmatch(rel)
-	if m == nil {
-		return errs, nil
-	}
-	more, note := exampleErrors(rel, m[1], lines)
-	return append(errs, more...), note
+	return append(behaviorErrors(root, rel, lines), stepErrors(rel, lines)...)
 }
 
 // section is a heading's line number, counted from 1, and the lines under it
@@ -212,129 +187,4 @@ func stepErrors(rel string, lines []string) []string {
 		}
 	}
 	return errs
-}
-
-// configKey is one key of a check's --describe config list.
-type configKey struct {
-	Key     string      `json:"key"`
-	Default any         `json:"default"`
-	Keys    []configKey `json:"keys"`
-}
-
-// described is the part of a check's --describe output the Example judges.
-type described struct {
-	Blob             bool        `json:"blob"`
-	ContextInlineArg string      `json:"contextInlineArg"`
-	Config           []configKey `json:"config"`
-}
-
-// exampleErrors judges the Example section of the README of check name. The
-// notes say what it could not judge.
-func exampleErrors(rel, name string, lines []string) (errs, info []string) {
-	at, body := section(lines, exampleHeading)
-	if at == 0 {
-		return []string{rel + ":1: the README has no ## Example section"}, nil
-	}
-	text := strings.Join(body, "\n")
-	var missing []string
-	if !strings.Contains(text, "fitness "+name) {
-		missing = append(missing, "the command `fitness "+name+"`")
-	}
-	d, err := describe(name)
-	if err != nil {
-		note := fmt.Sprintf("%s: cannot read `fitness-check-%s --describe`, so its flags and keys are not judged: %v", rel, name, err)
-		return errorLine(rel, at, missing), []string{note}
-	}
-	missing = append(missing, missingFrom(text, d)...)
-	return errorLine(rel, at, missing), nil
-}
-
-// errorLine is the error line for the parts the Example at line at misses, or
-// none.
-func errorLine(rel string, at int, missing []string) []string {
-	if len(missing) == 0 {
-		return nil
-	}
-	return []string{fmt.Sprintf("%s:%d: the Example misses %s", rel, at, strings.Join(missing, ", "))}
-}
-
-// missingFrom lists the flags and config keys of d that text leaves out.
-func missingFrom(text string, d described) []string {
-	missing := missingFlags(text, d)
-	squeezed := strings.Join(strings.Fields(text), "")
-	for _, key := range leaves(d.Config) {
-		if !strings.Contains(squeezed, snippet(key)) {
-			missing = append(missing, "the key `"+key.Key+"` set to its default in `.fitnessrc.json`")
-		}
-	}
-	return missing
-}
-
-// missingFlags lists the flags d declares that text leaves out.
-func missingFlags(text string, d described) []string {
-	var missing []string
-	for _, flag := range declaredFlags(d) {
-		if !strings.Contains(text, flag) {
-			missing = append(missing, "the flag `"+flag+"`")
-		}
-	}
-	return missing
-}
-
-// declaredFlags lists the flags d says the program accepts.
-func declaredFlags(d described) []string {
-	var flags []string
-	if d.Blob {
-		flags = append(flags, "--body-file")
-	}
-	if d.ContextInlineArg != "" {
-		flags = append(flags, d.ContextInlineArg)
-	}
-	return flags
-}
-
-// snippet is how a key reads in a squeezed Example: its last name, quoted,
-// then its default when it has one.
-func snippet(key configKey) string {
-	last := key.Key[strings.LastIndex(key.Key, ".")+1:]
-	out := `"` + last + `":`
-	if key.Default == nil {
-		return out
-	}
-	raw, _ := json.Marshal(key.Default)
-	return out + string(raw)
-}
-
-// leaves lists the keys that hold no keys of their own, at any depth.
-func leaves(keys []configKey) []configKey {
-	var out []configKey
-	for _, key := range keys {
-		if len(key.Keys) == 0 {
-			out = append(out, key)
-			continue
-		}
-		out = append(out, leaves(key.Keys)...)
-	}
-	return out
-}
-
-// installedChecks maps each installed check program to its path, found once
-// for every README as the engine finds them.
-var installedChecks = sync.OnceValue(checkkit.Discover)
-
-// describe runs the installed program of check name, found as the engine
-// finds it, and decodes what its --describe prints.
-func describe(name string) (described, error) {
-	installed, found := installedChecks()[name]
-	if !found {
-		return described{}, fmt.Errorf("no program fitness-check-%s is installed", name)
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), describeTimeout)
-	defer cancel()
-	out, err := exec.CommandContext(ctx, installed, "--describe").Output()
-	if err != nil {
-		return described{}, err
-	}
-	var d described
-	return d, json.Unmarshal(out, &d)
 }
