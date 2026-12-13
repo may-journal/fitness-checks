@@ -19,7 +19,7 @@ text files in `tests`, `fixtures` and `__fixtures__` folders
       1. WHEN it sits under `tests/replay`
          1. THEN `prose-budget` passes
       2. WHEN it sits under `fixtures` or `__fixtures__`
-         1. THEN `prose-budget` passes without it
+         1. THEN `prose-budget` passes there too
 2. Copy outside a fixture folder is still judged
    1. GIVEN Developer has a JSON copy file with a long sentence
       1. WHEN it sits under `config`

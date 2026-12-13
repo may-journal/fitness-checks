@@ -37,6 +37,6 @@ func Test0006_3(t *testing.T) {
 	t.Run("0006.3 explain names the skipped fixture folders", func(t *testing.T) {
 		t.Parallel()
 		out, code := acceptance.Fitness(t, acceptance.Example(t, "happyRepo", nil), nil, "explain", "prose-budget")
-		acceptance.Sees(t, out, code, 0, "(tests|fixtures|__fixtures__)")
+		acceptance.Sees(t, out, code, 0, "tests", "fixtures", "__fixtures__")
 	})
 }
