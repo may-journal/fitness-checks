@@ -1,6 +1,6 @@
 # readme-dedupe
 
-Keeps each fact in the file nearest the code, so a README holds only what no nearer file holds.
+Keeps each fact in the code docs, the Go doc comments on its code. A README holds only what no nearer file holds.
 
 - [`fitness explain readme-dedupe`](https://github.com/may-journal/fitness-runner/blob/main/llms.txt) lists its keys
 

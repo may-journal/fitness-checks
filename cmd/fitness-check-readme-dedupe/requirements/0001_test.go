@@ -70,12 +70,12 @@ func Test0001_6(t *testing.T) {
 	t.Run("0001.6.1 a paragraph or a table fails naming each line", func(t *testing.T) {
 		t.Parallel()
 		out, code, _ := dedupe(t, map[string]string{"README.md": lean + "\nIt saves fast.\n\n| a | b |\n"})
-		acceptance.Sees(t, out, code, 1, "README.md:18: holds text that is no title, summary or link", "README.md:20: holds text")
+		acceptance.Sees(t, out, code, 1, "README.md:18: holds text that is no title, summary or link", "README.md:20: holds text", "move it into the Go doc comment on the code it describes")
 	})
 	t.Run("0001.6.2 a heading no section names fails naming its line", func(t *testing.T) {
 		t.Parallel()
 		out, code, _ := dedupe(t, map[string]string{"README.md": lean + "\n## Notes\n"})
-		acceptance.Sees(t, out, code, 1, "README.md:18: holds a heading no check needs")
+		acceptance.Sees(t, out, code, 1, "README.md:18: holds a heading no check needs", "move it into the Go doc comment on the code it describes")
 	})
 	t.Run("0001.6.3 a code block outside a named section fails naming its fence", func(t *testing.T) {
 		t.Parallel()

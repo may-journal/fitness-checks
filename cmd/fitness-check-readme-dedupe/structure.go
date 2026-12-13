@@ -13,15 +13,15 @@ import (
 // The rule a structural finding names and its next step.
 const (
 	shapeRule = "readme-holds-more-than-links"
-	shapeFix  = "delete it, or move it to the doc nearest the code and link there; " +
+	shapeFix  = "delete it, or move it into the Go doc comment on the code it describes; " +
 		"`fitness readme-dedupe --fix` deletes each such line"
 )
 
 // sectionFix is the next step for a heading no check needs.
-const sectionFix = "delete the section, or move it to the doc nearest the code and link there; `fitness readme-dedupe --fix` deletes it"
+const sectionFix = "delete the section, or move it into the Go doc comment on the code it describes; `fitness readme-dedupe --fix` deletes it"
 
 // summaryFix is the next step for a summary of more than one sentence.
-const summaryFix = "keep its first sentence and move the rest to the doc nearest the code; `fitness readme-dedupe --fix` cuts it"
+const summaryFix = "keep its first sentence and move the rest into the Go doc comment on the code it describes; `fitness readme-dedupe --fix` cuts it"
 
 // maxLabelWords is the most words a link line may hold outside its links.
 const maxLabelWords = 4

@@ -2,7 +2,7 @@
 
 ## Why
 
-I read each fact once, in the file nearest the code, and a README only links there.
+I read each fact once, in the Go doc comments on its code, and a README only links there.
 
 ## Measurement
 
@@ -24,7 +24,7 @@ READMEs the check judges
          1. THEN the farther README fails naming the nearer one
 3. A README of links passes
    1. GIVEN Developer has a README with a title over a one-sentence summary
-   2. GIVEN the rest is links plus code under Example
+   2. GIVEN the rest is links plus Example code
    3. GIVEN a skip with a reason names one more section
    4. GIVEN front matter or an HTML comment sits in it
       1. WHEN `fitness readme-dedupe` runs
@@ -43,6 +43,7 @@ READMEs the check judges
          1. THEN it fails naming each line
       2. WHEN it holds a heading the config does not name
          1. THEN it fails naming the heading line
+         2. THEN it names the code docs as the home
       3. WHEN it holds code outside a named section
          1. THEN it fails naming the opening fence line
 7. The summary is one sentence
