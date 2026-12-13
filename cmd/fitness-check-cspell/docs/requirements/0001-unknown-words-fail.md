@@ -38,8 +38,8 @@ repos with checked files
       1. WHEN files are binary or marked `linguist-generated` or are lockfiles or build wrapper files
          1. THEN they are left out
          2. THEN nothing else is
-      2. WHEN the file is the sync manifest `.github/synced-files.json`
-         1. THEN it is left out
+      2. WHEN `.github/synced-files.json` is tracked
+         1. THEN it is skipped
       3. WHEN a scoped run has staged changes
          1. THEN only the changed paths that still exist on disk are checked
 4. Fallback words and forbidden phrases apply
