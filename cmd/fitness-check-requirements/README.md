@@ -168,7 +168,8 @@ Run `fitness explain requirements` for what each key does. This sets each key to
 {
   "requirements": {
     "maxAcceptances": 8,
-    "maxSteps": 7
+    "maxSteps": 7,
+    "testCommand": ""
   }
 }
 ```
