@@ -60,6 +60,8 @@ type judge struct {
 	gh    *github
 	errs  []string
 	notes []string
+	// noted is set once the unverified note is added.
+	noted bool
 }
 
 // scanAll judges every tag in every agent Markdown file, so a Plan that
@@ -94,10 +96,15 @@ const claudeName = "CLAUDE.md"
 // depth.
 func (j *judge) noClaude(files []string) {
 	for _, f := range files {
-		if strings.EqualFold(path.Base(f), claudeName) {
+		if isClaude(f) {
 			j.errs = append(j.errs, f+": a CLAUDE.md file or symlink; agent instructions live in AGENTS.md alone, so every agent reads one copy. Next: move its content into AGENTS.md, then delete "+f+".")
 		}
 	}
+}
+
+// isClaude reports whether f is a CLAUDE.md, in any case.
+func isClaude(f string) bool {
+	return strings.EqualFold(path.Base(f), claudeName)
 }
 
 // present reports whether the run judges f as kept, not deleted.
@@ -113,35 +120,63 @@ func judged(root, f string, extra []string) bool {
 	return agents.Is(f, extra...) && err == nil && info.Mode()&os.ModeSymlink == 0
 }
 
-// scanDiff judges the rule lines a commit or pull request adds or changes
-// in agent Markdown. It returns the files judged.
-func (j *judge) scanDiff(root string, changes, extra []string) int {
-	base := gitx.ScopeBase(root)
-	renamed := gitx.Renames(root, base)
-	files := 0
-	for _, f := range changes {
-		now, kept := gitx.Judged(root, f)
-		if !kept || !agents.Is(f, extra...) {
-			continue
-		}
-		from := cmp.Or(renamed[f], f)
-		files++
-		added, reworded := changedLines(gitx.FileAt(root, base, from), now)
-		for i, l := range added {
-			j.changed(f, l, reworded[i])
-		}
-	}
-	return files
+// edit is one kept agent file and the lines a change adds to it.
+type edit struct {
+	file  string
+	fresh []line
 }
 
-// changed judges one added or changed line. A new rule needs a tag, and
-// each tag names a registered check or an open Plan.
-func (j *judge) changed(file string, l line, reworded bool) {
+// scanDiff judges the lines a change adds to agent Markdown and returns the
+// files judged. A line may reword one that any changed agent file lost.
+func (j *judge) scanDiff(root string, changes, extra []string) int {
+	edits, gone := readEdits(root, changes, extra)
+	for _, e := range edits {
+		for _, l := range e.fresh {
+			j.changed(e.file, l, gone)
+		}
+	}
+	return len(edits)
+}
+
+// readEdits reads each changed agent file's new lines, and pools the
+// lines every changed agent file or CLAUDE.md lost.
+func readEdits(root string, changes, extra []string) ([]edit, map[string]int) {
+	base := gitx.ScopeBase(root)
+	renamed := gitx.Renames(root, base)
+	gone := map[string]int{}
+	var edits []edit
+	for _, f := range slices.DeleteFunc(slices.Clone(changes), func(f string) bool { return !agents.Is(f, extra...) && !isClaude(f) }) {
+		now, kept := gitx.Judged(root, f)
+		fresh, lost := changedLines(gitx.FileAt(root, base, cmp.Or(renamed[f], f)), now)
+		for text, n := range lost {
+			gone[text] += n
+		}
+		if kept && agents.Is(f, extra...) {
+			edits = append(edits, edit{f, fresh})
+		}
+	}
+	return edits, gone
+}
+
+// changed judges one added or changed line. Each tag names a registered
+// check or an open Plan, and an untagged line passes as untagged judges.
+func (j *judge) changed(file string, l line, gone map[string]int) {
 	if len(tagsOf(l.text)) > 0 {
 		j.tags(file, l)
 		return
 	}
-	if !reworded && isRule(l.text) {
+	j.untagged(file, l, gone)
+}
+
+// untagged fails a new rule with no tag, and a reworded rule that dropped
+// the tag it had.
+func (j *judge) untagged(file string, l line, gone map[string]int) {
+	old, reworded := rewordOf(l.text, gone)
+	switch {
+	case reworded && len(tagsOf(old)) > 0:
+		j.fail(file, l, fmt.Sprintf("the rule %q drops the tag it had", quote(l.text)),
+			"keep its {check: <name>} or {plan: <URL>} tag, or delete the rule with the check")
+	case !reworded && isRule(l.text):
 		j.fail(file, l, fmt.Sprintf("the rule %q names no check", quote(l.text)),
 			"end the line with {check: <name>} naming the check that enforces it, or {plan: <URL>} linking the open Plan that will add one")
 	}
@@ -194,7 +229,8 @@ func (j *judge) fail(file string, l line, why, next string) {
 
 // unverified notes, once, that GitHub could not answer for some tags.
 func (j *judge) unverified(err error) {
-	if len(j.notes) == 0 {
+	if !j.noted {
+		j.noted = true
 		j.notes = append(j.notes, "some tags were not verified: "+err.Error())
 	}
 }

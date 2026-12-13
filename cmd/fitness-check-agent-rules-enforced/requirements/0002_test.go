@@ -29,9 +29,11 @@ func Test0002_1(t *testing.T) {
 		out, code := acceptance.Fitness(t, repo, nil, check)
 		acceptance.Sees(t, out, code, 1, "CLAUDE.md: a CLAUDE.md file or symlink", moveIt+"CLAUDE.md.")
 	})
-	t.Run("0002.1.3 deleting the CLAUDE.md passes", func(t *testing.T) {
+	t.Run("0002.1.3 moving its rules into AGENTS.md and deleting it passes", func(t *testing.T) {
 		t.Parallel()
-		out, code := staged(t, acceptance.With(given, map[string]string{"CLAUDE.md": "# Claude\n"}), map[string]string{"CLAUDE.md": ""}, nil)
+		claude := "# Claude\n\n- Always sign commits.\n- Never skip a hook.\n"
+		moved := map[string]string{"CLAUDE.md": "", "AGENTS.md": agents + "- Always sign commits.\n- Never skip a hook!\n"}
+		out, code := staged(t, acceptance.With(given, map[string]string{"CLAUDE.md": claude}), moved, nil)
 		acceptance.Sees(t, out, code, 0, passed)
 	})
 }

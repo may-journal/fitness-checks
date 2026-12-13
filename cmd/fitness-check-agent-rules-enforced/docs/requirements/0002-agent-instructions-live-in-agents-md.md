@@ -21,5 +21,5 @@ repos
          2. THEN it says to move the content into `AGENTS.md`
       2. WHEN `CLAUDE.md` is a symlink to `AGENTS.md`
          1. THEN that path fails too
-      3. WHEN a change deletes the `CLAUDE.md`
+      3. WHEN a change moves its rules into `AGENTS.md` while deleting it
          1. THEN it passes

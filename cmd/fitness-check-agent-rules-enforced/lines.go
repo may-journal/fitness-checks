@@ -3,7 +3,9 @@ package main
 // cspell:ignore agnivade
 
 import (
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/agnivade/levenshtein"
@@ -23,6 +25,8 @@ var (
 	// directive marks a line that states a rule: it says what an agent must
 	// or must not do.
 	directive = regexp.MustCompile(`(?i)\b(never|always|must|do not|don't|should|shall|avoid|forbids?|forbidden|bans?|banned|requires?|required)\b`)
+	// codeSpan is inline code, such as a tag quoted as an example.
+	codeSpan = regexp.MustCompile("`[^`]*`")
 	// fence opens or closes a code block, whose lines hold no rules.
 	fence = regexp.MustCompile("^\\s*(```|~~~)")
 	// skipped is a line that holds no prose: a blank, a heading, a comment,
@@ -72,8 +76,10 @@ func (t tag) String() string {
 	return "{" + t.kind + ": " + t.value + "}"
 }
 
-// tagsOf returns the line's tags in order, checks first.
+// tagsOf returns the line's tags in order, checks first. A tag inside a
+// code span is an example, not a tag.
 func tagsOf(text string) []tag {
+	text = codeSpan.ReplaceAllString(text, " ")
 	var out []tag
 	for _, m := range checkTag.FindAllStringSubmatch(text, -1) {
 		out = append(out, tag{"check", m[1]})
@@ -101,11 +107,10 @@ func withoutTags(text string) string {
 	return strings.ToLower(stripTags(text))
 }
 
-// changedLines returns the lines of now that before does not hold. For each
-// it says whether the line rewords a line before held, as rewords judges.
-func changedLines(before, now string) (added []line, reworded []bool) {
-	gone := counts(proseLines(before))
-	var fresh []line
+// changedLines returns the lines only now holds, and the lines only before
+// holds, counted by text.
+func changedLines(before, now string) (fresh []line, gone map[string]int) {
+	gone = counts(proseLines(before))
 	for _, l := range proseLines(now) {
 		if gone[l.text] > 0 {
 			gone[l.text]--
@@ -113,11 +118,7 @@ func changedLines(before, now string) (added []line, reworded []bool) {
 		}
 		fresh = append(fresh, l)
 	}
-	for _, l := range fresh {
-		added = append(added, l)
-		reworded = append(reworded, rewords(l.text, gone))
-	}
-	return added, reworded
+	return fresh, gone
 }
 
 // counts is how many times each line's text appears.
@@ -129,15 +130,19 @@ func counts(lines []line) map[string]int {
 	return out
 }
 
-// rewords reports whether text is a light edit of a line that is gone.
-func rewords(text string, gone map[string]int) bool {
+// rewordOf returns the gone line that text lightly edits, if any. A line
+// equal to text but for its tags wins over a merely similar one.
+func rewordOf(text string, gone map[string]int) (string, bool) {
 	words := withoutTags(text)
-	for old, n := range gone {
-		if n > 0 && similar(words, withoutTags(old)) {
-			return true
-		}
+	olds := slices.Sorted(maps.Keys(gone))
+	if i := slices.IndexFunc(olds, func(old string) bool { return gone[old] > 0 && withoutTags(old) == words }); i >= 0 {
+		return olds[i], true
 	}
-	return false
+	i := slices.IndexFunc(olds, func(old string) bool { return gone[old] > 0 && similar(words, withoutTags(old)) })
+	if i < 0 {
+		return "", false
+	}
+	return olds[i], true
 }
 
 // similar reports whether a and b differ in at most a fifth of their letters.

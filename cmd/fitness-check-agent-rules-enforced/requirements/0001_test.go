@@ -37,6 +37,9 @@ var github = []acceptance.Response{
 	{Match: []string{"api repos/may-journal/fitness-checks/issues/7"}, Stdout: "open\n"},
 	{Match: []string{"api repos/may-journal/fitness-checks/issues/8"}, Stdout: "closed\n"},
 	{Match: []string{"api repos/may-journal/fitness-checks/issues/9"}, Stderr: "gh: Not Found (HTTP 404)\n", Exit: 1},
+	{Match: []string{"api repos/may-journal/fitness-checks --jq"}, Stdout: "may-journal/fitness-checks\n"},
+	{Match: []string{"api repos/may-journal/private/"}, Stderr: "gh: Not Found (HTTP 404)\n", Exit: 1},
+	{Match: []string{"api repos/may-journal/private --jq"}, Stderr: "gh: Not Found (HTTP 404)\n", Exit: 1},
 }
 
 // offline is a gh that cannot reach GitHub.
@@ -108,7 +111,7 @@ func Test0001_1(t *testing.T) {
 func Test0001_2(t *testing.T) {
 	t.Parallel()
 	given := map[string]string{"AGENTS.md": agents}
-	t.Run("0001.2.1 a typo fix or a deleted rule or a line that states no rule passes", func(t *testing.T) {
+	t.Run("0001.2.1 a typo fix or a deleted rule passes", func(t *testing.T) {
 		t.Parallel()
 		for _, body := range []string{
 			strings.Replace(agents, "Never push to main.", "Never push to main!", 1),
@@ -120,16 +123,34 @@ func Test0001_2(t *testing.T) {
 		tagged := map[string]string{"AGENTS.md": agents + "- Never misspell a word. {check: cspell}\n"}
 		out, code := staged(t, tagged, map[string]string{"AGENTS.md": agents + "- Never mispell any word. {check: cspell}\n"}, github)
 		acceptance.Sees(t, out, code, 0, passed)
-		out, code = staged(t, given, withLine("The Mac is shared by several agents."), nil)
-		acceptance.Sees(t, out, code, 0, passed)
 	})
-	t.Run("0001.2.2 a rule under a glob the repo adds fails without a tag", func(t *testing.T) {
+	t.Run("0001.2.2 a line that states no rule or quotes a tag in code needs no tag", func(t *testing.T) {
+		t.Parallel()
+		out, code := staged(t, given, withLine("The Mac is shared by several agents."), nil)
+		acceptance.Sees(t, out, code, 0, passed)
+		out, code = staged(t, given, withLine("Rules end with `{check: <name>}` or `{plan: <URL>}`; never leave one bare."), nil)
+		acceptance.Sees(t, out, code, 1, "AGENTS.md:5: the rule", "names no check")
+		if strings.Contains(out, "names no registered check") {
+			t.Errorf("a tag quoted in code was judged as a tag:\n%s", out)
+		}
+	})
+	t.Run("0001.2.3 a rule under an added glob or in another case fails without a tag while a test folder is not judged", func(t *testing.T) {
 		t.Parallel()
 		config := map[string]string{".fitnessrc.json": `{"agentRulesEnforced": {"files": ["docs/agents/*.md"]}}` + "\n"}
 		out, code := staged(t, config, map[string]string{"docs/agents/rules.md": "# Rules\n\nNever skip a hook.\n"}, nil)
 		acceptance.Sees(t, out, code, 1, `docs/agents/rules.md:3: the rule "Never skip a hook." names no check`)
 		out, code = staged(t, nil, map[string]string{"skills/ship/SKILL.md": "# Ship\n\nAlways sign commits.\n"}, nil)
 		acceptance.Sees(t, out, code, 1, `skills/ship/SKILL.md:3: the rule "Always sign commits." names no check`)
+		out, code = staged(t, nil, map[string]string{"Agents.md": "# Agents\n\nAlways sign commits.\n"}, nil)
+		acceptance.Sees(t, out, code, 1, `Agents.md:3: the rule "Always sign commits." names no check`)
+		out, code = staged(t, nil, map[string]string{"tests/examples/demo/AGENTS.md": "# Demo\n\nAlways sign commits.\n"}, nil)
+		acceptance.Sees(t, out, code, 0, passed)
+	})
+	t.Run("0001.2.4 dropping the tag of a tagged rule fails naming the line", func(t *testing.T) {
+		t.Parallel()
+		tagged := map[string]string{"AGENTS.md": agents + "- Never misspell a word. {check: cspell}\n"}
+		out, code := staged(t, tagged, withLine("- Never misspell a word."), github)
+		acceptance.Sees(t, out, code, 1, `AGENTS.md:5: the rule "- Never misspell a word." drops the tag it had`)
 	})
 }
 
@@ -152,9 +173,11 @@ func Test0001_3(t *testing.T) {
 			t.Errorf("the symlink pkg/AGENTS.md was judged again:\n%s", out)
 		}
 	})
-	t.Run("0001.3.2 GitHub that cannot answer passes with a note", func(t *testing.T) {
+	t.Run("0001.3.2 GitHub that cannot answer or a Plan in an unreadable repo passes with a note", func(t *testing.T) {
 		t.Parallel()
 		out, code := scanned(t, given, offline)
 		acceptance.Sees(t, out, code, 0, "some tags were not verified")
+		out, code = scanned(t, map[string]string{"AGENTS.md": "# Agents\n\n- Never use cron. {plan: https://github.com/may-journal/private/issues/3}\n"}, github)
+		acceptance.Sees(t, out, code, 0, "some tags were not verified: cannot read may-journal/private")
 	})
 }

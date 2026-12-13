@@ -92,21 +92,35 @@ func (g *github) plan(url string) (planState, error) {
 	return state, err
 }
 
-// askPlan asks GitHub for the state of the issue at url. A 404 is a
-// missing Plan.
+// askPlan asks GitHub for the state of the issue at url. A 404 means a
+// missing Plan only when its repo reads, as missing judges.
 func (g *github) askPlan(url string) (planState, error) {
 	m := planURL.FindStringSubmatch(url)
 	out, err := g.gh("api", fmt.Sprintf("repos/%s/%s/issues/%s", m[1], m[2], m[3]), "--jq", ".state")
+	if err != nil && notFound(err) {
+		return g.missing(m[1] + "/" + m[2])
+	}
 	if err != nil {
-		if strings.Contains(err.Error(), "HTTP 404") {
-			return planMissing, nil
-		}
 		return 0, err
 	}
 	if strings.TrimSpace(out) == "open" {
 		return planOpen, nil
 	}
 	return planClosed, nil
+}
+
+// missing is the state of a Plan that answered 404. GitHub also answers 404
+// for a private repo the token cannot see, so an unreadable repo is unverified.
+func (g *github) missing(repo string) (planState, error) {
+	if _, err := g.gh("api", "repos/"+repo, "--jq", ".full_name"); err != nil {
+		return 0, fmt.Errorf("cannot read %s, so its Plans were not verified: %w", repo, err)
+	}
+	return planMissing, nil
+}
+
+// notFound reports whether err is GitHub's 404.
+func notFound(err error) bool {
+	return strings.Contains(err.Error(), "HTTP 404")
 }
 
 // gh runs gh with args. Any failure to reach GitHub stops every later
