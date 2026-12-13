@@ -45,7 +45,7 @@ var unreadEdits = map[string][2]string{
 func Test0015_3(t *testing.T) {
 	t.Parallel()
 	runCases(t, []edgeCase{
-		{"each Markdown owner names a check folder under cmd", func(t *testing.T) {
+		{"0015.3.1 each Markdown owner names a check folder under cmd", func(t *testing.T) {
 			t.Parallel()
 			for _, o := range owned.Owners {
 				if _, err := os.Stat(filepath.Join("..", "cmd", "fitness-check-"+o.Check)); err != nil {
@@ -53,7 +53,7 @@ func Test0015_3(t *testing.T) {
 				}
 			}
 		}},
-		{"no two Markdown owners name the same page", func(t *testing.T) {
+		{"0015.3.1 no two Markdown owners name the same page", func(t *testing.T) {
 			t.Parallel()
 			seen := map[string]bool{}
 			for _, o := range owned.Owners {
@@ -61,6 +61,14 @@ func Test0015_3(t *testing.T) {
 					t.Errorf("two owners name the page %q", o.Page)
 				}
 				seen[o.Page] = true
+			}
+		}},
+		{"0015.3.2 agent instructions belong to a catalog check", func(t *testing.T) {
+			t.Parallel()
+			for _, f := range []string{"AGENTS.md", "pkg/CLAUDE.md", "skills/ship/SKILL.md", ".cursor/rules/go.mdc"} {
+				if o, ok := owned.Of(nil, f); !ok || o.Check != "agent-rules-enforced" {
+					t.Errorf("%s is owned by %q, want agent-rules-enforced", f, o.Check)
+				}
 			}
 		}},
 	})

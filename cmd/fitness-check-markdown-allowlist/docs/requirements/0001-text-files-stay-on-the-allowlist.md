@@ -30,6 +30,7 @@ Markdown and text files
       1. WHEN `markdownAllowlist.allow` lists globs
          1. THEN they replace the default
          2. THEN each kind of file a check owns still passes
+         3. THEN agent instructions pass as owned files
       2. WHEN a glob does not parse
          1. THEN it fails naming the glob
 3. A branch answers for the files it changes

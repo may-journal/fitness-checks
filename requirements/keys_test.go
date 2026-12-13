@@ -34,5 +34,6 @@ var checkKeys = map[string]map[string]any{
 		"noInlineScripts.dataExtensions": []any{".md", ".json", ".jsonl", ".txt", ".yml", ".yaml", ".toml", ".csv", ".tsv",
 			".xml", ".html", ".svg", ".diff", ".patch"},
 	},
-	"issue-kind-label": {"issueKindLabel.prefixes": map[string]any{"[ADR]": "ADR", "[Epic]": "Epic", "[Plan]": "Plan"}},
+	"agent-rules-enforced": {"agentRulesEnforced.files": nil},
+	"issue-kind-label":     {"issueKindLabel.prefixes": map[string]any{"[ADR]": "ADR", "[Epic]": "Epic", "[Plan]": "Plan"}},
 }

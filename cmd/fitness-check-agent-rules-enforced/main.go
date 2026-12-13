@@ -1,0 +1,188 @@
+package main
+
+import (
+	"cmp"
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"time"
+
+	"github.com/may-journal/fitness-checks/internal/agents"
+	"github.com/may-journal/fitness-checks/internal/config"
+	"github.com/may-journal/fitness-checks/internal/program"
+	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
+	"github.com/may-journal/fitness-runner/go/pkg/gitx"
+	"github.com/may-journal/fitness-runner/go/pkg/walkfs"
+)
+
+func main() {
+	program.Configured(docSource, config.Keys(defaults, configSource), checkkit.Check{
+		Describe: checkkit.Describe{
+			Name:     "agent-rules-enforced",
+			Scope:    checkkit.ScopeFiles,
+			Requires: []checkkit.Requirement{checkkit.RequiresRepo, checkkit.RequiresGitHub},
+		},
+		Run: run,
+	})
+}
+
+// askBudget bounds every GitHub read in a run, inside the check's timeout,
+// so a stalled network ends in a note.
+const askBudget = 20 * time.Second
+
+// quoteRunes is how much of a rule a finding quotes.
+const quoteRunes = 60
+
+func run(root string, _ []string) (checkkit.Result, error) {
+	if gitx.Replaying(root) {
+		return checkkit.Pass(0), nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), askBudget)
+	defer cancel()
+	j := &judge{gh: newGitHub(ctx, root)}
+	extra := extraGlobs(root)
+	var files int
+	if changes := gitx.CommitChanges(root); changes == nil {
+		files = j.scanAll(root, extra)
+	} else {
+		files = j.scanDiff(root, changes, extra)
+	}
+	return j.result(files), nil
+}
+
+// judge gathers the findings and the notes of one run.
+type judge struct {
+	gh    *github
+	errs  []string
+	notes []string
+}
+
+// scanAll judges every tag in every agent Markdown file, so a Plan that
+// closed without its check fails a full scan. It returns the files read.
+func (j *judge) scanAll(root string, extra []string) int {
+	all, err := walkfs.AllFiles(root)
+	if err != nil {
+		j.notes = append(j.notes, "cannot list the repo's files: "+err.Error())
+		return 0
+	}
+	files := 0
+	for _, f := range slices.DeleteFunc(all, func(f string) bool { return !agents.Is(f, extra...) }) {
+		raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(f)))
+		if err != nil {
+			j.notes = append(j.notes, walkfs.Unreadable(f, err))
+			continue
+		}
+		files++
+		for _, l := range proseLines(string(raw)) {
+			j.tags(f, l)
+		}
+	}
+	return files
+}
+
+// scanDiff judges the rule lines a commit or pull request adds or changes
+// in agent Markdown. It returns the files judged.
+func (j *judge) scanDiff(root string, changes, extra []string) int {
+	base := gitx.ScopeBase(root)
+	renamed := gitx.Renames(root, base)
+	files := 0
+	for _, f := range changes {
+		now, kept := gitx.Judged(root, f)
+		if !kept || !agents.Is(f, extra...) {
+			continue
+		}
+		from := cmp.Or(renamed[f], f)
+		files++
+		added, reworded := changedLines(gitx.FileAt(root, base, from), now)
+		for i, l := range added {
+			j.changed(f, l, reworded[i])
+		}
+	}
+	return files
+}
+
+// changed judges one added or changed line. A new rule needs a tag, and
+// each tag names a registered check or an open Plan.
+func (j *judge) changed(file string, l line, reworded bool) {
+	if len(tagsOf(l.text)) > 0 {
+		j.tags(file, l)
+		return
+	}
+	if !reworded && isRule(l.text) {
+		j.fail(file, l, fmt.Sprintf("the rule %q names no check", quote(l.text)),
+			"end the line with {check: <name>} naming the check that enforces it, or {plan: <URL>} linking the open Plan that will add one")
+	}
+}
+
+// tags judges each tag on a line.
+func (j *judge) tags(file string, l line) {
+	for _, t := range tagsOf(l.text) {
+		if t.kind == "check" {
+			j.check(file, l, t)
+		} else {
+			j.plan(file, l, t)
+		}
+	}
+}
+
+// check fails a tag that names no registered check.
+func (j *judge) check(file string, l line, t tag) {
+	ok, err := j.gh.registered(t.value)
+	switch {
+	case err != nil:
+		j.unverified(err)
+	case !ok:
+		j.fail(file, l, t.String()+" names no registered check",
+			"name a check in the fitness-check index, or link the open Plan that will add it with {plan: <URL>}")
+	}
+}
+
+// plan fails a tag whose Plan is closed, missing or no issue URL.
+func (j *judge) plan(file string, l line, t tag) {
+	if !planURL.MatchString(t.value) {
+		j.fail(file, l, t.String()+" is no GitHub issue URL", "link the open Plan as https://github.com/<owner>/<repo>/issues/<number>")
+		return
+	}
+	state, err := j.gh.plan(t.value)
+	switch {
+	case err != nil:
+		j.unverified(err)
+	case state == planClosed:
+		j.fail(file, l, t.String()+" links a closed Plan", "replace it with {check: <name>} for the check the Plan added, or link an open Plan")
+	case state == planMissing:
+		j.fail(file, l, t.String()+" links no Plan GitHub can find", "link the open Plan that will add the check")
+	}
+}
+
+// fail records a finding at file and line, why it fails and the next step.
+func (j *judge) fail(file string, l line, why, next string) {
+	j.errs = append(j.errs, fmt.Sprintf("%s:%d: %s. Next: %s.", file, l.n, why, next))
+}
+
+// unverified notes, once, that GitHub could not answer for some tags.
+func (j *judge) unverified(err error) {
+	if len(j.notes) == 0 {
+		j.notes = append(j.notes, "some tags were not verified: "+err.Error())
+	}
+}
+
+// result fails on any finding and carries the notes either way.
+func (j *judge) result(files int) checkkit.Result {
+	r := checkkit.Pass(files)
+	if len(j.errs) > 0 {
+		r = checkkit.Fail(files, j.errs...)
+	}
+	r.Info = j.notes
+	return r
+}
+
+// quote is the start of a rule, short enough to read in a finding.
+func quote(text string) string {
+	runes := []rune(stripTags(text))
+	if len(runes) <= quoteRunes {
+		return string(runes)
+	}
+	return string(runes[:quoteRunes]) + "…"
+}
