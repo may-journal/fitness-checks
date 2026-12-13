@@ -155,8 +155,8 @@ func judge(s sides, m margins) checkkit.Result {
 	mt := metricOf(s)
 	base := baseline{medians(s.main, mt.cpu), listed(s.main), len(s.main)}
 	rows := compare(base, medians(s.pr, mt.cpu), m)
-	text := table(rows, s, m, mt)
-	info := append(nonEmpty(strings.Split(text, "\n")), publish(text)...)
+	head, details := overview(rows, mt), table(rows, s, m, mt)
+	info := append(nonEmpty(append([]string{heading, head}, details...)), publish(commentText(head, details))...)
 	var found []checkkit.Finding
 	for _, r := range rows {
 		if f, failed := r.finding(mt); failed {

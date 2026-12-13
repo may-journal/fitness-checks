@@ -23,11 +23,14 @@ const (
 	next = "Next: run `fitness --all --json=run.json` then `fitness perf run.json` on main and on this branch, find the work this PR added to cspell, and remove it. Never raise perfMarginPct or perfMarginMs, and keep no result between runs to pass."
 )
 
-// The table's heading, its columns, and the marker that ends the comment.
+// The table's heading, its columns, the block that folds it, and the
+// marker that ends the comment.
 const (
-	heading = "## Fitness speed against main"
-	columns = "| Check | Main ms | PR ms | Limit ms | Result |"
-	marker  = "<!-- fitness:perf-vs-main -->"
+	heading   = "## Fitness speed against main"
+	columns   = "| Check | Main ms | PR ms | Limit ms | Result |"
+	foldTitle = "<summary>Per-check medians and limits</summary>"
+	folded    = "<details>\n" + foldTitle + "\n\nMedian CPU time"
+	marker    = "<!-- fitness:perf-vs-main -->"
 )
 
 // runs maps each check to one time per run, where -1 marks a run it did not start.
@@ -104,7 +107,8 @@ func Test0001_3(t *testing.T) {
 		files := reports(runs{"cspell": {100, 90, 110, 100}}, runs{"cspell": {200, 180, 170, 190}}, true)
 		out, code := perf(t, files, nil, "--reports=perf")
 		acceptance.Sees(t, out, code, 1,
-			"cspell: its median CPU time is 185 ms on this PR against 100 ms on main, over its limit of 150 ms.", why, next)
+			"cspell: its median CPU time is 185 ms on this PR against 100 ms on main, over its limit of 150 ms.", why, next,
+			"Failed on 1 of 1 checks: cspell. Total CPU time is 185 ms on this PR against 100 ms on main (+85.0%)")
 	})
 	t.Run("0001.3.2 checks within their limit pass and show the table", func(t *testing.T) {
 		t.Parallel()
@@ -113,6 +117,8 @@ func Test0001_3(t *testing.T) {
 			runs{"cspell": {1090, 1100, 1080}, "gofmt": {50, 60, -1}}, true)
 		out, code := perf(t, files, nil, "--reports", "perf")
 		acceptance.Sees(t, out, code, 0, heading,
+			"Passed: every check stays within its limit, 2 in all. Total CPU time is 1145 ms on this PR against 1010 ms on main (+13.4%); "+
+				"2 checks got slower and 0 faster.",
 			"Median CPU time per check over 3 full runs each, main and the PR by turns. A check fails past main plus 10% or 50 ms, whichever is larger.",
 			columns, "| cspell | 1000 | 1090 | 1100 | within |", "| gofmt | 10 | 55 | 60 | within |")
 		if seen := acceptance.Read(out); strings.Index(seen, "| cspell |") > strings.Index(seen, "| gofmt |") {
@@ -192,10 +198,21 @@ func Test0001_5(t *testing.T) {
 		acceptance.Sees(t, out, code, 0, columns)
 		written, err := os.ReadFile(summary)
 		acceptance.MustDo(t, err)
-		acceptance.Sees(t, string(written), 0, 0, heading, "| cspell | 100 | 100 | 150 | within |")
+		acceptance.Sees(t, string(written), 0, 0, heading, "| cspell | 100 | 100 | 150 | within |", folded, "</details>")
+		opensWithOverview(t, string(written))
 		verb := map[string]string{"": "-X POST repos/acme/app/issues/12/comments", "77\n": "-X PATCH repos/acme/app/issues/comments/77"}[existing]
-		if !rp.Called("gh", verb, "| cspell | 100 | 100 | 150 | within |", marker) {
+		if !rp.Called("gh", verb, "Passed: every check stays within its limit", foldTitle, "| cspell | 100 | 100 | 150 | within |", "</details>", marker) {
 			t.Errorf("gh must %s the table ending in the marker, got calls:\n%s", verb, strings.Join(rp.Calls("gh"), "\n"))
 		}
+	}
+}
+
+// opensWithOverview asserts the overview comes before the details block
+// and the table sits inside it.
+func opensWithOverview(t *testing.T, shown string) {
+	t.Helper()
+	over, fold := strings.Index(shown, "Passed: every check stays within its limit, 1 in all."), strings.Index(shown, "<details>")
+	if over < 0 || over > fold || strings.Index(shown, columns) < fold {
+		t.Errorf("the comment must open with the overview and fold the table in its details block:\n%s", shown)
 	}
 }

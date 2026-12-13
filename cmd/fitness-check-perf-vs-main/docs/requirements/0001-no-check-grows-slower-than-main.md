@@ -48,7 +48,7 @@ Checks the pull request ran
          2. THEN it fails past that cap saying why new checks have one
 4. A broken reports folder fails
    1. GIVEN CI passes `--reports`
-      1. WHEN the reports of a side are missing
+      1. WHEN a side's reports are missing
          1. THEN it fails naming what is missing
          2. THEN it names the next step
 5. GitHub shows the table
@@ -56,5 +56,5 @@ Checks the pull request ran
    2. GIVEN the event is a pull request
       1. WHEN it judges the reports
          1. THEN it writes the table to the step summary
-         2. THEN it posts the table as one comment
+         2. THEN its one comment folds the table under the overview
          3. THEN the next run edits that comment
