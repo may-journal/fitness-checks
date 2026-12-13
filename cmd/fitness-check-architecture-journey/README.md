@@ -1,6 +1,6 @@
 # architecture-journey
 
-Keeps the user journey diagram and the requirement docs covering each other, and the journey doc free of new sections.
+Keeps the user journey diagram and the requirement docs covering each other, and the journey doc free of new sections. Every requirement doc ID appears in a journey diagram label, and every journey node that promises behavior names one. It reads the shared model from `internal/architecture.Load`.
 
 ## Behavior
 
@@ -12,3 +12,6 @@ Keeps the user journey diagram and the requirement docs covering each other, and
 fitness architecture-journey
 fitness architecture-journey --fix
 ```
+
+It reads no `.fitnessrc.json` key.
+

@@ -1,6 +1,6 @@
 # gofmt
 
-Lists Go files that gofmt would change.
+Lists Go files that gofmt would change. It is on by default.
 
 ## Behavior
 
@@ -11,3 +11,6 @@ Lists Go files that gofmt would change.
 ```
 fitness gofmt
 ```
+
+It reads no `.fitnessrc.json` key.
+

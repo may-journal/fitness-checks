@@ -1,6 +1,6 @@
 # no-fitness-front-matter
 
-Fails a Markdown file whose front matter still holds `fitnessFunctions` or `relatedConfigurations`.
+Fails a Markdown file whose front matter still holds `fitnessFunctions` or `relatedConfigurations`. No check reads either key, so a leftover block only teaches agents to copy it.
 
 ## Behavior
 
@@ -11,3 +11,6 @@ Fails a Markdown file whose front matter still holds `fitnessFunctions` or `rela
 ```
 fitness no-fitness-front-matter
 ```
+
+It reads no `.fitnessrc.json` key.
+

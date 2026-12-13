@@ -1,6 +1,6 @@
 # architecture-code
 
-Resolves each class of the code view to a declaration a language module's reader reads.
+Resolves each class of the code view to a declaration a language module's reader reads. It keeps the relations between them to the edges the view draws. It reads the model `architecture-contract` describes and adds no fields or columns. Labels, class bodies, arrows, annotations, and row links already say it all.
 
 ## Behavior
 
@@ -11,3 +11,6 @@ Resolves each class of the code view to a declaration a language module's reader
 ```
 fitness architecture-code
 ```
+
+It reads no `.fitnessrc.json` key.
+

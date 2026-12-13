@@ -1,6 +1,6 @@
 # swiftlint
 
-Runs SwiftLint over the repo through the Swift language module, which owns the tool run and its judgment, via `swiftlint lint --strict`.
+Runs SwiftLint over the repo through the Swift language module, which owns the tool run and its judgment, via `swiftlint lint --strict`. [SwiftLint](https://github.com/realm/SwiftLint) is a system binary. It is on by default.
 
 ## Behavior
 
@@ -11,3 +11,6 @@ Runs SwiftLint over the repo through the Swift language module, which owns the t
 ```
 fitness swiftlint
 ```
+
+It reads no `.fitnessrc.json` key.
+

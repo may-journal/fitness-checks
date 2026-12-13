@@ -11,3 +11,6 @@ Reminds agents and users to read the repo's decisions and enabled checks first.
 ```
 fitness read-repo-first
 ```
+
+It reads no `.fitnessrc.json` key.
+
