@@ -45,7 +45,7 @@ var unreadEdits = map[string][2]string{
 func Test0015_3(t *testing.T) {
 	t.Parallel()
 	runCases(t, []edgeCase{
-		{"each Markdown owner names a check folder under cmd", func(t *testing.T) {
+		{"0015.3.1 each Markdown owner names a check folder under cmd", func(t *testing.T) {
 			t.Parallel()
 			for _, o := range owned.Owners {
 				if _, err := os.Stat(filepath.Join("..", "cmd", "fitness-check-"+o.Check)); err != nil {
@@ -53,7 +53,7 @@ func Test0015_3(t *testing.T) {
 				}
 			}
 		}},
-		{"no two Markdown owners name the same page", func(t *testing.T) {
+		{"0015.3.1 no two Markdown owners name the same page", func(t *testing.T) {
 			t.Parallel()
 			seen := map[string]bool{}
 			for _, o := range owned.Owners {
@@ -63,5 +63,24 @@ func Test0015_3(t *testing.T) {
 				seen[o.Page] = true
 			}
 		}},
+		{"0015.3.2 agent instructions belong to a catalog check", func(t *testing.T) {
+			t.Parallel()
+			for f, want := range agentOwners {
+				if o, _ := owned.Of(nil, f); o.Check != want {
+					t.Errorf("%s is owned by %q, want %s", f, o.Check, want)
+				}
+			}
+		}},
 	})
+}
+
+// agentOwners maps agent instruction files, in any case, to their owner. A
+// copy in a test folder is a fixture.
+var agentOwners = map[string]string{
+	"AGENTS.md":                     "agent-rules-enforced",
+	"pkg/AGENTS.md":                 "agent-rules-enforced",
+	"Agents.md":                     "agent-rules-enforced",
+	"skills/ship/SKILL.md":          "agent-rules-enforced",
+	".cursor/rules/go.mdc":          "agent-rules-enforced",
+	"tests/examples/demo/AGENTS.md": "requirements",
 }

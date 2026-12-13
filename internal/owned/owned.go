@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/may-journal/fitness-checks/internal/agents"
 	"github.com/may-journal/fitness-checks/internal/architecture"
 	"github.com/may-journal/fitness-checks/internal/packages"
 	"github.com/may-journal/fitness-checks/internal/requirement"
@@ -72,6 +73,11 @@ var Owners = []Owner{
 		Check: "prettier",
 		Page:  "the setup page the org syncs to " + setupPage,
 		owns:  func(_ []string, file string) bool { return file == setupPage },
+	},
+	{
+		Check: "agent-rules-enforced",
+		Page:  "the agent instructions, such as AGENTS.md or a skill, each rule tagged with its check",
+		owns:  func(_ []string, file string) bool { return agents.Is(file) },
 	},
 	{
 		Check: "requirements",

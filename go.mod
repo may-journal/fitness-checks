@@ -1,10 +1,11 @@
-// cspell:ignore bmatcuk hujson
+// cspell:ignore agnivade bmatcuk hujson
 
 module github.com/may-journal/fitness-checks
 
 go 1.26.0
 
 require (
+	github.com/agnivade/levenshtein v1.2.2
 	github.com/bmatcuk/doublestar/v4 v4.10.7
 	github.com/cucumber/gherkin/go/v36 v36.1.0
 	github.com/cucumber/messages/go/v30 v30.1.0
