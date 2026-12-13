@@ -9,18 +9,69 @@ import (
 // heading titles the median table wherever it is shown.
 const heading = "## Fitness speed against main"
 
-// table renders the median table in Markdown: a heading, how the check
-// measured, then one line per check.
-func table(rows []row, s sides, m margins, mt metric) string {
+// summary names the collapsed block that holds the method and the table.
+const summary = "<summary>Per-check medians and limits</summary>"
+
+// table renders the median table in Markdown: how the check measured,
+// then one line per check.
+func table(rows []row, s sides, m margins, mt metric) []string {
 	lines := []string{
-		heading, "", method(len(s.main), len(s.pr), m, mt), "",
+		method(len(s.main), len(s.pr), m, mt), "",
 		"| Check | Main ms | PR ms | Limit ms | Result |",
 		"| --- | --- | --- | --- | --- |",
 	}
 	for _, r := range rows {
 		lines = append(lines, r.cells())
 	}
-	return strings.Join(lines, "\n")
+	return lines
+}
+
+// commentText renders what GitHub shows: the heading and the overview, then
+// the method and the table folded in one details block.
+func commentText(head string, details []string) string {
+	lines := append([]string{heading, "", head, "", "<details>", summary, ""}, details...)
+	return strings.Join(append(lines, "", "</details>"), "\n")
+}
+
+// overview gives the verdict, the total time on each side and how many
+// checks got slower or faster, in one paragraph.
+func overview(rows []row, mt metric) string {
+	var failed []string
+	var mainSum, prSum float64
+	slower, faster := 0, 0
+	for _, r := range rows {
+		if _, fails := r.finding(mt); fails {
+			failed = append(failed, r.name)
+		}
+		if !r.hasMain {
+			continue
+		}
+		mainSum, prSum = mainSum+r.main, prSum+r.pr
+		slower, faster = slower+boolInt(r.pr > r.main), faster+boolInt(r.pr < r.main)
+	}
+	verdict := fmt.Sprintf("Passed: every check stays within its limit, %d in all.", len(rows))
+	if len(failed) > 0 {
+		verdict = fmt.Sprintf("Failed on %d of %d checks: %s.", len(failed), len(rows), strings.Join(failed, ", "))
+	}
+	return fmt.Sprintf("%s Total %s is %s ms on this PR against %s ms on main%s; %d checks got slower and %d faster.",
+		verdict, mt.name, ms(prSum), ms(mainSum), change(mainSum, prSum), slower, faster)
+}
+
+// change is the PR's total against main's as a signed percent, or nothing
+// when main took no time.
+func change(mainSum, prSum float64) string {
+	if mainSum == 0 {
+		return ""
+	}
+	return fmt.Sprintf(" (%+.1f%%)", (prSum-mainSum)/mainSum*100)
+}
+
+// boolInt counts a true as one.
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }
 
 // method says which time the medians compare, how they were measured and
