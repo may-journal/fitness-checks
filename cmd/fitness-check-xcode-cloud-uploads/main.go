@@ -38,6 +38,10 @@ var scriptExts = []string{".rb", ".sh", ".bash", ".zsh"}
 // ruleUpload is the rule every finding names.
 const ruleUpload = "upload-outside-xcode-cloud"
 
+// run fails each line that uploads a build to TestFlight from the tracked
+// Fastfile files and scripts it reads, which it never runs. Xcode Cloud is
+// each app's only TestFlight uploader, so every build testers get comes from
+// a reviewed merge to main.
 func run(root string, _ []string) (checkkit.Result, error) {
 	commands := loadCommands(root)
 	files := uploadFiles(root)
@@ -57,7 +61,8 @@ func run(root string, _ []string) (checkkit.Result, error) {
 }
 
 // uploadFiles is the in-scope Fastfile files and scripts, leaving out a name
-// that only ends in Fastfile.
+// that only ends in Fastfile. A pull request or a staged commit puts only its
+// changed files in scope.
 func uploadFiles(root string) []string {
 	var out []string
 	for _, f := range walkfs.InScope(walkfs.FilesByExt(root, append([]string{fastfile}, scriptExts...)...)) {
