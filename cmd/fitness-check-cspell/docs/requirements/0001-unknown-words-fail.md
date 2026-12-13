@@ -35,7 +35,7 @@ repos with checked files
          3. THEN it tells Developer to fix the words
 3. Only the right files are read
    1. GIVEN Developer has a repo with tracked files
-      1. WHEN files are binary or marked `linguist-generated` or are lockfiles or build wrapper files
+      1. WHEN files are binary or marked `linguist-generated` or are lockfiles, build wrapper files or the sync manifest `.github/synced-files.json`
          1. THEN they are left out
          2. THEN nothing else is
       2. WHEN a scoped run has staged changes

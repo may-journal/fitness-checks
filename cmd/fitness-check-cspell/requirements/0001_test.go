@@ -84,6 +84,7 @@ func Test0001_3(t *testing.T) {
 			"app/gradlew.bat":      "set " + cspellRepoWord + "=1\n",
 			".mvn/wrapper/MavenWrapperDownloader.java": "class Downloader { String " + cspellRepoWord + "; }\n",
 			"gradle/wrapper/gradle-wrapper.properties": "distributionUrl=" + cspellBodyTypo + "\n",
+			".github/synced-files.json":                `{"files":{"fastlane/` + cspellSharedWord + `":"1"}}` + "\n",
 		})
 		acceptance.Write(t, repo, map[string]string{"untracked.md": "the " + cspellRepoWord + " fox\n"})
 		out, code := acceptance.Fitness(t, repo, nil, "cspell")
