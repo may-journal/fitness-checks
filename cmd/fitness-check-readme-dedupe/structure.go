@@ -45,11 +45,12 @@ type layout struct {
 	exempt map[int]bool
 }
 
-// shape judges the lines of the README at rel. A README holds an H1 title, a
-// one-sentence summary line, link lines, and the sections the config keeps.
+// shape judges the README at rel, past its front matter and HTML comments. A
+// README holds an H1 title, a one-sentence summary line, link lines, and the
+// sections the config keeps.
 func shape(rel, text string, opts options) layout {
 	w := walker{rel: rel, opts: opts, l: layout{exempt: map[int]bool{}}}
-	for i, line := range strings.Split(text, "\n") {
+	for i, line := range strings.Split(blankHidden(text), "\n") {
 		w.line(i+1, strings.TrimRight(line, "\r"))
 	}
 	return w.l

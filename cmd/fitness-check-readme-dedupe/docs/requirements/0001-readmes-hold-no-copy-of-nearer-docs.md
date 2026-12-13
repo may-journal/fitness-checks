@@ -26,6 +26,7 @@ READMEs the check judges
    1. GIVEN Developer has a README with a title over a one-sentence summary
    2. GIVEN the rest is links plus code under Example
    3. GIVEN a skip with a reason names one more section
+   4. GIVEN front matter or an HTML comment sits in it
       1. WHEN `fitness readme-dedupe` runs
          1. THEN it passes
 4. A skip states its reason

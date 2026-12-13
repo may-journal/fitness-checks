@@ -26,7 +26,7 @@ import (
 const name = "readme-dedupe"
 
 func main() {
-	program.Configured(docSource, config.Keys(fileConfig{}, configSource), checkkit.Check{
+	program.Configured(docSource, config.Keys(defaults, configSource), checkkit.Check{
 		Describe: checkkit.Describe{
 			Name:  name,
 			Scope: checkkit.ScopeFiles,

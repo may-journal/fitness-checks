@@ -50,6 +50,11 @@ func Test0001_3(t *testing.T) {
 		out, code, _ := dedupe(t, map[string]string{"README.md": lean})
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 	})
+	t.Run("0001.3 front matter and HTML comments pass unseen", func(t *testing.T) {
+		t.Parallel()
+		out, code, _ := dedupe(t, map[string]string{"README.md": "---\ntitle: App\n---\n\n<!-- cspell:ignore App -->\n" + lean})
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+	})
 	t.Run("0001.3 a section a skip names passes as it is", func(t *testing.T) {
 		t.Parallel()
 		out, code, _ := dedupe(t, map[string]string{
