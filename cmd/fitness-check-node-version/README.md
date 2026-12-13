@@ -1,6 +1,6 @@
 # node-version
 
-Requires the machine's active Node version to satisfy the repo's `.nvmrc`. It only compares; run `nvm use` yourself if needed. It asks `node --version` for the current version. A missing or broken node binary reports info with an install hint, since no version was read to judge.
+Requires the machine's active Node version to satisfy the repo's `.nvmrc`.
 
 ## Behavior
 
@@ -11,6 +11,3 @@ Requires the machine's active Node version to satisfy the repo's `.nvmrc`. It on
 ```
 fitness node-version
 ```
-
-It reads no `.fitnessrc.json` key.
-

@@ -1,6 +1,6 @@
 # build-output-untracked
 
-Keeps build output out of git and out of source imports. It is on by default.
+Keeps build output out of git and out of source imports.
 
 ## Behavior
 
@@ -11,6 +11,3 @@ Keeps build output out of git and out of source imports. It is on by default.
 ```
 fitness build-output-untracked
 ```
-
-It reads no `.fitnessrc.json` key.
-

@@ -36,4 +36,5 @@ var checkKeys = map[string]map[string]any{
 	},
 	"agent-rules-enforced": {"agentRulesEnforced.files": nil},
 	"issue-kind-label":     {"issueKindLabel.prefixes": map[string]any{"[ADR]": "ADR", "[Epic]": "Epic", "[Plan]": "Plan"}},
+	"readme-dedupe":        {"readmeDedupe.skip": nil},
 }

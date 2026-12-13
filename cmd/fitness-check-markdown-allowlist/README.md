@@ -2,6 +2,8 @@
 
 Keeps Markdown and text files where a repo allows them, so its text holds one copy of the architecture and the requirements.
 
+Run `fitness explain markdown-allowlist` for its keys and their defaults.
+
 ## Behavior
 
 [Requirement 0001](docs/requirements/0001-text-files-stay-on-the-allowlist.md)

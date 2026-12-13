@@ -1,6 +1,6 @@
 # changelog-bullets
 
-Keeps changelog entries tight: every [entry file](https://github.com/may-journal/fitness-checks/blob/main/cmd/fitness-check-changelog/README.md#entry-files)'s `###` section must have 3 to 5 bullets, each under 365 characters. Each bullet starts with a semantic type, as `Feat:` or `feat(scope):`.
+Keeps changelog entries tight: every entry file's `###` section must have 3 to 5 bullets, each under 365 characters.
 
 ## Behavior
 
@@ -11,6 +11,3 @@ Keeps changelog entries tight: every [entry file](https://github.com/may-journal
 ```
 fitness changelog-bullets
 ```
-
-It reads no `.fitnessrc.json` key.
-

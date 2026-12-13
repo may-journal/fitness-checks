@@ -12,6 +12,3 @@ Fails bold and italic emphasis in markdown files: `**bold**`, `__bold__`, `*ital
 fitness markdown-no-bold-italic
 fitness markdown-no-bold-italic --body-file body.md
 ```
-
-It reads no `.fitnessrc.json` key.
-
