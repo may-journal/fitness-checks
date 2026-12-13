@@ -138,6 +138,14 @@ The run decides which changes are judged:
 - Replays: a local merge, cherry-pick, or revert, or an amended merge, is not judged again. Its pull request diff still is.
 - Full scans: a run with nothing staged, or a push to the default branch, judges no pairs.
 
+## Running the tests
+
+Set `requirements.testCommand` in `.fitnessrc.json` to the shell command that runs the repo's requirement tests, such as `make requirements`. Once each doc maps to its test, the check runs the command from the repo root. It fails with each failed test and compile error the output names. A command that fails without naming one reports info, quoting its last lines.
+
+[Requirement 0012](docs/requirements/0012-requirement-tests-run.md) states the rules.
+
+GitHub Actions has no machine that can run an app, so the command does not run there. The commit hook skips it too, since it would wait on the suite for every commit. Each skip says so in info: `requirement tests did not run (<why>): <command>`. A push, or a run by hand, runs it.
+
 ## Requirement checks
 
 Some requirements are rules over the repo's own files. A check in `fitness/req-NNNN/`, one of the repo's [local checks](https://github.com/may-journal/fitness-runner/blob/main/docs/local-checks.md), may prove such a doc.
