@@ -76,8 +76,8 @@ func (t tag) String() string {
 	return "{" + t.kind + ": " + t.value + "}"
 }
 
-// tagsOf returns the line's tags in order, checks first. A tag inside a
-// code span is an example, not a tag.
+// tagsOf returns the line's tags in order, checks first; a line may hold
+// more than one. A tag inside a code span is an example, not a tag.
 func tagsOf(text string) []tag {
 	text = codeSpan.ReplaceAllString(text, " ")
 	var out []tag

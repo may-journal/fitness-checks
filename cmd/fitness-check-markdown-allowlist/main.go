@@ -45,6 +45,8 @@ const (
 		"A file code reads stays only when its glob is added to markdownAllowlist.allow in .fitnessrc.json"
 )
 
+// run places each text file in scope. It reads only the files git tracks,
+// and leaves out those .gitattributes marks linguist-generated.
 func run(root string, _ []string) (checkkit.Result, error) {
 	files, err := walkfs.AllFiles(root)
 	if err != nil {
@@ -113,8 +115,8 @@ type placer struct {
 }
 
 // allowed reports whether code embeds f, a check owns it, a requirement
-// folder holds it, or a glob matches it. Globs match in any case, from the
-// repo or package root.
+// folder holds it, or a glob matches it. Globs use doublestar syntax and
+// match in any case, from the repo or package root.
 func (p placer) allowed(f string) bool {
 	if _, ok := owned.Of(p.roots, f); ok || p.embedded[f] || requirement.InDocs(p.roots, f) {
 		return true

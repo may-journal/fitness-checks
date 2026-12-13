@@ -30,7 +30,8 @@ const (
 )
 
 // github answers which checks are registered and which Plans are open,
-// asking `gh` once per question however many lines share it.
+// asking `gh` once per question however many lines share it. It runs as
+// `gh`'s login or GH_TOKEN.
 type github struct {
 	ctx  context.Context
 	root string
@@ -61,7 +62,8 @@ func (g *github) registered(name string) (bool, error) {
 	return g.names[name], nil
 }
 
-// readIndex reads the check names from the release index.
+// readIndex reads the check names from the release index, with
+// `gh release download`.
 func (g *github) readIndex() error {
 	out, err := g.gh("release", "download", "fitness-check-index", "--repo", indexRepo, "--pattern", "index.json", "--output", "-")
 	if err != nil {
@@ -92,7 +94,7 @@ func (g *github) plan(url string) (planState, error) {
 	return state, err
 }
 
-// askPlan asks GitHub for the state of the issue at url. A 404 means a
+// askPlan asks GitHub for the state of the issue at url, with `gh api`. A 404 means a
 // missing Plan only when its repo reads, as missing judges.
 func (g *github) askPlan(url string) (planState, error) {
 	m := planURL.FindStringSubmatch(url)

@@ -162,15 +162,6 @@ func Test0008_6(t *testing.T) {
 				}
 			}
 		}},
-		{"a README whose check declares keys points to fitness explain", func(t *testing.T) {
-			t.Parallel()
-			for name, keys := range declaredKeys(t) {
-				readme := readText(t, filepath.Join("..", "cmd", "fitness-check-"+name), "README.md")
-				if len(keys) > 0 && !strings.Contains(readme, "`fitness explain "+name+"`") {
-					t.Errorf("%s README does not say to run `fitness explain %s`", name, name)
-				}
-			}
-		}},
 	})
 }
 

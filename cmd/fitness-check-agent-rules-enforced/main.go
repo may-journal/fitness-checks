@@ -37,6 +37,10 @@ const askBudget = 20 * time.Second
 // quoteRunes is how much of a rule a finding quotes.
 const quoteRunes = 60
 
+// run fails a change to agent instructions that adds a rule no fitness check
+// enforces. A rule in prose alone drifts, so each rule line names the check
+// that enforces it, or the open Plan that adds one
+// (https://github.com/may-journal/fitness-checks/issues/289).
 func run(root string, _ []string) (checkkit.Result, error) {
 	if gitx.Replaying(root) {
 		return checkkit.Pass(0), nil
@@ -127,7 +131,8 @@ type edit struct {
 }
 
 // scanDiff judges the lines a change adds to agent Markdown and returns the
-// files judged. A line may reword one that any changed agent file lost.
+// files judged, so a deleted line passes. A line may reword one that any
+// changed agent file lost.
 func (j *judge) scanDiff(root string, changes, extra []string) int {
 	edits, gone := readEdits(root, changes, extra)
 	for _, e := range edits {
@@ -227,7 +232,8 @@ func (j *judge) fail(file string, l line, why, next string) {
 	j.errs = append(j.errs, fmt.Sprintf("%s:%d: %s. Next: %s.", file, l.n, why, next))
 }
 
-// unverified notes, once, that GitHub could not answer for some tags.
+// unverified notes, once, that GitHub could not answer for some tags. A tag
+// the check could not see never fails.
 func (j *judge) unverified(err error) {
 	if !j.noted {
 		j.noted = true
