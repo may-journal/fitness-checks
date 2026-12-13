@@ -1,6 +1,6 @@
 # architecture-model-node
 
-Reads the model a Node repo's own files state, with no claim from any view. It fails on each unit a file names that is not there. `--model` prints the units, edges, containers and components on standard error, each at its proving line.
+Reads the model a Node repo's own files state, with no claim from any view.
 
 ## Behavior
 

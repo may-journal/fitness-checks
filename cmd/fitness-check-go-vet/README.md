@@ -1,6 +1,6 @@
 # go-vet
 
-Runs `go vet ./...` in every Go module of the repo, catching suspicious code the compiler accepts. It is on by default.
+Runs `go vet ./...` in every Go module of the repo, catching suspicious code the compiler accepts.
 
 ## Behavior
 
@@ -11,6 +11,3 @@ Runs `go vet ./...` in every Go module of the repo, catching suspicious code the
 ```
 fitness go-vet
 ```
-
-It reads no `.fitnessrc.json` key.
-
