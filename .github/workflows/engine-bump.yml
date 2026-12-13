@@ -1,0 +1,41 @@
+# Bumps go.mod when fitness-runner publishes a release, in place of Dependabot's daily run, so nothing here runs
+# on a timer. fitness-runner's release workflow sends the repository_dispatch; a hand start bumps to the latest.
+name: Engine bump
+on:
+  repository_dispatch:
+    types: [fitness-runner-released]
+  workflow_dispatch:
+
+# The App token carries the writes; this token only reads.
+permissions:
+  contents: read
+
+# Releases come one at a time, so each run sees the branch the one before it made.
+concurrency:
+  group: engine-bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-24.04-arm
+    # New: one go get, one tidy and four API calls take about a minute.
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Create automation token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.AUTOMATION_APP_KEY }}
+      - name: Open the bump pull request
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          VERSION: ${{ github.event.client_payload.version }}
+        run: scripts/engine-bump.sh
+      - name: Report job outcome
+        if: ${{ always() }}
+        run: printf '### Job %s (%s)\n\n[View steps and logs](%s/%s/actions/runs/%s)\n' "$GITHUB_JOB" "${{ job.status }}" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> "$GITHUB_STEP_SUMMARY"
