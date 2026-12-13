@@ -97,5 +97,19 @@
     "cmd/fitness-check-workflow-ref-exists",
     "cmd/fitness-check-workflow-reporting",
     "cmd/fitness-check-workflow-scripts"
-  ]
+  ],
+  "readmeDedupe": {
+    "skip": [
+      {
+        "path": "README.md",
+        "heading": "Release index",
+        "reason": "scripts/release-index.sh names this section as the home of the index.json format"
+      },
+      {
+        "path": "cmd/fitness-check-requirements/README.md",
+        "heading": "Template",
+        "reason": "internal/requirement links this section as the template a requirement doc copies"
+      }
+    ]
+  }
 }

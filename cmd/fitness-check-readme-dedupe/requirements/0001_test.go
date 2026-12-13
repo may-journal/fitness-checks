@@ -4,6 +4,8 @@
 package requirements
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -22,59 +24,67 @@ const (
 // storeGo is a package whose doc comment states fact on line 1.
 const storeGo = "// Package store saves records. " + fact + "\npackage store\n"
 
-// dedupe runs the check on happyRepo with the store package and files
-// written over it.
-func dedupe(t *testing.T, files map[string]string) (string, int) {
+// lean is a README that holds only what the check allows.
+const lean = "# App\n\nSaves records.\n\n- [Store](store/store.go)\n- [`fitness explain app`](https://example.com) lists its keys\n\n" +
+	"## Behavior\n\n[Requirements](docs/requirements)\n\n## Example\n\n```\nfitness app\n```\n"
+
+// dedupe runs the check, with args, on happyRepo with the store package and
+// files written over it.
+func dedupe(t *testing.T, files map[string]string, args ...string) (string, int, string) {
 	t.Helper()
 	files[store] = storeGo
-	return acceptance.Fitness(t, acceptance.Example(t, "happyRepo", files), nil, "readme-dedupe")
+	repo := acceptance.Example(t, "happyRepo", files)
+	out, code := acceptance.Fitness(t, repo, nil, append([]string{"readme-dedupe"}, args...)...)
+	return out, code, repo
 }
 
-// rootReadme is a root README whose third line is body.
-func rootReadme(body string) string {
-	return "# App\n\n" + body + "\n"
-}
-
-func Test0001_1(t *testing.T) {
-	t.Parallel()
-	t.Run("0001.1 a root README that copies a doc comment fails naming both lines", func(t *testing.T) {
-		t.Parallel()
-		out, code := dedupe(t, map[string]string{"README.md": rootReadme("See [the store](store/store.go). " + fact)})
-		acceptance.Sees(t, out, code, 1, "README.md:3: restates store/store.go:1. Next: delete the copy and link to store/store.go.")
-	})
-}
-
-func Test0001_2(t *testing.T) {
-	t.Parallel()
-	t.Run("0001.2 a sentence in a nearer README fails on the farther one", func(t *testing.T) {
-		t.Parallel()
-		const shared = "Records sync to the cloud every night at midnight."
-		out, code := dedupe(t, map[string]string{
-			"README.md":       rootReadme(shared),
-			"store/README.md": "# store\n\n" + shared + "\n",
-		})
-		acceptance.Sees(t, out, code, 1, "README.md:3: restates store/README.md:3")
-		if strings.Contains(out, "store/README.md:3: restates") {
-			t.Errorf("the nearer README failed:\n%s", out)
-		}
-	})
+// rootReadme is a root README whose summary, on line 3, is summary.
+func rootReadme(summary string) string {
+	return "# App\n\n" + summary + "\n"
 }
 
 func Test0001_3(t *testing.T) {
 	t.Parallel()
-	t.Run("0001.3 a link or a fenced repeat or a skip with a reason passes", func(t *testing.T) {
+	t.Run("0001.3 a README of links passes", func(t *testing.T) {
 		t.Parallel()
-		for _, files := range []map[string]string{
-			{"README.md": rootReadme("See [the store](store/store.go).")},
-			{"README.md": rootReadme("```\n" + fact + "\n```")},
-			{
-				"README.md":       rootReadme(fact),
-				".fitnessrc.json": `{"readmeDedupe": {"skip": [{"path": "README.md", "reason": "frozen launch copy"}]}}`,
-			},
-		} {
-			out, code := dedupe(t, files)
-			acceptance.Sees(t, out, code, 0, "All 1 checks passed")
-		}
+		out, code, _ := dedupe(t, map[string]string{"README.md": lean})
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+	})
+	t.Run("0001.3 a section a skip names passes as it is", func(t *testing.T) {
+		t.Parallel()
+		out, code, _ := dedupe(t, map[string]string{
+			"README.md":       lean + "\n## Format\n\nThe file is JSON.\n\n```json\n{}\n```\n",
+			".fitnessrc.json": `{"readmeDedupe": {"skip": [{"path": "README.md", "heading": "Format", "reason": "a script names this section as its home"}]}}`,
+		})
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+	})
+}
+
+func Test0001_6(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.6.1 a paragraph or a table fails naming each line", func(t *testing.T) {
+		t.Parallel()
+		out, code, _ := dedupe(t, map[string]string{"README.md": lean + "\nIt saves fast.\n\n| a | b |\n"})
+		acceptance.Sees(t, out, code, 1, "README.md:18: holds text that is no title, summary or link", "README.md:20: holds text")
+	})
+	t.Run("0001.6.2 a heading no section names fails naming its line", func(t *testing.T) {
+		t.Parallel()
+		out, code, _ := dedupe(t, map[string]string{"README.md": lean + "\n## Notes\n"})
+		acceptance.Sees(t, out, code, 1, "README.md:18: holds a heading no check needs")
+	})
+	t.Run("0001.6.3 a code block outside a named section fails naming its fence", func(t *testing.T) {
+		t.Parallel()
+		out, code, _ := dedupe(t, map[string]string{"README.md": rootReadme("Saves records.") + "\n```\nmake\n```\n"})
+		acceptance.Sees(t, out, code, 1, "README.md:5: holds a code block outside the sections a check keeps")
+	})
+}
+
+func Test0001_7(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.7 a summary of two sentences fails naming its line", func(t *testing.T) {
+		t.Parallel()
+		out, code, _ := dedupe(t, map[string]string{"README.md": rootReadme("Saves records. It is fast.")})
+		acceptance.Sees(t, out, code, 1, "README.md:3: runs the summary past one sentence")
 	})
 }
 
@@ -82,23 +92,60 @@ func Test0001_4(t *testing.T) {
 	t.Parallel()
 	t.Run("0001.4 a skip with no reason fails naming the entry", func(t *testing.T) {
 		t.Parallel()
-		out, code := dedupe(t, map[string]string{
-			"README.md":       rootReadme(fact),
+		out, code, _ := dedupe(t, map[string]string{
+			"README.md":       lean,
 			".fitnessrc.json": `{"readmeDedupe": {"skip": [{"path": "README.md"}]}}`,
 		})
 		acceptance.Sees(t, out, code, 1, "readmeDedupe.skip holds `README.md` with no reason")
 	})
 }
 
+func Test0001_8(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.8 the fix trims a README to its links", func(t *testing.T) {
+		t.Parallel()
+		out, code, repo := dedupe(t, map[string]string{
+			"README.md": "# App\n\nSaves records. It is fast.\nMore words.\n\n- [Store](store/store.go)\n\n## Usage\n\nRun it.\n",
+		}, "--fix")
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+		got, err := os.ReadFile(filepath.Join(repo, "README.md"))
+		acceptance.MustDo(t, err)
+		if want := "# App\n\nSaves records.\n\n- [Store](store/store.go)\n"; string(got) != want {
+			t.Errorf("--fix left\n%s\nwant\n%s", got, want)
+		}
+	})
+}
+
+func Test0001_1(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.1 a summary that copies a doc comment fails naming its line", func(t *testing.T) {
+		t.Parallel()
+		out, code, _ := dedupe(t, map[string]string{"README.md": rootReadme(fact)})
+		acceptance.Sees(t, out, code, 1, "README.md:3: restates store/store.go:1. Next: delete the copy and link to store/store.go.")
+	})
+}
+
 func Test0001_5(t *testing.T) {
 	t.Parallel()
-	t.Run("0001.5 a README that copies a requirement doc fails naming its line", func(t *testing.T) {
+	t.Run("0001.5 a summary that copies a requirement doc fails naming its line", func(t *testing.T) {
 		t.Parallel()
-		const step = "THEN each record stays on disk until the owner deletes it"
-		out, code := dedupe(t, map[string]string{
+		out, code, _ := dedupe(t, map[string]string{
 			"README.md":                         rootReadme("Each record stays on disk until the owner deletes it."),
-			"docs/requirements/0001-records.md": "# 0001 Records\n\n## Requirements\n\n1. Records stay\n   1. GIVEN Developer saves a record\n      1. WHEN the app restarts\n         1. " + step + "\n",
+			"docs/requirements/0001-records.md": "# 0001 Records\n\n## Requirements\n\n1. Records stay\n   1. GIVEN Developer saves a record\n      1. WHEN the app restarts\n         1. THEN each record stays on disk until the owner deletes it\n",
 		})
 		acceptance.Sees(t, out, code, 1, "README.md:3: restates docs/requirements/0001-records.md:8")
+	})
+}
+
+func Test0001_2(t *testing.T) {
+	t.Parallel()
+	t.Run("0001.2 a summary a nearer README states fails on the root README", func(t *testing.T) {
+		t.Parallel()
+		const shared = "Records sync to the cloud every night at midnight."
+		out, code, _ := dedupe(t, map[string]string{"README.md": rootReadme(shared), "store/README.md": "# store\n\n" + shared + "\n"})
+		acceptance.Sees(t, out, code, 1, "README.md:3: restates store/README.md:3")
+		if strings.Contains(out, "store/README.md:3: restates") {
+			t.Errorf("the nearer README failed:\n%s", out)
+		}
 	})
 }

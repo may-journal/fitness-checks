@@ -36,5 +36,8 @@ var checkKeys = map[string]map[string]any{
 	},
 	"agent-rules-enforced": {"agentRulesEnforced.files": nil},
 	"issue-kind-label":     {"issueKindLabel.prefixes": map[string]any{"[ADR]": "ADR", "[Epic]": "Epic", "[Plan]": "Plan"}},
-	"readme-dedupe":        {"readmeDedupe.skip": nil},
+	"readme-dedupe": {"readmeDedupe.skip": nil, "readmeDedupe.sections": []any{
+		map[string]any{"heading": "Behavior", "reason": "readme-behavior reads the one link to the requirements here"},
+		map[string]any{"heading": "Example", "reason": "readme-behavior v1 reads the command, flags and keys from its code blocks"},
+	}},
 }

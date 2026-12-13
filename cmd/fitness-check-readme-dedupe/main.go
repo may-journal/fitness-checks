@@ -3,6 +3,7 @@ package main
 // cspell:ignore bmatcuk Unvalidated
 
 import (
+	"errors"
 	"fmt"
 	"path"
 	"slices"
@@ -41,8 +42,8 @@ const (
 	nextFix = "delete the copy and link to "
 )
 
-func run(root string, _ []string) (checkkit.Result, error) {
-	skips, err := readSkips(root)
+func run(root string, args []string) (checkkit.Result, error) {
+	opts, err := readOptions(root)
 	if err != nil {
 		return checkkit.Fail(0, err.Error()), nil
 	}
@@ -50,30 +51,59 @@ func run(root string, _ []string) (checkkit.Result, error) {
 	if err != nil {
 		return checkkit.Fail(0, "cannot list the repo's files: "+err.Error()), nil
 	}
-	return judgeAll(root, walkfs.WithoutGenerated(root, files), skips), nil
+	j := judge{root: root, opts: opts, fix: slices.Contains(args, fixFlag)}
+	return j.all(walkfs.WithoutGenerated(root, files)), nil
 }
 
-// judgeAll judges each README among files that no skip matches and the run
+// judge holds what every README of one run is judged with.
+type judge struct {
+	root string
+	opts options
+	fix  bool
+	idx  index
+}
+
+// all judges each README among files that no skip matches and the run
 // reaches.
-func judgeAll(root string, files []string, skips []skip) checkkit.Result {
-	nearer := append(goSources(files), requirement.DocPaths(root, packages.Roots())...)
-	sources := readSources(root, append(nearer, ownedReadmes(files)...))
-	idx := newIndex(sources)
+func (j judge) all(files []string) checkkit.Result {
+	roots := packages.Roots()
+	nearer := append(goSources(roots, files), requirement.DocPaths(j.root, roots)...)
+	sources := readSources(j.root, append(nearer, ownedReadmes(files)...))
+	j.idx = newIndex(sources)
 	var found []checkkit.Finding
 	judged := 0
 	for _, s := range sources {
-		if isReadme(s.path) && !skipped(skips, s.path) && reached(s.path) {
+		if isReadme(s.path) && !skipped(j.opts.Skip, s.path) && reached(s.path) {
 			judged++
-			found = append(found, idx.copies(s)...)
+			found = append(found, j.readme(s)...)
 		}
 	}
-	return checkkit.Found(judged, line, found...)
+	return checkkit.Found(judged, shapeLine, found...)
 }
 
-// line renders a finding as the README line, the nearer source and the next
-// step.
-func line(f checkkit.Finding) string {
-	return fmt.Sprintf("%s:%d: %s. Next: %s.", f.File, f.Line, f.Message, f.Fix)
+// readme judges one README by its shape, then by the copies its kept lines
+// make. With --fix it first applies the cuts and judges what is left.
+func (j judge) readme(s source) []checkkit.Finding {
+	l := shape(s.path, s.text, j.opts)
+	if j.fix && len(l.cuts) > 0 {
+		s = j.rewrite(s, l.cuts)
+		l = shape(s.path, s.text, j.opts)
+	}
+	found := l.found
+	for _, f := range j.idx.copies(s) {
+		if !l.exempt[f.Line] {
+			found = append(found, f)
+		}
+	}
+	return found
+}
+
+// rewrite applies cuts to the README s and reads it again.
+func (j judge) rewrite(s source, cuts []cut) source {
+	if err := applyCuts(j.root, s.path, s.text, cuts); err != nil {
+		return s
+	}
+	return readSources(j.root, []string{s.path})[0]
 }
 
 // isReadme reports whether rel is a README.
@@ -111,25 +141,46 @@ func under(dir, file string) bool {
 	return dir == "." || strings.HasPrefix(file, dir+"/")
 }
 
-// readSkips reads readmeDedupe.skip, failing on an entry with no reason or
-// a glob that does not parse.
-func readSkips(root string) ([]skip, error) {
+// readOptions reads readmeDedupe, keeping the default sections when a repo
+// names none. It fails on an entry with no reason or a glob that does not parse.
+func readOptions(root string) (options, error) {
 	var c fileConfig
 	if err := config.Read(root, &c); err != nil {
-		return nil, err
+		return options{}, err
 	}
-	for _, s := range c.ReadmeDedupe.Skip {
-		if !doublestar.ValidatePattern(s.Path) {
-			return nil, fmt.Errorf("%s: readmeDedupe.skip holds `%s`, which is no valid glob. Next: fix it so it parses", config.FileName, s.Path)
-		}
-		if strings.TrimSpace(s.Reason) == "" {
-			return nil, fmt.Errorf("%s: readmeDedupe.skip holds `%s` with no reason. Next: say why it keeps its copies in its reason", config.FileName, s.Path)
-		}
+	if c.ReadmeDedupe.Sections == nil {
+		c.ReadmeDedupe.Sections = defaults.ReadmeDedupe.Sections
 	}
-	return c.ReadmeDedupe.Skip, nil
+	return c.ReadmeDedupe, errors.Join(badSkips(c.ReadmeDedupe.Skip), badSections(c.ReadmeDedupe.Sections))
 }
 
-// skipped reports whether a skip entry matches readme.
-func skipped(skips []skip, readme string) bool {
-	return slices.ContainsFunc(skips, func(s skip) bool { return doublestar.MatchUnvalidated(s.Path, readme) })
+// badSkips fails a skip whose glob does not parse or that gives no reason.
+func badSkips(skips []skip) error {
+	for _, s := range skips {
+		if !doublestar.ValidatePattern(s.Path) {
+			return fmt.Errorf("%s: readmeDedupe.skip holds `%s`, which is no valid glob. Next: fix it so it parses", config.FileName, s.Path)
+		}
+		if strings.TrimSpace(s.Reason) == "" {
+			return fmt.Errorf("%s: readmeDedupe.skip holds `%s` with no reason. Next: say why it keeps its text in its reason", config.FileName, s.Path)
+		}
+	}
+	return nil
 }
+
+// badSections fails a kept section that gives no reason.
+func badSections(sections []section) error {
+	for _, s := range sections {
+		if strings.TrimSpace(s.Reason) == "" {
+			return fmt.Errorf("%s: readmeDedupe.sections holds `%s` with no reason. Next: name the check that needs it in its reason", config.FileName, s.Heading)
+		}
+	}
+	return nil
+}
+
+// skipped reports whether a skip with no heading matches readme.
+func skipped(skips []skip, readme string) bool {
+	return slices.ContainsFunc(skips, func(s skip) bool { return s.Heading == "" && matches(s.Path, readme) })
+}
+
+// matches reports whether glob, already validated, matches readme.
+func matches(glob, readme string) bool { return doublestar.MatchUnvalidated(glob, readme) }

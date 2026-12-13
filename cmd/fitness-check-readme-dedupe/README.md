@@ -2,7 +2,7 @@
 
 Keeps each fact in the file nearest the code, so a README holds only what no nearer file holds.
 
-Run `fitness explain readme-dedupe` for its keys and their defaults.
+- [`fitness explain readme-dedupe`](https://github.com/may-journal/fitness-runner/blob/main/llms.txt) lists its keys
 
 ## Behavior
 
@@ -12,20 +12,17 @@ Run `fitness explain readme-dedupe` for its keys and their defaults.
 
 ```
 fitness readme-dedupe
+fitness readme-dedupe --fix
 ```
 
 ```json
 {
   "readmeDedupe": {
-    "skip": []
-  }
-}
-```
-
-```json
-{
-  "readmeDedupe": {
-    "skip": [{ "path": "docs/legacy/README.md", "reason": "frozen copy of the 2025 guide" }]
+    "sections": [
+      { "heading": "Behavior", "reason": "readme-behavior reads the one link to the requirements here" },
+      { "heading": "Example", "reason": "readme-behavior v1 reads the command, flags and keys from its code blocks" }
+    ],
+    "skip": [{ "path": "README.md", "heading": "Release index", "reason": "a script names this section as its home" }]
   }
 }
 ```

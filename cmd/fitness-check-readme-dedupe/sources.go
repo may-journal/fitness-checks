@@ -17,15 +17,16 @@ import (
 // source is a README, or a file nearer the code than one, and its units.
 type source struct {
 	path  string
+	text  string
 	units []unit
 }
 
 // goSources lists the Go files that are no test and sit outside vendor and
 // the test folders owned skips.
-func goSources(files []string) []string {
+func goSources(roots, files []string) []string {
 	var out []string
 	for _, f := range files {
-		if goSource(f) {
+		if goSource(roots, f) {
 			out = append(out, f)
 		}
 	}
@@ -34,9 +35,9 @@ func goSources(files []string) []string {
 
 // goSource reports whether f is a Go file outside tests, test folders and vendor.
 // A folder is no test folder when readme-behavior owns a README there.
-func goSource(f string) bool {
+func goSource(roots []string, f string) bool {
 	code := strings.HasSuffix(f, ".go") && !strings.HasSuffix(f, "_test.go")
-	o, ok := owned.Of(nil, path.Join(path.Dir(f), "README.md"))
+	o, ok := owned.Of(roots, path.Join(path.Dir(f), "README.md"))
 	return code && ok && o.Check == "readme-behavior" && !slices.Contains(strings.Split(path.Dir(f), "/"), "vendor")
 }
 
@@ -52,7 +53,7 @@ func readSources(root string, files []string) []source {
 		if strings.HasSuffix(rel, ".go") {
 			return source{path: rel, units: docUnits(rel, raw)}
 		}
-		return source{path: rel, units: markdownUnits(string(raw))}
+		return source{path: rel, text: string(raw), units: markdownUnits(string(raw))}
 	})
 }
 

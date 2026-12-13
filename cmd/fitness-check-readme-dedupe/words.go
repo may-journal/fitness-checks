@@ -113,7 +113,7 @@ type reader struct {
 // line adds line n to the unit it belongs to. Indented code after a blank
 // line holds no prose.
 func (r *reader) line(text string, n int) {
-	r.code = indented(text) && (r.blank || r.code)
+	r.code = codeLine(text) && (r.blank || r.code)
 	r.blank = strings.TrimSpace(text) == ""
 	if r.code {
 		r.flush()
@@ -171,4 +171,11 @@ func withoutKeyword(item string) string {
 // indented reports whether text opens with the indent of a code block.
 func indented(text string) bool {
 	return strings.HasPrefix(text, "    ") || strings.HasPrefix(text, "\t")
+}
+
+// codeLine reports whether text is indented like code and is no list item,
+// which a loose list indents as deep.
+func codeLine(text string) bool {
+	_, item := mdx.ListItem(strings.TrimSpace(text))
+	return indented(text) && !item
 }
