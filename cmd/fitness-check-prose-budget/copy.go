@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"path"
 	"regexp"
 	"strings"
 	"unicode"
@@ -11,8 +12,11 @@ import (
 )
 
 // fileErrors judges one text file by every limit: Markdown by its structure, and the copy of any other file by copyErrors.
-// It reports whether the file held prose to judge, which a source file with only comments does not.
+// A .gitignore is left to gitignore-why, and a source file with only comments held no prose to judge.
 func fileErrors(f textfile.File, lim limits) ([]string, bool) {
+	if path.Base(f.Rel) == ".gitignore" {
+		return nil, false
+	}
 	if f.Markdown() {
 		return check(f.Rel, f.Text, lim), true
 	}
