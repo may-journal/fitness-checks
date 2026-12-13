@@ -89,12 +89,7 @@ func Test0001_3(t *testing.T) {
 		out, code := acceptance.Fitness(t, repo, nil, "cspell")
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 	})
-	t.Run("0001.3.2 the sync manifest is left out", func(t *testing.T) {
-		t.Parallel()
-		out, code := cspellRun(t, map[string]string{".github/synced-files.json": `{"files":{"fastlane/` + cspellSharedWord + `":"1"}}` + "\n"})
-		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
-	})
-	t.Run("0001.3.3 a scoped run checks only the changed paths on disk", func(t *testing.T) {
+	t.Run("0001.3.2 a scoped run checks only the changed paths on disk", func(t *testing.T) {
 		t.Parallel()
 		repo := acceptance.Example(t, "happyRepo", map[string]string{"old.md": "the " + cspellTypo + " fox\n", "gone.md": "clean words\n"})
 		acceptance.Write(t, repo, map[string]string{"new.md": "the " + cspellRepoWord + " fox\n"})

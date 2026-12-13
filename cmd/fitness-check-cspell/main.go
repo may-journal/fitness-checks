@@ -56,9 +56,6 @@ func hideDebugBlocks(body string) string {
 	})
 }
 
-// syncManifest is the record the org sync writes of the files it manages.
-const syncManifest = ".github/synced-files.json"
-
 // blanked matches each byte a hidden block blanks: all but newlines.
 var blanked = regexp.MustCompile(`[^\n]`)
 
@@ -92,9 +89,7 @@ func targets(root string) []string {
 	toolWritten := lang.IsToolWritten(langs.All)
 	var kept []string
 	for _, f := range files {
-		// The sync writes its manifest, so its file names are not words
-		// a repo can fix.
-		if !toolWritten(f) && f != syncManifest {
+		if !toolWritten(f) {
 			kept = append(kept, f)
 		}
 	}
