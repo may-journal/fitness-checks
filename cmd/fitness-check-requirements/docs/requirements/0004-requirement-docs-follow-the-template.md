@@ -57,5 +57,5 @@ requirement docs
    1. GIVEN Developer has a bullet doc
       1. WHEN `requirements` reads it
          1. THEN it fails at each acceptance
-         2. THEN it links the numbered form
+         2. THEN it links the numbered form in the code docs
          3. THEN its tests keep their IDs

@@ -158,8 +158,8 @@ func readOptions(root string) (options, error) {
 }
 
 // removed probes for readmeDedupe.skip, a key the check once took, so a
-// config that still sets it fails instead of being read as a no-op. It stays
-// out of fileConfig, so --describe does not list it.
+// config that still sets it fails. It stays out of fileConfig, so --describe
+// does not list it.
 type removed struct {
 	ReadmeDedupe struct {
 		Skip json.RawMessage `json:"skip"`
