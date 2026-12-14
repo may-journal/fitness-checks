@@ -1,15 +1,11 @@
 package main
 
-// cspell:ignore bmatcuk Unvalidated
-
 import (
-	"errors"
+	"encoding/json"
 	"fmt"
 	"path"
 	"slices"
 	"strings"
-
-	"github.com/bmatcuk/doublestar/v4"
 
 	"github.com/may-journal/fitness-checks/internal/config"
 	"github.com/may-journal/fitness-checks/internal/match"
@@ -63,8 +59,7 @@ type judge struct {
 	idx  index
 }
 
-// all judges each README among files that no skip matches and the run
-// reaches.
+// all judges each README among files that the run reaches.
 func (j judge) all(files []string) checkkit.Result {
 	roots := packages.Roots()
 	nearer := append(goSources(roots, files), requirement.DocPaths(j.root, roots)...)
@@ -73,7 +68,7 @@ func (j judge) all(files []string) checkkit.Result {
 	var found []checkkit.Finding
 	judged := 0
 	for _, s := range sources {
-		if isReadme(s.path) && !skipped(j.opts.Skip, s.path) && reached(s.path) {
+		if isReadme(s.path) && reached(s.path) {
 			judged++
 			found = append(found, j.readme(s)...)
 		}
@@ -142,29 +137,33 @@ func under(dir, file string) bool {
 }
 
 // readOptions reads readmeDedupe, keeping the default sections when a repo
-// names none. It fails on an entry with no reason or a glob that does not parse.
+// names none. It fails on a section with no reason, and on readmeDedupe.skip,
+// which the check no longer takes.
 func readOptions(root string) (options, error) {
 	var c fileConfig
 	if err := config.Read(root, &c); err != nil {
 		return options{}, err
 	}
+	var r removed
+	if err := config.Read(root, &r); err != nil {
+		return options{}, err
+	}
+	if r.ReadmeDedupe.Skip != nil {
+		return options{}, fmt.Errorf("%s: readmeDedupe.skip is not an option, because no README may skip the check. Next: fix the README or the code that reads it, then delete readmeDedupe.skip", config.FileName)
+	}
 	if c.ReadmeDedupe.Sections == nil {
 		c.ReadmeDedupe.Sections = defaults.ReadmeDedupe.Sections
 	}
-	return c.ReadmeDedupe, errors.Join(badSkips(c.ReadmeDedupe.Skip), badSections(c.ReadmeDedupe.Sections))
+	return c.ReadmeDedupe, badSections(c.ReadmeDedupe.Sections)
 }
 
-// badSkips fails a skip whose glob does not parse or that gives no reason.
-func badSkips(skips []skip) error {
-	for _, s := range skips {
-		if !doublestar.ValidatePattern(s.Path) {
-			return fmt.Errorf("%s: readmeDedupe.skip holds `%s`, which is no valid glob. Next: fix it so it parses", config.FileName, s.Path)
-		}
-		if strings.TrimSpace(s.Reason) == "" {
-			return fmt.Errorf("%s: readmeDedupe.skip holds `%s` with no reason. Next: say why it keeps its text in its reason", config.FileName, s.Path)
-		}
-	}
-	return nil
+// removed probes for readmeDedupe.skip, a key the check once took, so a
+// config that still sets it fails. It stays out of fileConfig, so --describe
+// does not list it.
+type removed struct {
+	ReadmeDedupe struct {
+		Skip json.RawMessage `json:"skip"`
+	} `json:"readmeDedupe"`
 }
 
 // badSections fails a kept section that gives no reason.
@@ -176,11 +175,3 @@ func badSections(sections []section) error {
 	}
 	return nil
 }
-
-// skipped reports whether a skip with no heading matches readme.
-func skipped(skips []skip, readme string) bool {
-	return slices.ContainsFunc(skips, func(s skip) bool { return s.Heading == "" && matches(s.Path, readme) })
-}
-
-// matches reports whether glob, already validated, matches readme.
-func matches(glob, readme string) bool { return doublestar.MatchUnvalidated(glob, readme) }

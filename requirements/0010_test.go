@@ -1,6 +1,9 @@
 package requirements
 
 import (
+	markup "go/doc/comment"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"strings"
@@ -52,4 +55,43 @@ func Test0010_1(t *testing.T) {
 			t.Error(e)
 		}
 	}
+}
+
+// template is the requirement doc template in the Go file at path. It is
+// the first code block of the package doc, as go doc renders it.
+func template(t *testing.T, path string) string {
+	t.Helper()
+	f, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ParseComments|parser.PackageClauseOnly)
+	if err != nil || f.Doc == nil {
+		t.Fatalf("%s holds no package doc: %v", path, err)
+	}
+	for _, block := range new(markup.Parser).Parse(f.Doc.Text()).Content {
+		if code, ok := block.(*markup.Code); ok {
+			return code.Text
+		}
+	}
+	t.Fatalf("%s holds no code block in its package doc", path)
+	return ""
+}
+
+func Test0010_2(t *testing.T) {
+	t.Parallel()
+	const prefix = "https://github.com/may-journal/fitness-checks/blob/main/"
+	rel, ok := strings.CutPrefix(requirement.NumberedForm, prefix)
+	if !ok {
+		t.Fatalf("NumberedForm %s does not link a file of this repo", requirement.NumberedForm)
+	}
+	doc := template(t, filepath.Join("..", rel))
+	t.Run("0010.2 the linked package doc holds the template", func(t *testing.T) {
+		t.Parallel()
+		if !strings.HasPrefix(doc, "# 0001 ") || !strings.Contains(doc, "\n## Requirements\n") {
+			t.Errorf("%s holds no requirement doc template, got:\n%s", rel, doc)
+		}
+	})
+	t.Run("0010.2 the template parses with no error", func(t *testing.T) {
+		t.Parallel()
+		if _, errs := requirement.Parse("docs/requirements/0001-offline-sync.md", doc); len(errs) > 0 {
+			t.Errorf("the template in %s fails to parse: %v", rel, errs)
+		}
+	})
 }

@@ -25,14 +25,13 @@ READMEs the check judges
 3. A README of links passes
    1. GIVEN Developer has a README with a title over a one-sentence summary
    2. GIVEN the rest is links plus Example code
-   3. GIVEN a skip with a reason names one more section
-   4. GIVEN front matter or an HTML comment sits in it
+   3. GIVEN front matter or an HTML comment sits in it
       1. WHEN `fitness readme-dedupe` runs
          1. THEN it passes
-4. A skip states its reason
-   1. GIVEN Developer has a `readmeDedupe.skip` entry with no reason
+4. No README skips the check
+   1. GIVEN Developer has a config that sets `readmeDedupe.skip`
       1. WHEN `fitness readme-dedupe` runs
-         1. THEN it fails naming the entry
+         1. THEN it fails naming the key as no option
 5. A README fails on a copy of a requirement doc
    1. GIVEN Developer has a README summary a requirement doc states
       1. WHEN `fitness readme-dedupe` runs

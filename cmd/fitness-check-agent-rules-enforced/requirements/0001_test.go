@@ -31,9 +31,16 @@ const (
 // the check.
 const agents = "# Agents\n\n- Never push to main.\n- Keep notes in issues.\n"
 
+// index is the check index in its index.json format, with cspell's entry in
+// full.
+const index = `{"format":1,"repository":"may-journal/fitness-checks","checks":{"gofmt":{},"cspell":{` +
+	`"latest":"1.2.0","majors":{"1":"1.2.0"},"versions":{"1.2.0":{"tag":"fitness-check-cspell-v1.2.0",` +
+	`"files":"\\.(md)$","exclude":"(^|/)vendor/","artifacts":{"linux-arm64":{"url":"https://example.com/a.tar",` +
+	`"sha256":"0f3a","gz":{"url":"https://example.com/a.tar.gz","sha256":"9c1d"}}}}}}}}`
+
 // github answers the check index and the state of each Plan.
 var github = []acceptance.Response{
-	{Match: []string{"release download fitness-check-index"}, Stdout: `{"format":1,"checks":{"gofmt":{},"cspell":{}}}`},
+	{Match: []string{"release download fitness-check-index"}, Stdout: index},
 	{Match: []string{"api repos/may-journal/fitness-checks/issues/7"}, Stdout: "open\n"},
 	{Match: []string{"api repos/may-journal/fitness-checks/issues/8"}, Stdout: "closed\n"},
 	{Match: []string{"api repos/may-journal/fitness-checks/issues/9"}, Stderr: "gh: Not Found (HTTP 404)\n", Exit: 1},

@@ -208,7 +208,7 @@ func Test0004_6(t *testing.T) {
 		rootDoc+":21: this is the bullet acceptance form")
 	acceptance.Sees(t, out, code, 1, "number each acceptance and write its GIVEN, WHEN and THEN items in caps")
 	// The table wraps the link, so it is found without spaces.
-	link := "https://github.com/may-journal/fitness-checks/blob/main/cmd/fitness-check-requirements/README.md#template"
+	link := "https://github.com/may-journal/fitness-checks/blob/main/internal/requirement/doc.go"
 	if !strings.Contains(strings.Join(strings.Fields(out), ""), link) {
 		t.Errorf("output is missing the link %s:\n%s", link, out)
 	}

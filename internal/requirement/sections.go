@@ -79,9 +79,9 @@ type item struct {
 	num      int
 }
 
-// NumberedForm is where the requirements README shows the numbered
-// acceptance form, with GIVEN, WHEN and THEN in caps.
-const NumberedForm = "https://github.com/may-journal/fitness-checks/blob/main/cmd/fitness-check-requirements/README.md#template"
+// NumberedForm links the package doc, which holds the template a requirement
+// doc copies. It shows the numbered form, with GIVEN, WHEN and THEN in caps.
+const NumberedForm = "https://github.com/may-journal/fitness-checks/blob/main/internal/requirement/doc.go"
 
 // topLevelMessage is what a Requirements line that is no list item fails with.
 const topLevelMessage = "top-level items must be numbered acceptance names, `1. Name`"

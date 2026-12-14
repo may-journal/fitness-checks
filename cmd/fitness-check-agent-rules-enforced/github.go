@@ -62,16 +62,89 @@ func (g *github) registered(name string) (bool, error) {
 	return g.names[name], nil
 }
 
-// readIndex reads the check names from the release index, with
+// releaseIndex is index.json, which the release fitness-check-index holds and
+// scripts/release-index.sh writes from the published releases. It looks like
+// this.
+//
+//	{
+//	  "format": 1,
+//	  "repository": "may-journal/fitness-checks",
+//	  "checks": {
+//	    "gofmt": {
+//	      "latest": "1.2.0",
+//	      "majors": { "1": "1.2.0" },
+//	      "versions": {
+//	        "1.2.0": {
+//	          "tag": "fitness-check-gofmt-v1.2.0",
+//	          "files": "\\.(go)$",
+//	          "exclude": "(^|/)(testdata|vendor)/",
+//	          "artifacts": {
+//	            "linux-arm64": {
+//	              "url": "https://github.com/.../fitness-check-gofmt-v1.2.0-linux-arm64.tar",
+//	              "sha256": "0f3a...",
+//	              "gz": { "url": "https://github.com/.../fitness-check-gofmt-v1.2.0-linux-arm64.tar.gz", "sha256": "9c1d..." }
+//	            }
+//	          }
+//	        }
+//	      }
+//	    }
+//	  }
+//	}
+type releaseIndex struct {
+	// Format rises only for a change that breaks a reader.
+	Format int `json:"format"`
+	// Repository is the repo whose releases the index lists.
+	Repository string `json:"repository"`
+	// Checks keys each check by its folder name without fitness-check-.
+	Checks map[string]indexCheck `json:"checks"`
+}
+
+// indexCheck is one check's entry in the release index.
+type indexCheck struct {
+	// Latest is the check's newest version.
+	Latest string `json:"latest"`
+	// Majors names each major's newest version. The major tag
+	// fitness-check-<name>-vN follows it, moved by scripts/release-major.sh.
+	Majors map[string]string `json:"majors"`
+	// Versions holds only the versions Majors names, so an older exact pin
+	// installs from its own tag.
+	Versions map[string]indexVersion `json:"versions"`
+}
+
+// indexVersion is one released version of a check. An installer takes
+// Artifacts[<os>-<arch>] and checks the download against its SHA256.
+type indexVersion struct {
+	// Tag is the release that holds the version's artifacts.
+	Tag string `json:"tag"`
+	// Files, Exclude, Needs and Requires copy fitness-runner's checkkit.Describe
+	// from the <tag>.describe.json release asset. An engine fetches only the
+	// checks a run reaches, and every file reaches a version without them.
+	Files    json.RawMessage `json:"files"`
+	Exclude  json.RawMessage `json:"exclude"`
+	Needs    json.RawMessage `json:"needs"`
+	Requires json.RawMessage `json:"requires"`
+	// Artifacts keys a tar of the one program by <os>-<arch>, for linux and
+	// darwin on amd64 and arm64.
+	Artifacts map[string]indexArtifact `json:"artifacts"`
+}
+
+// indexArtifact is one download and its checksum.
+type indexArtifact struct {
+	URL    string `json:"url"`
+	SHA256 string `json:"sha256"`
+	// Gz is the tar's gzip, with its own URL and SHA256, which an installer
+	// may fetch instead.
+	Gz *indexArtifact `json:"gz,omitempty"`
+}
+
+// readIndex reads the check names from the releaseIndex, with
 // `gh release download`.
 func (g *github) readIndex() error {
 	out, err := g.gh("release", "download", "fitness-check-index", "--repo", indexRepo, "--pattern", "index.json", "--output", "-")
 	if err != nil {
 		return err
 	}
-	var index struct {
-		Checks map[string]json.RawMessage `json:"checks"`
-	}
+	var index releaseIndex
 	if err := json.Unmarshal([]byte(out), &index); err != nil {
 		return g.halt(fmt.Errorf("the check index is no JSON: %w", err))
 	}
