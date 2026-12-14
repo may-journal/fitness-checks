@@ -1,4 +1,4 @@
-// cspell:ignore renovaterc
+// cspell:ignore renovaterc hujson
 
 package main
 
@@ -9,11 +9,13 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 	"github.com/may-journal/fitness-runner/go/pkg/walkfs"
+	"github.com/tailscale/hujson"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -22,7 +24,7 @@ func main() {
 		Describe: checkkit.Describe{
 			Name:  "no-schedule-triggers",
 			Scope: checkkit.ScopeFiles,
-			Files: match.Any(workflowRe.String(), dependabotRe.String(), match.Base(botConfigs...)),
+			Files: match.Any(workflowRe.String(), dependabotRe.String(), match.Base(append(botConfigs, packageJSON)...)),
 		},
 		Run: run,
 	})
@@ -39,8 +41,12 @@ var (
 	dependabotRe = regexp.MustCompile(`(^|/)\.github/dependabot\.ya?ml$`)
 )
 
-// botConfigs are the file names of Renovate and Release Please config.
-var botConfigs = []string{"renovate.json", ".renovaterc", ".renovaterc.json", "release-please-config.json"}
+// botConfigs are the file names of Renovate config, in any folder. Release
+// Please has no timer key, so none of its config is read.
+var botConfigs = []string{"renovate.json", "renovate.json5", ".renovaterc", ".renovaterc.json", ".renovaterc.json5"}
+
+// packageJSON is the npm manifest, whose `renovate` key holds Renovate config.
+const packageJSON = "package.json"
 
 // botTimerKeys are the keys that put a bot on a timer.
 var botTimerKeys = []string{"schedule", "automergeSchedule"}
@@ -70,9 +76,21 @@ var (
 		fix: "Dependabot needs a timer, so delete this config and have the dependency's `release` send " +
 			"`repository_dispatch` to a workflow that bumps it. Other events: " + events}
 	botKind = kind{timers: keysNamed(botTimerKeys),
-		message: func(key string) string { return fmt.Sprintf("`%s` runs this bot on a timer", key) },
-		fix:     "Remove the key so the bot acts on each change, or trigger it on an event: " + events}
+		message: botMessage,
+		fix:     botFix}
+	packageKind = kind{timers: func(doc *yaml.Node) []*yaml.Node {
+		if r := valueOf(top(doc), "renovate"); r != nil {
+			return keysNamed(botTimerKeys)(r)
+		}
+		return nil
+	}, message: botMessage, fix: botFix}
 )
+
+// botMessage says what a bot timer key does.
+func botMessage(key string) string { return fmt.Sprintf("`%s` runs this bot on a timer", key) }
+
+// botFix is the next step for a bot timer.
+const botFix = "Remove the key so the bot acts on each change, or trigger it on an event: " + events
 
 func run(root string, _ []string) (checkkit.Result, error) {
 	files := configFiles(root)
@@ -94,7 +112,7 @@ func run(root string, _ []string) (checkkit.Result, error) {
 // a pull request or a staged commit, only the changed files are in scope.
 func configFiles(root string) []string {
 	var out []string
-	for _, f := range walkfs.InScope(walkfs.FilesByExt(root, ".yml", ".yaml", ".json", ".renovaterc")) {
+	for _, f := range walkfs.InScope(walkfs.FilesByExt(root, ".yml", ".yaml", ".json", ".json5", ".renovaterc")) {
 		if kindOf(f) != nil {
 			out = append(out, f)
 		}
@@ -111,24 +129,25 @@ func kindOf(f string) *kind {
 		return &dependabotKind
 	case slices.Contains(botConfigs, path.Base(f)):
 		return &botKind
+	case path.Base(f) == packageJSON:
+		return &packageKind
 	}
 	return nil
 }
 
 // judgeFile is the findings in file, or a note when it cannot be read or parsed.
-// It parses every file as YAML, which JSON also is.
 func judgeFile(root, file string) ([]checkkit.Finding, string) {
 	data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(file)))
 	if err != nil {
 		return nil, walkfs.Unreadable(file, err)
 	}
-	var doc yaml.Node
-	if err := yaml.Unmarshal(data, &doc); err != nil {
+	doc, err := parse(file, data)
+	if err != nil {
 		return nil, fmt.Sprintf("%s: skipped, it does not parse: %v", file, err)
 	}
 	k := kindOf(file)
 	var out []checkkit.Finding
-	for _, n := range k.timers(&doc) {
+	for _, n := range k.timers(doc) {
 		out = append(out, checkkit.Finding{File: file, Line: n.Line, Rule: ruleTimer,
 			Message: k.message(n.Value), Fix: why + ". " + k.fix})
 	}
@@ -140,11 +159,14 @@ func render(f checkkit.Finding) string {
 	return fmt.Sprintf("%s:%d: %s. %s", f.File, f.Line, f.Message, f.Fix)
 }
 
-// workflowTimers is the `schedule` node under a workflow's top `on`,
-// as one event, a list of events or a map of them. A `schedule` key
-// elsewhere, such as a job input, and a comment or string are no timer.
+// workflowTimers is the `schedule` node under a workflow's top `on`, as
+// one event, a list, a map or an alias of one. A `schedule` key elsewhere,
+// such as a job input, and a comment or string are no timer.
 func workflowTimers(doc *yaml.Node) []*yaml.Node {
 	on := valueOf(top(doc), "on")
+	if on != nil && on.Kind == yaml.AliasNode {
+		on = on.Alias
+	}
 	if on == nil {
 		return nil
 	}
@@ -221,4 +243,17 @@ func valueOf(m *yaml.Node, key string) *yaml.Node {
 		}
 	}
 	return nil
+}
+
+// parse reads data as YAML, which JSON also is. A JSON5 file's comments and
+// trailing commas are blanked in place first, so lines hold.
+func parse(file string, data []byte) (*yaml.Node, error) {
+	var err error
+	if strings.HasSuffix(file, ".json5") {
+		if data, err = hujson.Standardize(data); err != nil {
+			return nil, err
+		}
+	}
+	var doc yaml.Node
+	return &doc, yaml.Unmarshal(data, &doc)
 }
