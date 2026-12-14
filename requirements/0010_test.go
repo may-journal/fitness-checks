@@ -54,8 +54,8 @@ func Test0010_1(t *testing.T) {
 	}
 }
 
-// template is the requirement doc template in the package doc of the file
-// at path, with its comment markers taken off.
+// template is the requirement doc template in the package doc at path. It
+// is the first code block, with its comment markers taken off.
 func template(t *testing.T, path string) string {
 	t.Helper()
 	body, err := os.ReadFile(path)
@@ -66,15 +66,9 @@ func template(t *testing.T, path string) string {
 	if !found {
 		t.Fatalf("%s holds no package clause", path)
 	}
-	var lines []string
-	for _, line := range strings.Split(head, "\n") {
-		if code, ok := strings.CutPrefix(line, "//\t"); ok {
-			lines = append(lines, code)
-		} else if line == "//" && len(lines) > 0 {
-			lines = append(lines, "")
-		}
-	}
-	return strings.Join(lines, "\n") + "\n"
+	_, code, _ := strings.Cut(head, "\n//\t")
+	code, _, _ = strings.Cut("//\t"+code, "\n// ")
+	return strings.NewReplacer("//\t", "", "//", "").Replace(code) + "\n"
 }
 
 func Test0010_2(t *testing.T) {
