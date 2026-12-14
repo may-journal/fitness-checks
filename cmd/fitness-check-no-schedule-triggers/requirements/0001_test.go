@@ -40,11 +40,15 @@ func Test0001_1(t *testing.T) {
 	t.Parallel()
 	t.Run("a schedule under on, as a map or a list and in a template, fails naming file and line", func(t *testing.T) {
 		t.Parallel()
+		aliased := "x-triggers: &t\n  schedule:\n    - cron: \"0 * * * *\"\non: *t\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make\n"
 		out, code := timerCheck(t, map[string]string{".github/workflows/nightly.yml": cronMap,
-			"templates/gym/.github/workflows/gym.yaml": cronList})
+			"templates/gym/.github/workflows/gym.yaml": cronList, "workflow-templates/sweep.yml": cronList,
+			".github/workflows/aliased.yml": aliased})
 		acceptance.Sees(t, out, code, 1,
 			".github/workflows/nightly.yml:4: `on: schedule` runs this workflow on a timer",
 			"templates/gym/.github/workflows/gym.yaml:2: `on: schedule` runs this workflow on a timer",
+			"workflow-templates/sweep.yml:2: `on: schedule` runs this workflow on a timer",
+			".github/workflows/aliased.yml:2: `on: schedule` runs this workflow on a timer",
 			"Nothing in may-journal runs on a timer", events)
 	})
 }
@@ -54,11 +58,16 @@ func Test0001_2(t *testing.T) {
 	t.Run("a Dependabot schedule and a Renovate schedule key fail with what to use instead", func(t *testing.T) {
 		t.Parallel()
 		renovate := "{\n  \"extends\": [\"config:recommended\"],\n  \"schedule\": [\"before 5am\"]\n}\n"
-		out, code := timerCheck(t, map[string]string{".github/dependabot.yml": dependabot, "renovate.json": renovate})
+		json5 := "{\n  // nightly\n  \"automergeSchedule\": [\"before 5am\"],\n}\n"
+		out, code := timerCheck(t, map[string]string{".github/dependabot.yml": dependabot, "renovate.json": renovate,
+			".github/renovate.json5": json5,
+			"package.json":           "{\n  \"name\": \"app\",\n  \"renovate\": {\n    \"schedule\": [\"weekly\"]\n  }\n}\n"})
 		acceptance.Sees(t, out, code, 1,
 			".github/dependabot.yml:5: `schedule` runs Dependabot on a timer",
 			"send `repository_dispatch` to a workflow that bumps it",
-			"renovate.json:3: `schedule` runs this bot on a timer", "Remove the key so the bot acts on each change")
+			"renovate.json:3: `schedule` runs this bot on a timer", "Remove the key so the bot acts on each change",
+			".github/renovate.json5:3: `automergeSchedule` runs this bot on a timer",
+			"package.json:4: `schedule` runs this bot on a timer")
 	})
 }
 
