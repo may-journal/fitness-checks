@@ -282,10 +282,13 @@ func Test0002_6(t *testing.T) {
 		{"long branch needs one git log call", func(t *testing.T) {
 			t.Parallel()
 			repo, pr := longBranch(t)
-			rp := standIn(t, map[string][]response{"gh": {pr, ghIssue(t, 11, planBody("- [x] Write the tests."), "Plan")}})
+			rp := standIn(t, map[string][]response{"gh": {pr}})
 			defer func() {
 				if rp.called("gh", "repo view") {
 					t.Errorf("local-branch asked gh for the repo, which the PR answer names: %q", rp.calls("gh"))
+				}
+				if rp.called("gh", "issues/11") {
+					t.Errorf("local-branch read Plan 11 again, which the PR answer brings: %q", rp.calls("gh"))
 				}
 			}()
 			gitPath, calls := loggedGit(t)
@@ -532,7 +535,8 @@ var commitChecks = []string{"commit-attribution", "semantic-commit", "local-bran
 
 // longBranch is branchRepo with longBranchCommits commits that one
 // fast-import call writes, each with a conventional subject and AI trailers.
-// Its open PR is based before them and names its base repo, as GitHub does.
+// Its open PR is based before them and names its base repo and the Plan it
+// closes, as GitHub's one read does.
 func longBranch(t *testing.T) (string, response) {
 	t.Helper()
 	repo := branchRepo(t, nil)
@@ -540,6 +544,7 @@ func longBranch(t *testing.T) (string, response) {
 	var answer map[string]any
 	mustDo(t, json.Unmarshal([]byte(pr.Stdout), &answer))
 	answer["repo"] = exampleRepo
+	answer["closing"] = []map[string]any{{"number": 11, "body": planBody("- [x] Write the tests."), "labels": []string{"Plan"}, "repo": exampleRepo}}
 	data, err := json.Marshal(answer)
 	mustDo(t, err)
 	pr.Stdout = string(data) + "\n"
