@@ -22,6 +22,7 @@ epic bodies
          1. THEN it fails naming what is missing
       3. WHEN the body holds another `##` section
          1. THEN it fails naming the section
+         2. THEN it names the sections an Epic holds
       4. WHEN the repo has its own Epic template
          1. THEN that template judges the sections
       5. WHEN fenced code holds a `##` heading or a list item

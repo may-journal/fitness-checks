@@ -58,7 +58,7 @@ func Test0001_1(t *testing.T) {
 	t.Run("0001.1.6 an extra section fails", func(t *testing.T) {
 		t.Parallel()
 		out, code := prStructure(t, prStructureSummary+prStructureBackground+prStructureChangelog+"\n## Testing\n\nRan it.\n")
-		acceptance.Sees(t, out, code, 1, "Unexpected `## Testing` section — a PR has only Background and Changelog")
+		acceptance.Sees(t, out, code, 1, "Unexpected `## Testing` section, since a PR has only Background and Changelog")
 	})
 	t.Run("0001.1.7 an extra heading inside fenced code passes", func(t *testing.T) {
 		t.Parallel()
