@@ -70,6 +70,7 @@
     "cmd/fitness-check-no-fitness-front-matter",
     "cmd/fitness-check-no-inline-scripts",
     "cmd/fitness-check-no-plans-dir",
+    "cmd/fitness-check-no-schedule-triggers",
     "cmd/fitness-check-node-version",
     "cmd/fitness-check-open-questions",
     "cmd/fitness-check-perf-vs-main",
