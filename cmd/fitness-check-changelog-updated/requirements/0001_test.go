@@ -119,11 +119,26 @@ func Test0001_1(t *testing.T) {
 		files := withEntries(map[string]string{
 			"2026-10-12-0900-runner-feature": bareEntryText(changelogStamp, "Feat: RUNNER FEATURE VALIDATION ADDED UI DB."),
 		})
-		files["src.txt"] = "Runner feature validation.\nAdded UI to DB.\n"
+		files["src.txt"] = "Runner feature validation.\nAdded UI to DB with care.\n"
 		write(t, repo, files)
 		git(t, repo, "add", "-A")
 		out, code := fitness(t, repo, nil, "changelog-updated")
-		sees(t, out, code, 1, "(found 1: added)", "e.g. use words like: added")
+		sees(t, out, code, 1, "(found 1: added)", "e.g. use words like: added, with, care")
+	})
+	t.Run("0001.1.3 a change of fewer than three words passes when its entry names each", func(t *testing.T) {
+		t.Parallel()
+		repo := example(t, "happyRepo", map[string]string{"first.txt": "", "last.txt": ""})
+		files := withEntries(map[string]string{"2026-10-12-0900-contact-name": bareEntryText(changelogStamp, "Fix: the contact is Ada Lovelace.")})
+		files["first.txt"] = "Ada\n"
+		files["last.txt"] = "Lovelace\n"
+		write(t, repo, files)
+		git(t, repo, "add", "-A")
+		out, code := fitness(t, repo, nil, "changelog-updated")
+		sees(t, out, code, 0, "All 1 checks passed")
+		write(t, repo, withEntries(map[string]string{"2026-10-12-0900-contact-name": bareEntryText(changelogStamp, "Fix: the contact Lovelace.")}))
+		git(t, repo, "add", "-A")
+		out, code = fitness(t, repo, nil, "changelog-updated")
+		sees(t, out, code, 1, "should mention at least 2 words from your staged changes (found 1: lovelace)")
 	})
 }
 

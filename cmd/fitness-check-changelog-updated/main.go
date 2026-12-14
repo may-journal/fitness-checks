@@ -237,12 +237,13 @@ func splitDiff(files []diffFile) (changelogAdded string, restParts []string) {
 }
 
 // judgeOverlap passes when changelog additions share at least minOverlap
-// distinct words with the staged diff.
+// distinct words with the staged diff, or every word of a diff holding fewer.
 // Otherwise it reports the first five shared words and suggests the first
 // suggestWords diff words.
 func judgeOverlap(changelogWords, restWords []string) checkkit.Result {
 	overlap := overlapWords(changelogWords, restWords)
-	if len(overlap) >= minOverlap {
+	need := min(minOverlap, len(restWords))
+	if len(overlap) >= need {
 		return checkkit.Pass(1)
 	}
 	shown := overlap
@@ -255,7 +256,7 @@ func judgeOverlap(changelogWords, restWords []string) checkkit.Result {
 	}
 	return checkkit.Fail(1,
 		fmt.Sprintf("%s%s%d%s%d: %s)", labelEntryFile,
-			msgOverlapHead, minOverlap, msgOverlapTail, len(overlap), strings.Join(shown, ", ")),
+			msgOverlapHead, need, msgOverlapTail, len(overlap), strings.Join(shown, ", ")),
 		msgSuggestPrefix+strings.Join(suggested, ", "))
 }
 

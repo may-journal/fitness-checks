@@ -22,8 +22,8 @@ staged commits
          3. THEN a mid-revert run skips
          4. THEN a run with nothing staged skips
       2. WHEN no entry file is staged
-         1. THEN it fails asking to stage a `changelog/<yyyy-mm-dd-HHMM>-<change>.md` entry file about the change
-      3. WHEN the entry's added lines share 3 words with the rest of the staged diff
+         1. THEN it fails asking for a `changelog/<yyyy-mm-dd-HHMM>-<change>.md` entry file
+      3. WHEN the entry shares 3 added words with the rest or each word of a smaller rest
          1. THEN it passes whatever `CHANGELOG.md` holds
       4. WHEN they share fewer words
          1. THEN it counts `CHANGELOG.md` as part of the rest
@@ -35,7 +35,7 @@ staged commits
    2. GIVEN its commits add entry files
       1. WHEN a commit adds an entry file whose name lacks its heading's date
          1. THEN it fails naming the file it should be
-      2. WHEN a commit adds another entry after an earlier commit on the branch added its own
+      2. WHEN a commit adds a second entry to the branch
          1. THEN it fails naming the branch's entry
          2. THEN it names each new one
       3. WHEN the branch stacks on another `origin` branch
