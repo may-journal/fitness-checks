@@ -39,7 +39,7 @@ func branchAnswer(t *testing.T, repo, title, body string) response {
 		"base": "main", "baseSHA": strings.TrimSpace(string(base)), "url": "https://github.com/" + exampleRepo + "/pull/1", "draft": true,
 	})
 	mustDo(t, err)
-	return response{Match: []string{"api graphql", "head=work"}, Stdout: string(data) + "\n"}
+	return response{Match: []string{"api graphql", "owner=may-journal", "name=example", "head=work"}, Stdout: string(data) + "\n"}
 }
 
 // branchRepo supplies a local branch and fetched base without network writes.
