@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/git"
@@ -210,30 +211,43 @@ func extractWords(text string) []string {
 // judge applies the check's gates in order: changelog additions present,
 // rest-of-diff words present, then word overlap.
 func judge(files []diffFile) checkkit.Result {
-	changelogAdded, restParts := splitDiff(files)
-	changelogWords := extractWords(changelogAdded)
-	if len(changelogWords) == 0 {
+	entryAdded, changelogAdded, restParts := splitDiff(files)
+	if !entryAdded {
 		return checkkit.Fail(1, msgStageEntry)
 	}
 	restWords := extractWords(strings.Join(restParts, " "))
 	if len(restWords) == 0 {
 		return checkkit.Pass(1)
 	}
-	return judgeOverlap(changelogWords, restWords)
+	return judgeOverlap(extractWords(changelogAdded), restWords)
 }
 
-// splitDiff separates the entry files' added content from every other
-// file's, keeping both in diff order.
-func splitDiff(files []diffFile) (changelogAdded string, restParts []string) {
+// splitDiff splits added lines into entry text, without version stamps, and
+// the rest. entryAdded reports whether any entry adds a line.
+func splitDiff(files []diffFile) (entryAdded bool, changelogAdded string, restParts []string) {
 	var entryParts []string
 	for _, f := range files {
 		if changelog.IsEntryPath(f.path) {
-			entryParts = append(entryParts, strings.Join(f.added, " "))
+			entryAdded = entryAdded || len(f.added) > 0
+			entryParts = append(entryParts, strings.Join(withoutStamps(f.added), " "))
 		} else {
 			restParts = append(restParts, strings.Join(f.added, " "))
 		}
 	}
-	return strings.Join(entryParts, " "), restParts
+	return entryAdded, strings.Join(entryParts, " "), restParts
+}
+
+// headingStamp matches the version stamp that opens an entry's heading.
+var headingStamp = regexp.MustCompile(`^( {0,3}#{1,6}\s+)\d{4}\.\d{2}\.\d{2}\.\d{4}`)
+
+// withoutStamps drops the version stamp from each heading line in lines,
+// keeping the heading's other words and every other line.
+func withoutStamps(lines []string) []string {
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		out[i] = headingStamp.ReplaceAllString(l, "$1")
+	}
+	return out
 }
 
 // judgeOverlap passes when changelog additions share at least minOverlap
