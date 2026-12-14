@@ -117,11 +117,21 @@ func Test0001_1(t *testing.T) {
 			t.Errorf("a tab-led //go:embed names internal/pages/docs/ok.md, yet it was reported:\n%s", out)
 		}
 	})
+	t.Run("0001.1.4 AGENTS.md of any case passes at the root or in a folder", func(t *testing.T) {
+		t.Parallel()
+		out, code := allowlist(t, map[string]string{
+			"AGENTS.md":              "# Agents\n",
+			"docs/AGENTS.md":         "# Docs agents\n",
+			"agents/agents.MD":       "# Agents\n",
+			"src/fixtures/AGENTS.md": "# Fixture agents\n",
+		})
+		passes(t, out, code, "AGENTS.md", "docs/AGENTS.md", "agents/agents.MD", "src/fixtures/AGENTS.md")
+	})
 }
 
 func Test0001_2(t *testing.T) {
 	t.Parallel()
-	t.Run("0001.2.1 a repo's globs replace the default and owned files still pass", func(t *testing.T) {
+	t.Run("0001.2.1 a repo's globs add to the default and owned files still pass", func(t *testing.T) {
 		t.Parallel()
 		owned := map[string]string{
 			"CHANGELOG.md":                           "# Changelog\n",
@@ -138,16 +148,18 @@ func Test0001_2(t *testing.T) {
 		files := map[string]string{
 			".fitnessrc.json":  `{"markdownAllowlist": {"allow": ["data/**/*.txt"]}}`,
 			"data/a/words.txt": "word\n",
+			"web/robots.txt":   "User-agent: *\n",
 			"HISTORY.md":       "# History\n",
+			"notes/todo.md":    "# Todo\n",
 		}
 		for f, body := range owned {
 			files[f] = body
 		}
 		out, code := allowlist(t, files)
-		acceptance.Sees(t, out, code, 1, "HISTORY.md: "+why)
-		for _, kept := range append(slices.Collect(maps.Keys(owned)), "data/a/words.txt") {
+		acceptance.Sees(t, out, code, 1, "HISTORY.md: "+why, "notes/todo.md: "+why)
+		for _, kept := range append(slices.Collect(maps.Keys(owned)), "data/a/words.txt", "web/robots.txt") {
 			if strings.Contains(out, kept+":") {
-				t.Errorf("%s is owned by a check or matches a configured glob, yet it was reported:\n%s", kept, out)
+				t.Errorf("%s is owned by a check or matches a default or configured glob, yet it was reported:\n%s", kept, out)
 			}
 		}
 		linked := acceptance.Example(t, "happyRepo", map[string]string{"AGENTS.md": "# Agents\n", ".fitnessrc.json": `{"markdownAllowlist": {"allow": []}}`})
@@ -164,6 +176,22 @@ func Test0001_2(t *testing.T) {
 			".fitnessrc.json": `{"markdownAllowlist": {"allow": ["docs/[notes"]}}`,
 		})
 		acceptance.Sees(t, out, code, 1, "markdownAllowlist.allow holds `docs/[notes`, which is no valid glob")
+	})
+	t.Run("0001.2.3 globs that repeat a default each fail before any file is judged", func(t *testing.T) {
+		t.Parallel()
+		out, code := allowlist(t, map[string]string{
+			".fitnessrc.json": `{"markdownAllowlist": {"allow": ["**/README.md", "docs/requirements/**/*.md", "changelog/**"]}}`,
+			"RULES.md":        "# Rules\n",
+		})
+		acceptance.Sees(t, out, code, 1,
+			".fitnessrc.json: markdownAllowlist.allow repeats the default `**/README.md`. Next: delete `**/README.md` from markdownAllowlist.allow, because the defaults already allow it.",
+			"repeats the default `changelog/**`. Next: delete `changelog/**`",
+		)
+		for _, absent := range []string{"`docs/requirements/**/*.md`", "RULES.md:"} {
+			if strings.Contains(out, absent) {
+				t.Errorf("only exact repeats fail and no file is judged, yet %s was reported:\n%s", absent, out)
+			}
+		}
 	})
 }
 
@@ -191,7 +219,7 @@ func Test0001_3(t *testing.T) {
 		out, code := acceptance.Fitness(t, repo, nil, "markdown-allowlist")
 		acceptance.Sees(t, out, code, 1, "RULES.md: "+why)
 		for _, change := range []map[string]string{
-			{".fitnessrc.json": `{"markdownAllowlist": {"allow": ["**/README.md", "CHANGELOG.md"]}}`},
+			{".fitnessrc.json": `{"markdownAllowlist": {"allow": ["data/**/*.txt"]}}`},
 			{".gitattributes": "*.png binary\n"},
 			{"src/main.go": "package main\n"},
 		} {

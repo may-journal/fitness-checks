@@ -25,14 +25,19 @@ Markdown and text files
       3. WHEN a Go comment embeds a file or git does not track it or marks it `linguist-generated`
          1. THEN that file passes too
          2. THEN a `_` or `.` name below a folder it embeds without `all:` still fails
+      4. WHEN `AGENTS.md` of any case sits at the root or in a folder
+         1. THEN it passes
 2. A repo sets its own allowlist
    1. GIVEN Developer has a repo with `.fitnessrc.json`
       1. WHEN `markdownAllowlist.allow` lists globs
-         1. THEN they replace the default
+         1. THEN they add to the default
          2. THEN each kind of file a check owns still passes
          3. THEN agent instructions pass as owned files even through a symlink
       2. WHEN a glob does not parse
          1. THEN it fails naming the glob
+      3. WHEN globs repeat a default
+         1. THEN each fails naming the glob before any file is judged
+         2. THEN it says to delete the glob
 3. A branch answers for the files it changes
    1. GIVEN Developer has a branch off main where main holds a file outside the allowlist
       1. WHEN the branch leaves that file untouched
