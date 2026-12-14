@@ -1,6 +1,9 @@
 package requirements
 
 import (
+	markup "go/doc/comment"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"strings"
@@ -54,21 +57,21 @@ func Test0010_1(t *testing.T) {
 	}
 }
 
-// template is the requirement doc template in the package doc at path. It
-// is the first code block, with its comment markers taken off.
+// template is the requirement doc template in the Go file at path. It is
+// the first code block of the package doc, as go doc renders it.
 func template(t *testing.T, path string) string {
 	t.Helper()
-	body, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
+	f, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ParseComments|parser.PackageClauseOnly)
+	if err != nil || f.Doc == nil {
+		t.Fatalf("%s holds no package doc: %v", path, err)
 	}
-	head, _, found := strings.Cut(string(body), "\npackage ")
-	if !found {
-		t.Fatalf("%s holds no package clause", path)
+	for _, block := range new(markup.Parser).Parse(f.Doc.Text()).Content {
+		if code, ok := block.(*markup.Code); ok {
+			return code.Text
+		}
 	}
-	_, code, _ := strings.Cut(head, "\n//\t")
-	code, _, _ = strings.Cut("//\t"+code, "\n// ")
-	return strings.NewReplacer("//\t", "", "//", "").Replace(code) + "\n"
+	t.Fatalf("%s holds no code block in its package doc", path)
+	return ""
 }
 
 func Test0010_2(t *testing.T) {
