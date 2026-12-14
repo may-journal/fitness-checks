@@ -53,6 +53,6 @@ READMEs the check judges
    1. GIVEN Developer has a README that fails its shape
       1. WHEN `fitness readme-dedupe --fix` runs
          1. THEN it deletes each failing line
-         2. THEN it cuts the summary to its first sentence
+         2. THEN it keeps the summary's first sentence whole on one line
          3. THEN it keeps a lone URL line
          4. THEN the README passes

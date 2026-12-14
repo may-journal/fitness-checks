@@ -122,6 +122,22 @@ func Test0001_8(t *testing.T) {
 			t.Errorf("--fix left\n%s\nwant\n%s", got, want)
 		}
 	})
+	for _, c := range []struct{ name, summary, first string }{
+		{"plain", "Saves records on the phone, in the cloud and in the\nbackup the user picks. It is fast.\nMore words.\n", "Saves records on the phone, in the cloud and in the backup the user picks."},
+		{"quoted", "> Saves records on the phone, in the cloud and in the\n> backup the user picks. It is fast.\n> More words.\n", "> Saves records on the phone, in the cloud and in the backup the user picks."},
+		{"link-ended", "Saves records through\n[the store](store/store.go). It is fast.\n", "Saves records through [the store](store/store.go)."},
+	} {
+		t.Run("0001.8 the fix keeps a wrapped "+c.name+" summary's whole first sentence", func(t *testing.T) {
+			t.Parallel()
+			out, code, repo := dedupe(t, map[string]string{"README.md": "# App\n\n" + c.summary + "\n- [Store](store/store.go)\n"}, "--fix")
+			acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+			got, err := os.ReadFile(filepath.Join(repo, "README.md"))
+			acceptance.MustDo(t, err)
+			if want := "# App\n\n" + c.first + "\n\n- [Store](store/store.go)\n"; string(got) != want {
+				t.Errorf("--fix left\n%s\nwant\n%s", got, want)
+			}
+		})
+	}
 }
 
 func Test0001_1(t *testing.T) {
