@@ -10,19 +10,37 @@ want="v${VERSION#v}"
 if [ "$want" = v ]; then
   want="$(GOPROXY=direct go list -m -f '{{.Version}}' "$module@latest")"
 fi
+case "$want" in
+*-*)
+  echo "engine-bump: $want is a prerelease, which is not bumped"
+  exit 0
+  ;;
+esac
 have="$(go list -m -f '{{.Version}}' "$module")"
 
-# An older or equal release, such as a late dispatch, changes nothing.
-newest="$(printf '%s\n%s\n' "$have" "$want" | sort -V | tail -n 1)"
-if [ "$want" = "$have" ] || [ "$newest" = "$have" ]; then
+# An older or equal release, such as a late dispatch, changes nothing. A
+# prerelease in go.mod is older than its own release.
+have_release="${have%%-*}"
+newest="$(printf '%s\n%s\n' "$have_release" "$want" | sort -V | tail -n 1)"
+if [ "$want" = "$have" ] || { [ "$newest" = "$have_release" ] && [ "$want" != "$have_release" ]; }; then
   echo "engine-bump: go.mod holds $have, which is not older than $want"
   exit 0
 fi
 
 branch="deps/fitness-runner-$want"
-if gh api "repos/$repo/branches/$branch" --silent 2>/dev/null; then
-  echo "engine-bump: $branch already exists"
+if [ -n "$(gh pr list --repo "$repo" --head "$branch" --state open --json number --jq '.[].number')" ]; then
+  echo "engine-bump: $branch already has its pull request"
   exit 0
+fi
+# A run that failed after it made the branch left it behind, so this run starts it again.
+if gh api "repos/$repo/branches/$branch" --silent 2>/dev/null; then
+  gh api -X DELETE "repos/$repo/git/refs/heads/$branch" --silent
+fi
+
+if [ -n "${VERSION:-}" ]; then
+  source="fitness-runner sent \`fitness-runner-released\` for $want"
+else
+  source="A hand start found $want as the latest fitness-runner release"
 fi
 
 GOPROXY=direct GOFLAGS=-mod=mod go get "$module@$want"
@@ -37,7 +55,7 @@ cat > "$entry" <<ENTRY
 > The checks build on the newest fitness-runner release.
 
 - Build: bump github.com/may-journal/fitness-runner/go from $have to $want.
-- Chore: the fitness-runner release sent the dispatch that opened this change.
+- Chore: $source.
 - Chore: the pull request closes its tracking issue.
 ENTRY
 
@@ -64,8 +82,19 @@ gh pr create --repo "$repo" --base main --head "$branch" --title "$title" --body
 
 ## Background
 
-Closes #$issue. fitness-runner sent \`fitness-runner-released\` for $want, and scripts/engine-bump.sh bumped \`go.mod\` from $have.
+Closes #$issue. $source, and scripts/engine-bump.sh bumped \`go.mod\` from $have.
 
 ## Changelog
 
 - [Changelog entry](https://github.com/$repo/blob/$branch/$entry)"
+
+# This bump replaces each older open one, which would conflict once either merged.
+gh pr list --repo "$repo" --state open --search "head:deps/fitness-runner-" --json number,headRefName \
+  --jq '.[] | "\(.number) \(.headRefName)"' |
+  while read -r number head; do
+    old="${head#deps/fitness-runner-}"
+    newer="$(printf '%s\n%s\n' "$old" "$want" | sort -V | tail -n 1)"
+    if [ "$head" != "$old" ] && [ "$old" != "$want" ] && [ "$newer" = "$want" ]; then
+      gh pr close "$number" --repo "$repo" --delete-branch --comment "The bump to $want replaces this one."
+    fi
+  done

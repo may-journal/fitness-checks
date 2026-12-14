@@ -11,12 +11,15 @@ import (
 // bumpGo answers `go list -m` with v1.81.1 and logs `go get`, so the bump needs no network.
 const bumpGo = "#!/bin/sh\nprintf 'go %s\\n' \"$*\" >> \"$CALLS\"\n[ \"$1\" = list ] && echo v1.81.1\nexit 0\n"
 
-// bumpGh logs each call, finds no branch and no open issue, and opens issue 7.
+// bumpGh logs each call and stands in for a repo with one older and one newer
+// bump PR. It holds the branch only when $LEFT is set.
 const bumpGh = "#!/bin/sh\nprintf 'gh %s\\n' \"$*\" >> \"$CALLS\"\n" +
-	"case \"$1 $2\" in\n\"api repos/acme/checks/branches/\"*) exit 1 ;;\n\"issue create\") echo https://github.com/acme/checks/issues/7 ;;\nesac\nexit 0\n"
+	"case \"$*\" in\n*--search\\ head:*) printf '5 deps/fitness-runner-v1.85.0\\n6 deps/fitness-runner-v1.95.0\\n' ;;\n" +
+	"\"api repos/acme/checks/branches/\"*) [ -n \"$LEFT\" ] || exit 1 ;;\n\"issue create\"*) echo https://github.com/acme/checks/issues/7 ;;\nesac\nexit 0\n"
 
 // bump runs a copy of scripts/engine-bump.sh in a scratch repo with VERSION set, and returns the calls it made.
-func bump(t *testing.T, version string) string {
+// LEFT in env, when set, leaves the branch behind from a failed run.
+func bump(t *testing.T, version string, env ...string) string {
 	t.Helper()
 	repo, bin := t.TempDir(), t.TempDir()
 	calls := filepath.Join(bin, "calls.log")
@@ -39,13 +42,17 @@ func bump(t *testing.T, version string) string {
 	}
 	cmd := exec.Command(filepath.Join(repo, "scripts", "engine-bump.sh"))
 	cmd.Env = append(os.Environ(), "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"),
-		"CALLS="+calls, "VERSION="+version, "GITHUB_REPOSITORY=acme/checks")
+		"CALLS="+calls, "VERSION="+version, "GITHUB_REPOSITORY=acme/checks", "LEFT=")
+	cmd.Env = append(cmd.Env, env...)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("engine-bump.sh: %v\n%s", err, out)
 	}
+	// A run that stops before any call leaves no log.
 	got, err := os.ReadFile(calls)
-	mustDo(t, err)
+	if !os.IsNotExist(err) {
+		mustDo(t, err)
+	}
 	return string(got)
 }
 
@@ -54,7 +61,10 @@ func Test0016_1(t *testing.T) {
 	holdsAll(t, "the bump's calls", bump(t, "1.90.0"), "go get github.com/may-journal/fitness-runner/go@v1.90.0",
 		"gh api repos/acme/checks/git/refs -f ref=refs/heads/deps/fitness-runner-v1.90.0", "gh api graphql --input -",
 		"gh issue create --repo acme/checks --title Bump fitness-runner", "gh pr create --repo acme/checks --base main --head deps/fitness-runner-v1.90.0",
-		"Closes #7.")
+		"Closes #7. fitness-runner sent `fitness-runner-released` for v1.90.0", "gh pr close 5 --repo acme/checks --delete-branch")
+	if calls := bump(t, "1.90.0"); strings.Contains(calls, "gh pr close 6") || strings.Contains(calls, "DELETE") {
+		t.Errorf("want the newer bump pull request kept and no branch deleted, got:\n%s", calls)
+	}
 	text, err := os.ReadFile(filepath.Join("..", ".github", "workflows", "engine-bump.yml"))
 	mustDo(t, err)
 	holdsAll(t, "engine-bump.yml", string(text), "repository_dispatch:\n    types: [fitness-runner-released]", "run: scripts/engine-bump.sh")
@@ -75,9 +85,15 @@ func holdsAll(t *testing.T, what, text string, want ...string) {
 
 func Test0016_2(t *testing.T) {
 	t.Parallel()
-	for _, version := range []string{"1.81.1", "1.70.0"} {
+	for _, version := range []string{"1.81.1", "1.70.0", "1.90.0-rc.1"} {
 		if calls := bump(t, version); strings.Contains(calls, "gh ") || strings.Contains(calls, "go get") {
 			t.Errorf("release %s: want no branch or pull request, got:\n%s", version, calls)
 		}
 	}
+}
+
+func Test0016_3(t *testing.T) {
+	t.Parallel()
+	holdsAll(t, "the bump's calls", bump(t, "1.90.0", "LEFT=1"), "gh api -X DELETE repos/acme/checks/git/refs/heads/deps/fitness-runner-v1.90.0",
+		"gh api repos/acme/checks/git/refs -f ref=refs/heads/deps/fitness-runner-v1.90.0", "gh pr create --repo acme/checks")
 }
