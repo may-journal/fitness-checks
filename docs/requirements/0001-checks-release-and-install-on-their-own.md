@@ -30,6 +30,7 @@ Checks
       2. WHEN CI splits the suite into jobs
          1. THEN each root test runs once
          2. THEN a changed check's folder runs once in six shares
+         3. THEN the slowest folders in CI land in different shares
 3. Releases follow commits
    1. GIVEN Developer has sample commits
       1. WHEN the release workflow plans the releases
