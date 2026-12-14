@@ -51,13 +51,13 @@ func Test0001_1(t *testing.T) {
 	t.Run("0001.1.6 an extra section fails", func(t *testing.T) {
 		t.Parallel()
 		out, code := planStructure(t, planStructureOf(planStructurePitch, "- [ ] Keep queued edits.\n\n## Notes\n\nSee the sync design."))
-		acceptance.Sees(t, out, code, 1, "Unexpected `## Notes` section — a plan has only Background and What needs to happen")
+		acceptance.Sees(t, out, code, 1, "Unexpected `## Notes` section, since a plan has only Background and What needs to happen")
 	})
 	t.Run("0001.1.7 an open questions section fails asking for checklist steps", func(t *testing.T) {
 		t.Parallel()
 		for _, heading := range []string{"Open questions", "Unresolved questions", "Questions for the owner"} {
 			out, code := planStructure(t, planStructureOf(planStructurePitch, "- [ ] Keep queued edits.\n\n## "+heading+"\n\n- Which sync wins?"))
-			acceptance.Sees(t, out, code, 1, "Remove the `## "+heading+"` section — turn unknowns into checklist steps")
+			acceptance.Sees(t, out, code, 1, "Remove the `## "+heading+"` section and turn unknowns into checklist steps")
 			if strings.Contains(out, "Unexpected `## "+heading+"`") {
 				t.Errorf("the open questions section was named as an extra section:\n%s", out)
 			}

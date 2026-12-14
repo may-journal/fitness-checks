@@ -37,7 +37,7 @@ func Test0001_1(t *testing.T) {
 	t.Run("0001.1.3 another section fails naming it", func(t *testing.T) {
 		t.Parallel()
 		out, code := epicStructure(t, nil, pitch+background+"## Notes\n\nExtra.\n\n"+list("- #1"))
-		acceptance.Sees(t, out, code, 1, "Unexpected `## Notes` section — a epic has only Background and What needs to happen")
+		acceptance.Sees(t, out, code, 1, "Unexpected `## Notes` section, since a epic has only Background and What needs to happen")
 	})
 	t.Run("0001.1.4 the repo's own Epic template judges the sections", func(t *testing.T) {
 		t.Parallel()

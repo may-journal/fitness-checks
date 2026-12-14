@@ -30,6 +30,7 @@ Plan bodies
          1. THEN it fails because the checklist has no item
       6. WHEN it has an extra section
          1. THEN it fails naming the unexpected section
+         2. THEN it names the sections a Plan holds
       7. WHEN a section is named for open questions
          1. THEN it fails naming the open questions section
          2. THEN it asks to turn unknowns into checklist steps
