@@ -4,4 +4,4 @@
 
 - Feat: `markdown-allowlist` allows `AGENTS.md` at the root and in any folder by default.
 - Feat: a repo's `markdownAllowlist.allow` adds to the defaults instead of replacing them.
-- Feat: a glob in `markdownAllowlist.allow` that repeats a default fails, and the fix says to delete it.
+- Feat: a glob in `markdownAllowlist.allow` that repeats a default string exactly fails, and the fix says to delete it.
