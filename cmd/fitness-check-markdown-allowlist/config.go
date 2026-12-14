@@ -11,15 +11,16 @@ type fileConfig struct {
 // options holds what a repo sets under markdownAllowlist.
 type options struct {
 	// Allow lists the globs, from the repo or package root, where Markdown and
-	// text files may live. A repo's list replaces this one.
+	// text files may live. A repo's list adds to this one, and a repeat fails.
 	Allow []string `json:"allow"`
 }
 
-// defaults allow the architecture, the requirements, READMEs, licenses,
-// changelogs and test fixtures. They also allow the GitHub templates the org
+// defaults allow the architecture, the requirements, READMEs, agent
+// instructions, licenses, changelogs and test fixtures. They also allow the GitHub templates the org
 // syncs and the text files build tools and stores read.
 var defaults = fileConfig{MarkdownAllowlist: options{Allow: []string{
 	"**/README.md",
+	"**/AGENTS.md",
 	"docs/architecture*",
 	"docs/architecture*/**",
 	"docs/requirements/**",

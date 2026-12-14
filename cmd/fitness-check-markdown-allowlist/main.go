@@ -84,20 +84,23 @@ func textFiles(files []string) []string {
 	return out
 }
 
-// allowlist reads markdownAllowlist.allow, failing on a glob that does not
-// parse so a typo never allows nothing in silence.
+// allowlist returns the defaults, then the globs markdownAllowlist.allow adds.
+// It fails on every repeat of a default, or on a glob that does not parse.
 func allowlist(root string) ([]string, error) {
-	c := defaults
-	c.MarkdownAllowlist.Allow = slices.Clone(defaults.MarkdownAllowlist.Allow)
+	var c fileConfig
 	if err := config.Read(root, &c); err != nil {
 		return nil, err
 	}
-	for _, g := range c.MarkdownAllowlist.Allow {
+	added := c.MarkdownAllowlist.Allow
+	if r := repeats(added); len(r) > 0 {
+		return nil, r
+	}
+	for _, g := range added {
 		if !doublestar.ValidatePattern(g) {
 			return nil, &badGlob{g}
 		}
 	}
-	return c.MarkdownAllowlist.Allow, nil
+	return slices.Concat(defaults.MarkdownAllowlist.Allow, added), nil
 }
 
 // badGlob is an allowlist entry that is no valid glob.
@@ -105,6 +108,28 @@ type badGlob struct{ glob string }
 
 func (b *badGlob) Error() string {
 	return config.FileName + ": markdownAllowlist.allow holds `" + b.glob + "`, which is no valid glob. Next: fix its brackets or braces so it parses."
+}
+
+// repeated holds the allowlist entries that repeat a default glob string.
+type repeated []string
+
+// repeats returns the globs in added that are exactly a default.
+func repeats(added []string) repeated {
+	var r repeated
+	for _, g := range added {
+		if slices.Contains(defaults.MarkdownAllowlist.Allow, g) {
+			r = append(r, g)
+		}
+	}
+	return r
+}
+
+func (r repeated) Error() string {
+	lines := make([]string, len(r))
+	for i, g := range r {
+		lines[i] = config.FileName + ": markdownAllowlist.allow repeats the default `" + g + "`. Next: delete `" + g + "` from markdownAllowlist.allow, because the defaults already allow it."
+	}
+	return strings.Join(lines, "\n")
 }
 
 // placer says whether a text file sits where the repo allows one.

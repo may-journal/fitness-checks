@@ -15,24 +15,7 @@ fitness markdown-allowlist
 ```json
 {
   "markdownAllowlist": {
-    "allow": [
-      "**/README.md",
-      "docs/architecture*",
-      "docs/architecture*/**",
-      "docs/requirements/**",
-      "LICENSE*",
-      "CHANGELOG.md",
-      "changelog/**",
-      "tests/**",
-      ".github/**",
-      "**/testdata/**",
-      "**/fastlane/**",
-      "**/requirements*.txt",
-      "**/CMakeLists.txt",
-      "**/robots.txt",
-      "**/llms.txt",
-      "**/version.txt"
-    ]
+    "allow": ["data/**/*.txt"]
   }
 }
 ```
