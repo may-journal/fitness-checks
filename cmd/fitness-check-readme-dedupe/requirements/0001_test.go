@@ -55,14 +55,6 @@ func Test0001_3(t *testing.T) {
 		out, code, _ := dedupe(t, map[string]string{"README.md": "---\ntitle: App\n---\n\n<!-- cspell:ignore App -->\n" + lean})
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 	})
-	t.Run("0001.3 a section a skip names passes as it is", func(t *testing.T) {
-		t.Parallel()
-		out, code, _ := dedupe(t, map[string]string{
-			"README.md":       lean + "\n## Format\n\nThe file is JSON.\n\n```json\n{}\n```\n",
-			".fitnessrc.json": `{"readmeDedupe": {"skip": [{"path": "README.md", "heading": "Format", "reason": "a script names this section as its home"}]}}`,
-		})
-		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
-	})
 }
 
 func Test0001_6(t *testing.T) {
@@ -95,13 +87,13 @@ func Test0001_7(t *testing.T) {
 
 func Test0001_4(t *testing.T) {
 	t.Parallel()
-	t.Run("0001.4 a skip with no reason fails naming the entry", func(t *testing.T) {
+	t.Run("0001.4 a config that sets skip fails naming the key", func(t *testing.T) {
 		t.Parallel()
 		out, code, _ := dedupe(t, map[string]string{
 			"README.md":       lean,
-			".fitnessrc.json": `{"readmeDedupe": {"skip": [{"path": "README.md"}]}}`,
+			".fitnessrc.json": `{"readmeDedupe": {"skip": []}}`,
 		})
-		acceptance.Sees(t, out, code, 1, "readmeDedupe.skip holds `README.md` with no reason")
+		acceptance.Sees(t, out, code, 1, "readmeDedupe.skip is not an option, because no README may skip the check")
 	})
 }
 

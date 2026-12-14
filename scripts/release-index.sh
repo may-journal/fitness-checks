@@ -1,6 +1,6 @@
 #!/bin/sh
 # cspell:ignore ltrimstr rtrimstr slurpfile
-# Prints index.json, the format README.md gives under Release index, from the published releases and their describe lines.
+# Prints index.json, the format the readIndex doc comment in cmd/fitness-check-agent-rules-enforced/github.go gives, from the published releases and their describe lines.
 # Usage: scripts/release-index.sh [releases.json [describes.json [published.json]]], files or PUBLISHED_INDEX standing in for GitHub.
 set -eu
 

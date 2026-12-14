@@ -21,8 +21,7 @@ fitness readme-dedupe --fix
     "sections": [
       { "heading": "Behavior", "reason": "readme-behavior reads the one link to the requirements here" },
       { "heading": "Example", "reason": "readme-behavior v1 reads the command, flags and keys from its code blocks" }
-    ],
-    "skip": [{ "path": "README.md", "heading": "Release index", "reason": "a script names this section as its home" }]
+    ]
   }
 }
 ```

@@ -38,7 +38,7 @@ type cut struct {
 }
 
 // layout is what the structural rule found in one README. It holds the
-// findings, the cuts that fix them, and the lines a skip or code block keeps.
+// findings, the cuts that fix them, and the lines a code block keeps.
 type layout struct {
 	found  []checkkit.Finding
 	cuts   []cut
@@ -67,9 +67,8 @@ type walker struct {
 	// fence is the open code fence, and kept whether its section keeps code.
 	fence string
 	kept  bool
-	// level is the depth of a skipped section and drop that of a section the
-	// fix deletes, each 0 for none.
-	level, drop int
+	// drop is the depth of a section the fix deletes, 0 for none.
+	drop int
 	// inKept is whether the current section is one the config names.
 	inKept bool
 }
@@ -78,8 +77,6 @@ type walker struct {
 func (w *walker) line(n int, text string) {
 	switch {
 	case w.fenced(n, text), w.headingLine(n, text):
-	case w.level > 0:
-		w.l.exempt[n] = true
 	case w.drop > 0:
 		w.cut(n)
 	default:
@@ -108,7 +105,7 @@ func (w *walker) fenced(n int, text string) bool {
 
 // openFence judges a code block that opens at line n.
 func (w *walker) openFence(n int) {
-	w.kept = w.level > 0 || w.inKept
+	w.kept = w.inKept
 	if !w.kept && w.drop == 0 {
 		w.fail(n, "holds a code block outside the sections a check keeps", shapeFix)
 	}
@@ -120,16 +117,16 @@ func (w *walker) headingLine(n int, text string) bool {
 	if m == nil {
 		return false
 	}
-	if !w.nested(n, len(m[1]), m[2]) {
+	if !w.nested(n, len(m[1])) {
 		w.open(n, len(m[1]), m[2])
 	}
 	return true
 }
 
-// open reads a heading of depth and text name at line n, outside any skipped
-// or dropped section. It is the title or a new section.
+// open reads a heading of depth and text name at line n, outside any dropped
+// section. It is the title or a new section.
 func (w *walker) open(n, depth int, name string) {
-	w.level, w.drop = 0, 0
+	w.drop = 0
 	if depth == 1 && !w.titled && !w.summary {
 		w.titled = true
 		return
@@ -137,54 +134,32 @@ func (w *walker) open(n, depth int, name string) {
 	w.section(n, depth, name)
 }
 
-// nested handles a heading inside a skipped or dropped section, reporting
-// whether it was one. A skip still keeps a section a dropped one holds.
-func (w *walker) nested(n, depth int, name string) bool {
-	if w.level > 0 && depth > w.level {
-		w.l.exempt[n] = true
-		return true
-	}
+// nested cuts a heading inside a dropped section, reporting whether it was
+// one.
+func (w *walker) nested(n, depth int) bool {
 	if w.drop == 0 || depth <= w.drop {
 		return false
 	}
-	w.dropHeading(n, depth, name)
+	w.cut(n)
 	return true
 }
 
-// dropHeading cuts a heading inside a dropped section, unless a skip keeps it.
-func (w *walker) dropHeading(n, depth int, name string) {
-	if w.skips(name) {
-		w.level, w.l.exempt[n] = depth, true
-		return
-	}
-	w.level = 0
-	w.cut(n)
-}
-
 // section opens the section a heading of depth and text name starts at line
-// n. A section no skip or config names fails, and the fix deletes it all.
+// n. A section the config does not name fails, and the fix deletes it all.
 func (w *walker) section(n, depth int, name string) {
 	w.sectioned, w.summaryDone, w.inKept = true, true, false
-	switch {
-	case w.skips(name):
-		w.level, w.l.exempt[n] = depth, true
-	case depth == 2 && w.keeps(name):
+	if depth == 2 && w.keeps(name) {
 		w.inKept = true
-	default:
-		w.fail(n, "holds a heading no check needs", sectionFix)
-		w.cut(n)
-		w.drop = depth
+		return
 	}
+	w.fail(n, "holds a heading no check needs", sectionFix)
+	w.cut(n)
+	w.drop = depth
 }
 
 // keeps reports whether the config keeps the section name.
 func (w *walker) keeps(name string) bool {
 	return slices.ContainsFunc(w.opts.Sections, func(s section) bool { return s.Heading == name })
-}
-
-// skips reports whether a skip names this README's section name.
-func (w *walker) skips(name string) bool {
-	return slices.ContainsFunc(w.opts.Skip, func(s skip) bool { return s.Heading == name && matches(s.Path, w.rel) })
 }
 
 // text judges a line of text at line n, t trimmed.
