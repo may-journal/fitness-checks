@@ -16,6 +16,16 @@ import (
 // It covers a Swift Testing issue, a Go or XCTest failure, a compile error and the build tools' verdicts.
 var failureLine = regexp.MustCompile(`✘ Test .* recorded an issue|^--- FAIL|^FAIL\b|^panic:|\.(swift|go|java):[0-9]+(:[0-9]+)?: error:|\*\* (BUILD|TEST) FAILED|Test Case .* failed`)
 
+// fileConfig is the part of .fitnessrc.json this check reads. The key sits
+// under requirements, whose check lists it in its --describe.
+type fileConfig struct {
+	// Requirements holds the requirements check's keys.
+	Requirements struct {
+		// TestCommand is the shell command that runs the repo's requirement tests.
+		TestCommand string `json:"testCommand"`
+	} `json:"requirements"`
+}
+
 // testCommand resolves requirements.testCommand, empty when the repo names none.
 func testCommand(root string) (string, error) {
 	var c fileConfig
@@ -37,7 +47,7 @@ func testsSkipped() string {
 	return ""
 }
 
-// runTests runs the repo's test command after the static mapping passes.
+// runTests runs the repo's test command.
 // A skip notes in info why the command did not run.
 func runTests(root string) (errs, notes []string, err error) {
 	command, err := testCommand(root)
