@@ -41,6 +41,7 @@ ADR checks
       2. WHEN only the check's code changes
          1. THEN it passes
          2. THEN a change to only the README's own text passes too
+         3. THEN turning the bare URL into a Markdown link to the same issue passes too
       3. WHEN a README that linked no issue at the base links one
          1. THEN it passes without a code change
       4. WHEN a full scan runs with nothing staged

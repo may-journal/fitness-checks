@@ -6,4 +6,4 @@
 - Fix: the link rule and the change rule both read either form.
 - Fix: a URL or link inside a sentence still links no issue, and the failure names both forms.
 - Test: requirement 0001 proves both forms pass and a link inside a sentence fails.
-- Test: it proves a relinked Markdown link fails without its check.
+- Test: a relinked Markdown link fails without its check, and a bare URL turned into one passes alone.
