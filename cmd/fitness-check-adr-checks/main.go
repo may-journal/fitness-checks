@@ -10,7 +10,6 @@ import (
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-checks/internal/waiting"
-	"github.com/may-journal/fitness-runner/go/pkg/adr"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 	"github.com/may-journal/fitness-runner/go/pkg/repocheck"
 )
@@ -72,7 +71,7 @@ func records(root string) ([]record, error) {
 		folder := repocheck.Folder + "/" + e.Name()
 		readme := folder + "/" + repocheck.Readme
 		data, _ := os.ReadFile(filepath.Join(root, filepath.FromSlash(readme)))
-		out = append(out, record{folder: folder, readme: readme, issue: adr.LinkedIssue(string(data)), retired: repocheck.Retired(string(data))})
+		out = append(out, record{folder: folder, readme: readme, issue: linkedIssue(string(data)), retired: repocheck.Retired(string(data))})
 	}
 	return out, nil
 }
@@ -89,7 +88,7 @@ func linkErrors(decisions []record, allow waiting.Allow) []string {
 	var errs []string
 	for _, r := range decisions {
 		if r.issue == "" && allow.Covering(r.readme) == "" {
-			errs = append(errs, fmt.Sprintf("%s: links no ADR issue; put the full URL of the `ADR` issue this check proves here, and run `fitness adr-migrate` to move a decision still in the file", r.readme))
+			errs = append(errs, fmt.Sprintf("%s: links no ADR issue; put the `ADR` issue this check proves here on a line of its own, as its full URL or one Markdown link to it, and run `fitness adr-migrate` to move a decision still in the file", r.readme))
 		}
 	}
 	return errs
