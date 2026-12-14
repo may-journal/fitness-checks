@@ -85,6 +85,7 @@
     "cmd/fitness-check-readme-dedupe",
     "cmd/fitness-check-release-changelog",
     "cmd/fitness-check-repeated-string-literals",
+    "cmd/fitness-check-requirement-tests",
     "cmd/fitness-check-requirements",
     "cmd/fitness-check-requirements-changed",
     "cmd/fitness-check-semantic-commit",
