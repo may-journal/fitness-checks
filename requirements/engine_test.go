@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -29,7 +28,8 @@ func allPassedWith(extra int) string {
 	return fmt.Sprintf("All %d checks passed", len(catalogChecks())+extra)
 }
 
-// branchAnswer is the saved result of the filtered open-PR request.
+// branchAnswer is the saved result of the one GraphQL read of the open PRs
+// from the work branch.
 func branchAnswer(t *testing.T, repo, title, body string) response {
 	t.Helper()
 	base, err := exec.Command("git", "-C", repo, "rev-parse", "HEAD").Output()
@@ -39,7 +39,7 @@ func branchAnswer(t *testing.T, repo, title, body string) response {
 		"base": "main", "baseSHA": strings.TrimSpace(string(base)), "url": "https://github.com/" + exampleRepo + "/pull/1", "draft": true,
 	})
 	mustDo(t, err)
-	return response{Match: []string{"pulls?state=open&head=" + url.QueryEscape("may-journal:work")}, Stdout: string(data) + "\n"}
+	return response{Match: []string{"api graphql", "head=work"}, Stdout: string(data) + "\n"}
 }
 
 // branchRepo supplies a local branch and fetched base without network writes.

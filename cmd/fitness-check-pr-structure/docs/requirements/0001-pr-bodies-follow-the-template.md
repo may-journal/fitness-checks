@@ -30,6 +30,7 @@ PR bodies
          1. THEN it fails naming the empty section
       6. WHEN it has an extra section
          1. THEN it fails naming the unexpected section
+         2. THEN it names the sections a PR holds
       7. WHEN an extra heading sits only inside fenced code
          1. THEN it passes
 2. A missing PR body passes
