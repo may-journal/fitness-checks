@@ -21,25 +21,28 @@ func Test0001_1(t *testing.T) {
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 		acceptance.PassedWithNoFiles(t, out, "adr-checks")
 	})
-	t.Run("0001.1.2 a check linking its ADR issue passes and runs", func(t *testing.T) {
+	t.Run("0001.1.2 a check linking its ADR issue by URL or Markdown link passes and runs", func(t *testing.T) {
 		t.Parallel()
-		repo := acceptance.Example(t, "happyRepo", adrRepo())
-		out, code := adrChecks(t, repo)
-		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
-		acceptance.PassedWith(t, out, "adr-checks", "1")
-		out, code = acceptance.Fitness(t, repo, nil, "check", "adr-0001")
-		acceptance.Sees(t, out, code, 0)
-		acceptance.PassedWith(t, out, "adr-0001", "1")
+		for _, text := range []string{adrText(""), asLink(adrText(""))} {
+			repo := acceptance.Example(t, "happyRepo", acceptance.With(adrRepo(), map[string]string{adrPath: text}))
+			out, code := adrChecks(t, repo)
+			acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+			acceptance.PassedWith(t, out, "adr-checks", "1")
+			out, code = acceptance.Fitness(t, repo, nil, "check", "adr-0001")
+			acceptance.Sees(t, out, code, 0)
+			acceptance.PassedWith(t, out, "adr-0001", "1")
+		}
 	})
 	t.Run("0001.1.3 a README linking no issue fails unless allowed to wait", func(t *testing.T) {
 		t.Parallel()
-		// One README has no issue URL, the other one only inside a sentence.
+		// One README has no issue URL, the others one only inside a sentence.
 		for _, text := range []string{
 			"# Small files\n\nKeeps every Markdown file small.\n\n## Check\n\nFails a long Markdown file.\n",
 			"# Small files\n\nKeeps every Markdown file small, as " + adrIssue + " plans.\n\n## Check\n\nFails a long Markdown file.\n",
+			"# Small files\n\nKeeps every Markdown file small, as [the ADR](" + adrIssue + ") plans.\n\n## Check\n\nFails a long Markdown file.\n",
 		} {
 			out, code := adrChecks(t, acceptance.Example(t, "happyRepo", acceptance.With(adrRepo(), map[string]string{adrPath: text})))
-			acceptance.Sees(t, out, code, 1, adrPath+": links no ADR issue; put the full URL of the `ADR` issue this check proves here")
+			acceptance.Sees(t, out, code, 1, adrPath+": links no ADR issue; put the `ADR` issue this check proves here on a line of its own, as its full URL or one Markdown link to it")
 		}
 		waits := acceptance.With(acceptance.HeldCheck(), map[string]string{
 			".fitnessrc.json": acceptance.AllowADRs(`{"path": "fitness/adr-*/README.md", "reason": "the checks move with them"}`),
@@ -74,15 +77,17 @@ func Test0001_2(t *testing.T) {
 	t.Run("0001.2.1 a README pointed at another issue alone fails naming the README and the check", func(t *testing.T) {
 		t.Parallel()
 		want := adrPath + " changed its ADR issue without its check fitness/adr-0001; change both together"
+		for _, link := range []func(string) string{bare, asLink} {
+			repo := acceptance.Example(t, "happyRepo", acceptance.With(adrRepo(), map[string]string{adrPath: link(adrText(""))}))
+			acceptance.Write(t, repo, map[string]string{adrPath: link(strings.Replace(adrText(""), adrIssue, adrIssue+"6", 1))})
+			acceptance.Git(t, repo, "add", "-A")
+			out, code := adrChecks(t, repo)
+			acceptance.Sees(t, out, code, 1, want)
+		}
 		repo := acceptance.Example(t, "happyRepo", adrRepo())
-		acceptance.Write(t, repo, map[string]string{adrPath: strings.Replace(adrText(""), adrIssue, adrIssue+"6", 1)})
-		acceptance.Git(t, repo, "add", "-A")
-		out, code := adrChecks(t, repo)
-		acceptance.Sees(t, out, code, 1, want)
-		repo = acceptance.Example(t, "happyRepo", adrRepo())
 		acceptance.Git(t, repo, "update-ref", "refs/remotes/origin/main", "HEAD")
 		acceptance.Commit(t, repo, map[string]string{adrPath: strings.Replace(adrText(""), adrIssue, adrIssue+"7", 1)}, "docs(adr): reword 0001")
-		out, code = acceptance.Fitness(t, repo, acceptance.PullRequestEnv, "adr-checks")
+		out, code := acceptance.Fitness(t, repo, acceptance.PullRequestEnv, "adr-checks")
 		acceptance.Sees(t, out, code, 1, want)
 		// The same change with the check's program passes.
 		repo = acceptance.Example(t, "happyRepo", adrRepo())
@@ -145,6 +150,21 @@ const adrIssue = "https://github.com/may-journal/example/issues/5"
 func adrText(status string) string {
 	return "# 0001 — Small files\n\nSmall files read fast.\n\n" + status + adrIssue + "\n\n## Check\n\nFails a long Markdown file.\n"
 }
+
+// asLink turns the bare issue URL line of an ADR README into one Markdown
+// link to the same issue, the form readme-dedupe keeps.
+func asLink(readme string) string {
+	lines := strings.Split(readme, "\n")
+	for i, line := range lines {
+		if strings.HasPrefix(line, "https://") {
+			lines[i] = "[ADR issue](" + line + ")"
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+// bare leaves an ADR README's issue as its bare URL line.
+func bare(readme string) string { return readme }
 
 // adrRepo is a repo with ADR 0001 as the README of its check.
 func adrRepo() map[string]string {
