@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 
-# Releases come one at a time, so each run sees the branch the one before it made.
+# Runs queue one at a time, so a later release's run closes the older bump pull request.
 concurrency:
   group: engine-bump
   cancel-in-progress: false
