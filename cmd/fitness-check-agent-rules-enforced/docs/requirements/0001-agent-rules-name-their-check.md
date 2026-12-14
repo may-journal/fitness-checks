@@ -16,7 +16,7 @@ changed agent rule lines
 
 1. New rules name their check
    1. GIVEN Developer has a repo with agent Markdown
-   2. GIVEN GitHub answers for the check index
+   2. GIVEN GitHub answers for the check index in its index.json format
    3. GIVEN GitHub answers for each Plan
       1. WHEN a change adds a rule line with no tag
          1. THEN it fails naming the line

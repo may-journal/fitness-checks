@@ -19,3 +19,8 @@ requirement docs
       1. WHEN the requirements parser reads each doc
          1. THEN no acceptance holds sibling WHENs that open alike
          2. THEN no acceptance holds a THEN that repeats another
+2. The template sits once in the code docs
+   1. GIVEN Developer has the link `requirements` gives to the numbered form
+      1. WHEN the test reads the file it links
+         1. THEN its package doc holds the template
+         2. THEN the template parses as a requirement doc with no error
