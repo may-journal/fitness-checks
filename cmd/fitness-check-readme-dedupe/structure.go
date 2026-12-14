@@ -235,16 +235,23 @@ func shuts(open, mark, line string) bool {
 }
 
 // linkLine reports whether t, a list item or a plain line, holds a link and
-// at most maxLabelWords words outside its links.
+// at most maxLabelWords words outside its links. A URL alone, bare or in
+// angle brackets, is a link too, as GitHub renders it.
 func linkLine(t string) bool {
 	if item, ok := mdx.ListItem(t); ok {
 		t = item
+	}
+	if loneURL.MatchString(t) {
+		return true
 	}
 	if !link.MatchString(t) {
 		return false
 	}
 	return mdx.WordCount(link.ReplaceAllString(t, " ")) <= maxLabelWords
 }
+
+// loneURL matches a line that is one http or https URL and nothing else.
+var loneURL = regexp.MustCompile(`^(https?://\S+|<https?://[^>\s]+>)$`)
 
 // sentenceEnd matches the stop that ends a sentence, in text whose links,
 // code spans and abbreviations are masked.

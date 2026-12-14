@@ -111,6 +111,17 @@ func Test0001_8(t *testing.T) {
 			t.Errorf("--fix left\n%s\nwant\n%s", got, want)
 		}
 	})
+	t.Run("0001.8 the fix keeps a lone URL line", func(t *testing.T) {
+		t.Parallel()
+		readme := "# App\n\nSaves records.\n\nhttps://github.com/acme/app/issues/5\n\n- <https://github.com/acme/app/issues/6>\n\nSee https://example.com for more.\n"
+		out, code, repo := dedupe(t, map[string]string{"README.md": readme}, "--fix")
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+		got, err := os.ReadFile(filepath.Join(repo, "README.md"))
+		acceptance.MustDo(t, err)
+		if want := "# App\n\nSaves records.\n\nhttps://github.com/acme/app/issues/5\n\n- <https://github.com/acme/app/issues/6>\n"; string(got) != want {
+			t.Errorf("--fix left\n%s\nwant\n%s", got, want)
+		}
+	})
 }
 
 func Test0001_1(t *testing.T) {
