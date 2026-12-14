@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -101,6 +102,7 @@ type manifest struct {
 
 // pkgJSON is the slice of a package.json this check reads.
 type pkgJSON struct {
+	Name             string            `json:"name"`
 	Version          string            `json:"version"`
 	Workspaces       json.RawMessage   `json:"workspaces"`
 	Dependencies     map[string]string `json:"dependencies"`
@@ -121,27 +123,47 @@ func readPkg(path string) (pkgJSON, bool) {
 	return pkg, true
 }
 
-// collectManifests returns the root manifest plus one per workspace dir
-// resolved from the root "workspaces" globs. Workspace deps resolve against
-// the workspace's own node_modules first, then the hoisted root one.
+// collectManifests returns one manifest per package.json, leaving out each
+// dependency on a package the repo defines, since the repo sets its version.
 func collectManifests(root string) []manifest {
-	rootPkg, ok := readPkg(filepath.Join(root, packageJSON))
-	if !ok {
-		return nil
-	}
-	rootModules := filepath.Join(root, "node_modules")
-	out := []manifest{{deps: depNames(rootPkg), nodeModules: []string{rootModules}}}
-	for _, dir := range workspaceDirs(root, rootPkg.Workspaces) {
-		pkg, ok := readPkg(filepath.Join(dir, packageJSON))
-		if !ok {
-			continue
-		}
-		out = append(out, manifest{
-			deps:        depNames(pkg),
-			nodeModules: []string{filepath.Join(dir, "node_modules"), rootModules},
-		})
+	pkgs, modules := readManifests(root)
+	defined := definedNames(pkgs)
+	out := make([]manifest, 0, len(pkgs))
+	for i, pkg := range pkgs {
+		deps := slices.DeleteFunc(depNames(pkg), func(name string) bool { return defined[name] })
+		out = append(out, manifest{deps: deps, nodeModules: modules[i]})
 	}
 	return out
+}
+
+// readManifests reads the root package.json and one per workspace dir from
+// the root "workspaces" globs, each with its node_modules dirs, nearest first.
+func readManifests(root string) ([]pkgJSON, [][]string) {
+	rootPkg, ok := readPkg(filepath.Join(root, packageJSON))
+	if !ok {
+		return nil, nil
+	}
+	rootModules := filepath.Join(root, "node_modules")
+	pkgs := []pkgJSON{rootPkg}
+	modules := [][]string{{rootModules}}
+	for _, dir := range workspaceDirs(root, rootPkg.Workspaces) {
+		if pkg, ok := readPkg(filepath.Join(dir, packageJSON)); ok {
+			pkgs = append(pkgs, pkg)
+			modules = append(modules, []string{filepath.Join(dir, "node_modules"), rootModules})
+		}
+	}
+	return pkgs, modules
+}
+
+// definedNames is the set of package names the read manifests declare.
+func definedNames(pkgs []pkgJSON) map[string]bool {
+	defined := make(map[string]bool, len(pkgs))
+	for _, pkg := range pkgs {
+		if pkg.Name != "" {
+			defined[pkg.Name] = true
+		}
+	}
+	return defined
 }
 
 // workspaceDirs expands the "workspaces" field (either a glob array or the
