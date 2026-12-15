@@ -17,19 +17,21 @@ requirement docs
 1. Docs are named and numbered
    1. GIVEN Developer has a repo with requirement docs
       1. WHEN a file name differs from its title ID
-         1. THEN it fails telling the file name to use
+         1. THEN it fails naming the right file name
       2. WHEN two docs share an ID
          1. THEN it fails naming the docs
-      3. WHEN two acceptances in a doc share a name
+      3. WHEN two acceptances share a name
          1. THEN it fails naming both IDs
-      4. WHEN a doc holds more acceptances than the cap allows
+      4. WHEN a doc passes the acceptance cap
          1. THEN it fails naming the count
          2. THEN a doc at the limit passes
+      5. WHEN the repo holds more docs than `requirements.maxDocs`
+         1. THEN it fails naming each doc
 2. Docs hold the three sections
    1. GIVEN Developer has a repo with requirement docs
       1. WHEN a section is extra or missing or empty
          1. THEN it fails naming the sections
-      2. WHEN the Measurement is not numerator over dash over denominator
+      2. WHEN the Measurement is no ratio over a dash
          1. THEN it fails naming the three lines
       3. WHEN a doc keeps a `Source:` line
          1. THEN it fails naming the line
@@ -37,15 +39,15 @@ requirement docs
 3. Removed in 2026.11.26.1608: 0003.1 states order
 4. Step chains stay numbered
    1. GIVEN Developer has acceptances that chain WHENs as steps
-      1. WHEN a chain holds up to the step limit beside a single step
+      1. WHEN a chain beside a single step holds up to the limit
          1. THEN it passes
-         2. THEN a longer chain fails naming the limit
+         2. THEN a longer one fails naming the limit
       2. WHEN a step is misnumbered or unnumbered
          1. THEN it fails naming the line
       3. WHEN two docs share a WHEN
          1. THEN it fails naming both docs
 5. IDs are never reused
-   1. GIVEN Developer has a repo whose history removed an ID
+   1. GIVEN Developer has a history that removed an ID
       1. WHEN a removed ID returns in a commit
          1. THEN it fails naming the ID
       2. WHEN a removed step returns in a commit
@@ -57,5 +59,5 @@ requirement docs
    1. GIVEN Developer has a bullet doc
       1. WHEN `requirements` reads it
          1. THEN it fails at each acceptance
-         2. THEN it links the numbered form in the code docs
+         2. THEN it links the numbered form
          3. THEN its tests keep their IDs

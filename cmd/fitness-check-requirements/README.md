@@ -17,6 +17,7 @@ fitness requirements --fix
 {
   "requirements": {
     "maxAcceptances": 8,
+    "maxDocs": 0,
     "maxSteps": 7,
     "testCommand": ""
   }

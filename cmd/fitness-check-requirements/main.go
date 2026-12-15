@@ -40,7 +40,7 @@ func run(root string, args []string) (checkkit.Result, error) {
 	}
 	tests, files, written, err := collectTests(root, langs.All)
 	if err != nil || len(written) == 0 {
-		return checkkit.Pass(0), err
+		return docsOnly(root, paths, err)
 	}
 	checks, proven := reqChecks(root, roots)
 	errs, notes, err := packageErrors(root, roots, paths, tests, written, proven)
@@ -88,10 +88,11 @@ func split(roots, paths, code []string, tests []reqTest, proven map[string]map[s
 // packageErrors judges each package root's docs and tests on their own, then
 // the test tools of every test.
 func packageErrors(root string, roots, paths []string, tests []reqTest, written []lang.Module, proven map[string]map[string]bool) (errs, notes []string, err error) {
-	limit, err := maxAcceptances(root)
+	limit, docLimit, err := caps(root)
 	if err != nil {
 		return nil, nil, err
 	}
+	errs = docCountErrors(paths, docLimit)
 	whole := true
 	code := walkfs.FilesByExt(root, lang.Exts(written)...)
 	hists, historyNote := readHistories(root, roots, paths)

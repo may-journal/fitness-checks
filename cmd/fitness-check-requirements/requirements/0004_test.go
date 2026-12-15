@@ -72,6 +72,47 @@ func Test0004_1(t *testing.T) {
 			})
 		}
 	})
+	t.Run("0004.1.5 a repo past its doc cap fails naming the docs", func(t *testing.T) {
+		t.Parallel()
+		for _, row := range []struct {
+			rc   string
+			want []string
+		}{
+			{`{"policy": "external", "checks": ["requirements"]}`, nil},
+			{`{"policy": "external", "checks": ["requirements"], "requirements": {"maxDocs": 3}}`, nil},
+			{`{"policy": "external", "checks": ["requirements"], "requirements": {"maxDocs": 2}}`, []string{
+				"docs/requirements/0003-adds-0003.md:1: the repo holds 3 requirement docs, at most 2;",
+				"docs/requirements/0001-adds-numbers.md, docs/requirements/0002-adds-0002.md, docs/requirements/0003-adds-0003.md",
+			}},
+		} {
+			t.Run(row.rc, func(t *testing.T) {
+				t.Parallel()
+				out, code := acceptance.Fitness(t, acceptance.Example(t, "happyRepo", threeDocRepo(row.rc)), nil, "requirements")
+				acceptance.Sees(t, out, code, min(len(row.want), 1), row.want...)
+			})
+		}
+		// A repo holding docs with no test in a known language meets the cap too.
+		docsOnly := map[string]string{}
+		for name, body := range threeDocRepo(`{"policy": "external", "checks": ["requirements"], "requirements": {"maxDocs": 2}}`) {
+			if !strings.HasSuffix(name, ".go") && name != "go.mod" {
+				docsOnly[name] = body
+			}
+		}
+		out, code := acceptance.Fitness(t, acceptance.Example(t, "happyRepo", docsOnly), nil, "requirements")
+		acceptance.Sees(t, out, code, 1, "the repo holds 3 requirement docs, at most 2;")
+	})
+}
+
+// threeDocRepo is pairedRepo holding requirements 0001 to 0003, each with
+// its one owning test, under the config rc.
+func threeDocRepo(rc string) map[string]string {
+	files := map[string]string{".fitnessrc.json": rc + "\n"}
+	for _, id := range []string{"0002", "0003"} {
+		doc := strings.ReplaceAll(acceptance.DocWith(acceptance.Acceptances(id+".1")), "0001 Adds Numbers", id+" Adds "+id)
+		files["docs/requirements/"+id+"-adds-"+id+".md"] = doc
+		files["reqs/"+id+"_test.go"] = acceptance.TestFile("reqs", "Test"+id+"_1")
+	}
+	return acceptance.With(acceptance.PairedRepo(), files)
 }
 
 func Test0004_2(t *testing.T) {

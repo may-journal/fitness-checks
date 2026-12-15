@@ -2,23 +2,48 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/config"
 	"github.com/may-journal/fitness-checks/internal/requirement"
+	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 )
 
-// maxAcceptances resolves the cap: the .fitnessrc.json
-// requirements.maxAcceptances value when positive, else the default. A config
-// file that does not parse is an error, not a silent default.
-func maxAcceptances(root string) (int, error) {
+// caps resolves maxAcceptances, else its default, and maxDocs, else 0 for no
+// cap, failing on a config file that does not parse.
+func caps(root string) (acceptances, docs int, err error) {
 	var c fileConfig
 	if err := config.Read(root, &c); err != nil {
-		return 0, err
+		return 0, 0, err
 	}
+	acceptances = defaults.Requirements.MaxAcceptances
 	if c.Requirements.MaxAcceptances > 0 {
-		return c.Requirements.MaxAcceptances, nil
+		acceptances = c.Requirements.MaxAcceptances
 	}
-	return defaults.Requirements.MaxAcceptances, nil
+	return acceptances, max(c.Requirements.MaxDocs, 0), nil
+}
+
+// docsOnly judges a repo with no test in a known language by its doc cap
+// alone.
+func docsOnly(root string, paths []string, err error) (checkkit.Result, error) {
+	if err != nil {
+		return checkkit.Pass(0), err
+	}
+	_, limit, err := caps(root)
+	if errs := docCountErrors(paths, limit); err == nil && len(errs) > 0 {
+		return checkkit.Fail(len(paths), errs...), nil
+	}
+	return checkkit.Pass(0), err
+}
+
+// docCountErrors fails a repo holding more than limit requirement docs, at
+// the first doc past the cap, naming every doc. A limit of 0 caps nothing.
+func docCountErrors(paths []string, limit int) []string {
+	if limit == 0 || len(paths) <= limit {
+		return nil
+	}
+	msg := fmt.Sprintf("the repo holds %d requirement docs, at most %d; merge docs that share a goal, or delete one: %s", len(paths), limit, strings.Join(paths, ", "))
+	return []string{requirement.At(paths[limit], 1, msg)}
 }
 
 // capErrors fails each doc holding more than limit acceptances, at the first

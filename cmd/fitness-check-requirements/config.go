@@ -16,6 +16,8 @@ type fileConfig struct {
 type options struct {
 	// MaxAcceptances is the most acceptances one requirement doc may hold.
 	MaxAcceptances int `json:"maxAcceptances"`
+	// MaxDocs is the most requirement docs the repo may hold, counted across every package. Unset or 0 sets no cap.
+	MaxDocs int `json:"maxDocs"`
 	// MaxSteps is the most When and Then steps one acceptance may chain.
 	MaxSteps int `json:"maxSteps"`
 	// TestCommand is the shell command that runs the repo's requirement tests, such as make requirements. The requirement-tests check runs it in the tests stage, and fails on any failed test.
