@@ -1,12 +1,14 @@
 package architecture
 
 import (
+	"cmp"
 	"path"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/may-journal/fitness-checks/internal/packages"
 	"github.com/may-journal/fitness-checks/internal/requirement"
 )
 
@@ -70,8 +72,8 @@ func (d *diagram) link(s subject, target string, at Location) {
 	}
 	file, anchor, _ := strings.Cut(target, "#")
 	p := path.Clean(path.Join(path.Dir(d.file), file))
-	if id := requirementDoc(p); id != "" {
-		d.m.requirementRef(id, at)
+	if id := requirementDoc(packages.Rel(d.m.dir, p)); id != "" {
+		d.m.requirementLink(p, id, at)
 		return
 	}
 	if sourceFile(p) {
@@ -115,6 +117,16 @@ func (d *diagram) anchorLines(p, anchor string) (int, int, bool) {
 
 func inRange(first, last, size int) bool {
 	return first >= 1 && first <= last && last <= size
+}
+
+// requirementLink resolves a link to requirement doc id at p. The doc must
+// sit in the model's own root, so a package view never cites the root's.
+func (m *Model) requirementLink(p, id string, at Location) {
+	if packages.Of(packages.Roots(), p) != cmp.Or(m.dir, packages.Root) {
+		m.fail(at, "requirement link %s leaves its root; cite a requirement doc beside this view", p)
+		return
+	}
+	m.requirementRef(id, at)
 }
 
 func (m *Model) requirementRef(id string, at Location) {

@@ -29,9 +29,27 @@ func Load(root string) (Model, error) {
 	if Unmoved(root) {
 		return Model{}, nil
 	}
-	files := walkfs.FilesByExt(root, "")
-	m := Model{repo: newRepository(root, files)}
-	if err := m.readRequirements(root, files, requirement.MaxSteps(root)); err != nil {
+	return loadModel(root, packages.Root, walkfs.FilesByExt(root, ""), requirement.MaxSteps(root))
+}
+
+// LoadPackage reads the views and requirement docs of the package root dir
+// under their repo paths, as Load reads the repo root's. A package without
+// views gives an empty model.
+func LoadPackage(root, dir string) (Model, error) {
+	if dir == packages.Root {
+		return Load(root)
+	}
+	if Untouched(dir) {
+		return Model{}, nil
+	}
+	return loadModel(root, dir, packageFiles(root, dir), listed(root).maxSteps)
+}
+
+// loadModel reads the requirement docs and views among files, then the
+// actors and source inventory when there are views.
+func loadModel(root, dir string, files []string, maxSteps int) (Model, error) {
+	m := Model{repo: newRepository(root, files), dir: dir}
+	if err := m.readRequirements(root, files, maxSteps); err != nil {
 		return m, err
 	}
 	present, err := m.readViews(root, files)
@@ -47,7 +65,7 @@ func Load(root string) (Model, error) {
 // LoadJourney reads what the journey check judges in the package root dir: its journey view and requirement docs, under their repo paths.
 // The repo root moves as Load decides and leaves out every package's files, and no root reads the source inventory.
 func LoadJourney(root, dir string) (Model, error) {
-	if dir == packages.Root && Unmoved(root) || dir != packages.Root && untouched(dir) {
+	if dir == packages.Root && Unmoved(root) || dir != packages.Root && Untouched(dir) {
 		return Model{}, nil
 	}
 	return readJourney(root, dir)
@@ -67,9 +85,9 @@ func readJourney(root, dir string) (Model, error) {
 	return m, nil
 }
 
-// untouched reports a scoped run that changes no file of the package root
+// Untouched reports a scoped run that changes no file of the package root
 // dir, so its journey cannot move.
-func untouched(dir string) bool {
+func Untouched(dir string) bool {
 	changed := checkkit.ChangedFiles()
 	return changed != nil && len(packages.Owned(packages.Roots(), dir, changed)) == 0
 }

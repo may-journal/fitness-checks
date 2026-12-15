@@ -59,10 +59,10 @@ C4Component
     Rel(check_programs, internal_diagrams, "V")
     Rel(check_programs, internal_textfile, "W")
     Rel(internal_architecture, internal_requirement, "X")
-    Rel(internal_architecture, internal_lang, "Y")
-    Rel(internal_architecture, internal_units, "Z")
-    Rel(internal_architecture, internal_config, "AA")
-    Rel(internal_architecture, internal_packages, "BB")
+    Rel(internal_architecture, internal_packages, "Y")
+    Rel(internal_architecture, internal_lang, "Z")
+    Rel(internal_architecture, internal_units, "AA")
+    Rel(internal_architecture, internal_config, "BB")
     Rel(internal_describe, internal_match, "CC")
     Rel(internal_diagrams, internal_match, "DD")
     Rel(internal_lang, internal_units, "EE")
@@ -159,7 +159,7 @@ Numbers on nodes and letters on arrows match the callout table. Fitness writes e
 | J | `Check programs` imports `internal/agents`. | [cmd/fitness-check-agent-rules-enforced/main.go](../../cmd/fitness-check-agent-rules-enforced/main.go#L14) proves it. |
 | K | `Check programs` imports `internal/architecture`. | [cmd/fitness-check-architecture-actors/main.go](../../cmd/fitness-check-architecture-actors/main.go#L4) proves it. |
 | L | `Check programs` imports `internal/describe`. | [cmd/fitness-check-architecture-actors/main.go](../../cmd/fitness-check-architecture-actors/main.go#L5) proves it. |
-| M | `Check programs` imports `internal/packages`. | [cmd/fitness-check-architecture-journey/main.go](../../cmd/fitness-check-architecture-journey/main.go#L9) proves it. |
+| M | `Check programs` imports `internal/packages`. | [cmd/fitness-check-architecture-actors/main.go](../../cmd/fitness-check-architecture-actors/main.go#L6) proves it. |
 | N | `Check programs` imports `internal/git`. | [cmd/fitness-check-build-output-untracked/main.go](../../cmd/fitness-check-build-output-untracked/main.go#L13) proves it. |
 | O | `Check programs` imports `internal/lang`. | [cmd/fitness-check-checkstyle/main.go](../../cmd/fitness-check-checkstyle/main.go#L5) proves it. |
 | P | `Check programs` imports `internal/sharedconf`. | [cmd/fitness-check-cspell/main.go](../../cmd/fitness-check-cspell/main.go#L15) proves it. |
@@ -171,10 +171,10 @@ Numbers on nodes and letters on arrows match the callout table. Fitness writes e
 | V | `Check programs` imports `internal/diagrams`. | [cmd/fitness-check-mermaid-callout-why/main.go](../../cmd/fitness-check-mermaid-callout-why/main.go#L7) proves it. |
 | W | `Check programs` imports `internal/textfile`. | [cmd/fitness-check-no-certain-characters/code.go](../../cmd/fitness-check-no-certain-characters/code.go#L8) proves it. |
 | X | `internal/architecture` imports `internal/requirement`. | [internal/architecture/actors.go](../../internal/architecture/actors.go#L7) proves it. |
-| Y | `internal/architecture` imports `internal/lang`. | [internal/architecture/derive.go](../../internal/architecture/derive.go#L8) proves it. |
-| Z | `internal/architecture` imports `internal/units`. | [internal/architecture/derive.go](../../internal/architecture/derive.go#L12) proves it. |
-| AA | `internal/architecture` imports `internal/config`. | [internal/architecture/generated.go](../../internal/architecture/generated.go#L12) proves it. |
-| BB | `internal/architecture` imports `internal/packages`. | [internal/architecture/journey.go](../../internal/architecture/journey.go#L5) proves it. |
+| Y | `internal/architecture` imports `internal/packages`. | [internal/architecture/content.go](../../internal/architecture/content.go#L11) proves it. |
+| Z | `internal/architecture` imports `internal/lang`. | [internal/architecture/derive.go](../../internal/architecture/derive.go#L8) proves it. |
+| AA | `internal/architecture` imports `internal/units`. | [internal/architecture/derive.go](../../internal/architecture/derive.go#L12) proves it. |
+| BB | `internal/architecture` imports `internal/config`. | [internal/architecture/generated.go](../../internal/architecture/generated.go#L12) proves it. |
 | CC | `internal/describe` imports `internal/match`. | [internal/describe/describe.go](../../internal/describe/describe.go#L7) proves it. |
 | DD | `internal/diagrams` imports `internal/match`. | [internal/diagrams/diagrams.go](../../internal/diagrams/diagrams.go#L9) proves it. |
 | EE | `internal/lang` imports `internal/units`. | [internal/lang/golang/layout/layout.go](../../internal/lang/golang/layout/layout.go#L15) proves it. |
