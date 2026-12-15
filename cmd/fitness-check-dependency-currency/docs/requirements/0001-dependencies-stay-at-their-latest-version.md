@@ -19,7 +19,7 @@ repos with a `package.json`
    2. GIVEN it may hold workspaces
       1. WHEN every declared dependency is at its latest published version
          1. THEN it passes
-      2. WHEN a dependency is an internal `@mayjournal/*` package
+      2. WHEN a dependency is an internal `@mayjournal/*` package or one the repo defines
          1. THEN it is skipped
       3. WHEN the repo has no `package.json`
          1. THEN it passes with no files

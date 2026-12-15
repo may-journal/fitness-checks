@@ -34,9 +34,15 @@ func Test0001_1(t *testing.T) {
 		out, code := dependencyCurrency(t, dcRepo(dcRegistry(t), `{"dependencies": {"left-pad": "^1.3.0"}}`, "", dcLeftPad, "1.3.0"))
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 	})
-	t.Run("0001.1.2 skips internal packages", func(t *testing.T) {
+	t.Run("0001.1.2 skips internal packages and the packages the repo defines", func(t *testing.T) {
 		t.Parallel()
 		out, code := dependencyCurrency(t, dcRepo(dcRegistry(t), `{"dependencies": {"`+dcInternal+`": "*"}}`))
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+
+		// The root is ahead of its latest published version, and a workspace peers on it.
+		files := dcRepo(dcRegistry(t), `{"name": "`+dcOwn+`", "version": "3.0.0", "workspaces": ["packages/*"]}`, "", dcOwn, "3.0.0")
+		files["packages/a/package.json"] = `{"name": "@acme/plugin", "peerDependencies": {"` + dcOwn + `": "^3.0.0"}}` + "\n"
+		out, code = dependencyCurrency(t, files)
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 	})
 	t.Run("0001.1.3 passes a repo without package.json", func(t *testing.T) {
@@ -132,6 +138,7 @@ const (
 	dcIsNumber = "is-number"       // the saved latest version is 7.0.0
 	dcTypes    = "@types/left-pad" // the saved latest version is 1.2.0
 	dcInternal = "@mayjournal/fitness-shared"
+	dcOwn      = "@acme/core" // a package the repo defines; the saved latest version is 2.0.1
 )
 
 // dcLead is the line that opens every failure.
@@ -157,8 +164,7 @@ func dcDoc(name string, versions ...string) string {
 }
 
 // dcRegistry serves the saved documents for every package these tests
-// declare. The internal package has a newer published version, so it would
-// fail if the check did not skip it.
+// declare, where the internal and the repo's own package would fail unless skipped.
 func dcRegistry(t *testing.T) string {
 	t.Helper()
 	return registry(t, map[string]string{
@@ -166,6 +172,7 @@ func dcRegistry(t *testing.T) string {
 		dcIsNumber: dcDoc(dcIsNumber, "6.0.0", "7.0.0"),
 		dcTypes:    dcDoc(dcTypes, "1.0.0", "1.2.0"),
 		dcInternal: dcDoc(dcInternal, "9.9.9"),
+		dcOwn:      dcDoc(dcOwn, "2.0.1"),
 	})
 }
 
