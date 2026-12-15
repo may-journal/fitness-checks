@@ -6,7 +6,7 @@ I get each commit's changelog entry checked for being about its change before I 
 
 ## Measurement
 
-staged commits whose entry file shares three words with their diff
+staged commits whose entry file shares enough words with their diff
 
 -
 
@@ -28,6 +28,7 @@ staged commits
       4. WHEN they share fewer words
          1. THEN it counts `CHANGELOG.md` as part of the rest
          2. THEN it fails with the count
+         3. THEN an entry heading's stamp matches nothing
       5. WHEN words are short or cased differently or on unchanged lines
          1. THEN only added words of 3 or more letters count
 2. A branch adds one entry per commit
@@ -35,7 +36,7 @@ staged commits
    2. GIVEN its commits add entry files
       1. WHEN a commit adds an entry file whose name lacks its heading's date
          1. THEN it fails naming the file it should be
-      2. WHEN a commit adds a second entry to the branch
+      2. WHEN a later commit on the branch adds another entry
          1. THEN it fails naming the branch's entry
          2. THEN it names each new one
       3. WHEN the branch stacks on another `origin` branch

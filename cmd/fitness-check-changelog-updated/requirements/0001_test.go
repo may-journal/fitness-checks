@@ -94,6 +94,21 @@ func Test0001_1(t *testing.T) {
 		git(t, repo, "add", "-A")
 		out, code := fitness(t, repo, nil, "changelog-updated")
 		sees(t, out, code, 0, "All 1 checks passed")
+		// A diff of fewer than three words passes when its entry names each.
+		repo = example(t, "happyRepo", map[string]string{"first.txt": "", "last.txt": ""})
+		files := withEntries(map[string]string{"2026-10-12-0900-contact-name": bareEntryText(changelogStamp, "Fix: the contact is Ada Lovelace.")})
+		files["first.txt"] = "Ada\n"
+		files["last.txt"] = "Lovelace\n"
+		write(t, repo, files)
+		git(t, repo, "add", "-A")
+		out, code = fitness(t, repo, nil, "changelog-updated")
+		sees(t, out, code, 0, "All 1 checks passed")
+		// An entry that adds only its heading passes when nothing else changes.
+		repo = example(t, "happyRepo", nil)
+		write(t, repo, withEntries(map[string]string{"2026-10-12-0900-contact-name": "### " + changelogStamp + "\n"}))
+		git(t, repo, "add", "-A")
+		out, code = fitness(t, repo, nil, "changelog-updated")
+		sees(t, out, code, 0, "All 1 checks passed")
 	})
 	t.Run("0001.1.4 an entry sharing few words fails with the count", func(t *testing.T) {
 		t.Parallel()
@@ -112,6 +127,20 @@ func Test0001_1(t *testing.T) {
 		if strings.Contains(read(out), "kilo") {
 			t.Errorf("the suggestion must stop at ten words:\n%s", out)
 		}
+		// A diff of two words asks for both, and the heading's version stamp matches none.
+		for added, want := range map[string]string{
+			"Ada\n":      "should mention at least 2 words from your staged changes (found 1: lovelace)",
+			"Ada 2026\n": "should mention at least 3 words from your staged changes (found 1: lovelace)",
+		} {
+			repo = example(t, "happyRepo", map[string]string{"first.txt": "", "last.txt": ""})
+			files = withEntries(map[string]string{"2026-10-12-0900-contact-name": bareEntryText(changelogStamp, "Fix: the contact Lovelace.")})
+			files["first.txt"] = added
+			files["last.txt"] = "Lovelace\n"
+			write(t, repo, files)
+			git(t, repo, "add", "-A")
+			out, code = fitness(t, repo, nil, "changelog-updated")
+			sees(t, out, code, 1, want)
+		}
 	})
 	t.Run("0001.1.5 only added words of three or more letters count", func(t *testing.T) {
 		t.Parallel()
@@ -124,21 +153,6 @@ func Test0001_1(t *testing.T) {
 		git(t, repo, "add", "-A")
 		out, code := fitness(t, repo, nil, "changelog-updated")
 		sees(t, out, code, 1, "(found 1: added)", "e.g. use words like: added, with, care")
-	})
-	t.Run("0001.1.3 a change of fewer than three words passes when its entry names each", func(t *testing.T) {
-		t.Parallel()
-		repo := example(t, "happyRepo", map[string]string{"first.txt": "", "last.txt": ""})
-		files := withEntries(map[string]string{"2026-10-12-0900-contact-name": bareEntryText(changelogStamp, "Fix: the contact is Ada Lovelace.")})
-		files["first.txt"] = "Ada\n"
-		files["last.txt"] = "Lovelace\n"
-		write(t, repo, files)
-		git(t, repo, "add", "-A")
-		out, code := fitness(t, repo, nil, "changelog-updated")
-		sees(t, out, code, 0, "All 1 checks passed")
-		write(t, repo, withEntries(map[string]string{"2026-10-12-0900-contact-name": bareEntryText(changelogStamp, "Fix: the contact Lovelace.")}))
-		git(t, repo, "add", "-A")
-		out, code = fitness(t, repo, nil, "changelog-updated")
-		sees(t, out, code, 1, "should mention at least 2 words from your staged changes (found 1: lovelace)")
 	})
 }
 
