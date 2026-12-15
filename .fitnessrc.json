@@ -77,6 +77,7 @@
     "cmd/fitness-check-plan-structure",
     "cmd/fitness-check-plan-trailer",
     "cmd/fitness-check-pr-closes-issue",
+    "cmd/fitness-check-pr-native-stack",
     "cmd/fitness-check-pr-structure",
     "cmd/fitness-check-prettier",
     "cmd/fitness-check-prose-budget",
