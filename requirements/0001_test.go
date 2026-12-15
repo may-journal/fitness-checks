@@ -169,6 +169,22 @@ func Test0001_2(t *testing.T) {
 				wantOnce(t, shareFolders(t, checks, shares), strings.Fields(runScript(t, "..", "requirement-shard.sh", "checks", checks)))
 			}
 		}},
+		{"0001.2.2 the slowest folders in CI land in different shares", func(t *testing.T) {
+			t.Parallel()
+			slowest := slowestFolders(t, 6)
+			seen := dealtShares(t, 6)
+			shares := map[string]bool{}
+			for _, folder := range slowest {
+				if seen[folder] == "" {
+					t.Errorf("no share runs %s", folder)
+				}
+				shares[seen[folder]] = true
+			}
+			if len(shares) != len(slowest) {
+				t.Errorf("the six slowest folders %v share jobs: %v", slowest, seen)
+			}
+			apart(t, seen, folderOf("requirements"), folderOf("requirements/docs"))
+		}},
 		{"0001.2.2 shared suite changes run every folder and the slow cases", func(t *testing.T) {
 			t.Parallel()
 			for file, want := range map[string]string{"tests/requirements.sh": "true", "scripts/release-build.sh": "true", sampleAlpha: "false"} {
@@ -1140,4 +1156,66 @@ func wantOnce(t *testing.T, runs map[string]int, want []string) {
 	if len(runs) != len(want) {
 		t.Errorf("shares run %d folders, want %d", len(runs), len(want))
 	}
+}
+
+// dealtShares maps each check folder to the share i/n that
+// scripts/requirement-shard.sh deals it into.
+func dealtShares(t *testing.T, n int) map[string]string {
+	t.Helper()
+	seen := map[string]string{}
+	for i := 1; i <= n; i++ {
+		share := fmt.Sprintf("%d/%d", i, n)
+		for _, folder := range strings.Fields(runScript(t, "..", "requirement-shard.sh", "checks", "", share)) {
+			seen[folder] = share
+		}
+	}
+	return seen
+}
+
+// slowestFolders is the requirement folders of the n slowest checks that
+// tests/requirement-folder-times.tsv records.
+func slowestFolders(t *testing.T, n int) []string {
+	t.Helper()
+	secs := map[string]int{}
+	for name, s := range folderSeconds(t) {
+		secs[folderOf(name)] = s
+	}
+	// Ties go by folder, as scripts/requirement-shard.sh breaks them.
+	folders := slices.SortedFunc(maps.Keys(secs), func(a, b string) int {
+		if secs[a] != secs[b] {
+			return secs[b] - secs[a]
+		}
+		return strings.Compare(a, b)
+	})
+	return folders[:min(n, len(folders))]
+}
+
+// apart fails unless seen deals folders a and b into two different shares.
+func apart(t *testing.T, seen map[string]string, a, b string) {
+	t.Helper()
+	if seen[a] == "" || seen[a] == seen[b] {
+		t.Errorf("%s and %s share a job: %q and %q", a, b, seen[a], seen[b])
+	}
+}
+
+// folderOf is the requirement folder a row of
+// tests/requirement-folder-times.tsv names: a check, or check/subfolder.
+func folderOf(name string) string {
+	check, sub, _ := strings.Cut(name, "/")
+	return strings.TrimSuffix("./cmd/fitness-check-"+check+"/requirements/"+sub, "/")
+}
+
+// folderSeconds is the CI seconds tests/requirement-folder-times.tsv gives each check.
+func folderSeconds(t *testing.T) map[string]int {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("..", "tests", "requirement-folder-times.tsv"))
+	mustDo(t, err)
+	secs := map[string]int{}
+	for _, line := range strings.Split(string(raw), "\n") {
+		name, value, _ := strings.Cut(line, "\t")
+		if s, err := strconv.Atoi(value); err == nil {
+			secs[name] = s
+		}
+	}
+	return secs
 }

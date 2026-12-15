@@ -109,11 +109,17 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          # A key of its own keeps the build cache these jobs fill apart from
-          # the small one the other jobs save first.
-          cache-dependency-path: |
-            go.sum
-            tests/requirements.sh
+          cache: false
+      - name: Restore the requirement jobs' Go cache
+        # A go.sum change falls back to the newest cache, so most packages
+        # stay built and a dependency bump starts warm.
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-requirements-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum', 'tests/requirements.sh') }}
+          restore-keys: go-requirements-${{ runner.os }}-${{ runner.arch }}-
       - name: Run the requirement suite against these programs
         timeout-minutes: 2
         env:
@@ -127,7 +133,8 @@ jobs:
 
   check-requirements:
     # The requirement folders of the changed checks are dealt into up to six
-    # shares, heaviest first, that run as parallel jobs. Main and a change to
+    # shares, slowest first by tests/requirement-folder-times.tsv, that run as
+    # parallel jobs. Main and a change to
     # the shared suite deal every check's folder.
     name: check-requirements ${{ matrix.share }}
     needs: changed
@@ -143,9 +150,17 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          cache-dependency-path: |
-            go.sum
-            tests/requirements.sh
+          cache: false
+      - name: Restore the requirement jobs' Go cache
+        # A go.sum change falls back to the newest cache, so most packages
+        # stay built and a dependency bump starts warm.
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-requirements-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum', 'tests/requirements.sh') }}
+          restore-keys: go-requirements-${{ runner.os }}-${{ runner.arch }}-
       - name: Run this share of the changed checks' requirement folders
         timeout-minutes: 2
         env:

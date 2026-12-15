@@ -7,6 +7,12 @@ import (
 	"github.com/may-journal/fitness-checks/internal/acceptance"
 )
 
+// suite runs the full suite on happyRepo plus files and returns the output.
+func suite(t *testing.T, files map[string]string) (string, int) {
+	t.Helper()
+	return acceptance.Fitness(t, acceptance.Example(t, "happyRepo", files), nil)
+}
+
 // The Given files a user's repo adds to happyRepo. They live here, not as
 // tracked example repos, so this repo's own checks never judge them.
 
