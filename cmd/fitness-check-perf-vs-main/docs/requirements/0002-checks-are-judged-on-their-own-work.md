@@ -19,7 +19,7 @@ Checks the pull request ran
       1. WHEN a check grows only in its tool calls
          1. THEN it passes
          2. THEN the table names own CPU time
-         3. THEN the table shows its tool calls with their time
+         3. THEN the table shows its tool calls on both sides
 2. CPU time stands in for own CPU time
    1. GIVEN a report lacks own CPU time
       1. WHEN the check compares the reports

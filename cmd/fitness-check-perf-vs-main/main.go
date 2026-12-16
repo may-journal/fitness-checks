@@ -153,18 +153,21 @@ type row struct {
 	name                      string
 	main, pr, limit           float64
 	hasMain, isNew, overLimit bool
-	// calls and callMs are the PR's median tool call count and their wall
-	// time, set when hasCalls says its reports time the calls.
-	calls, callMs float64
-	hasCalls      bool
+	// calls and callMs are the PR's median tool calls and their wall time,
+	// and mainCalls main's. A has flag is false when a runner times no calls.
+	calls, callMs, mainCalls float64
+	hasCalls, hasMainCalls   bool
 }
 
-// withCalls sets each row's median tool calls and their time across the PR's reports.
-func withCalls(rows []row, pr []report) {
-	counts, times := medians(pr, entry.callCount), medians(pr, func(e entry) *float64 { return e.CallMs })
+// withCalls sets each row's median tool calls on both sides and their time on the PR.
+func withCalls(rows []row, s sides) {
+	counts, times := medians(s.pr, entry.callCount), medians(s.pr, func(e entry) *float64 { return e.CallMs })
+	mainCounts := medians(s.main, entry.callCount)
 	for i := range rows {
-		rows[i].calls, rows[i].hasCalls = counts[rows[i].name]
-		rows[i].callMs = times[rows[i].name]
+		name := rows[i].name
+		rows[i].calls, rows[i].hasCalls = counts[name]
+		rows[i].mainCalls, rows[i].hasMainCalls = mainCounts[name]
+		rows[i].callMs = times[name]
 	}
 }
 
@@ -180,7 +183,7 @@ func judge(s sides, m margins) checkkit.Result {
 	mt := metricOf(s)
 	base := baseline{medians(s.main, mt.pick), listed(s.main), len(s.main)}
 	rows := compare(base, medians(s.pr, mt.pick), m)
-	withCalls(rows, s.pr)
+	withCalls(rows, s)
 	head, details := overview(rows, mt), table(rows, s, m, mt)
 	info := append(nonEmpty(append([]string{heading, head}, details...)), publish(commentText(head, details))...)
 	var found []checkkit.Finding

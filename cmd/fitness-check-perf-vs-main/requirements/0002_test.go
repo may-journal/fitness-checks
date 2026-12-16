@@ -61,7 +61,7 @@ func Test0002_1(t *testing.T) {
 	acceptance.Sees(t, out, code, 0,
 		"Median own CPU time per check, its CPU time less its tool calls', over 3 full runs each, main and the PR by turns.",
 		"Passed: every check stays within its limit, 2 in all. Total own CPU time is 110 ms on this PR against 110 ms on main",
-		columns+" PR calls | PR call ms |", "| cspell | 100 | 100 | 150 | within | 3 | 360 |", "| gofmt | 10 | 10 | 60 | within | 0 | 0 |")
+		columns+" Main calls | PR calls | PR call ms |", "| cspell | 100 | 100 | 150 | within | 0 | 3 | 360 |", "| gofmt | 10 | 10 | 60 | within | 0 | 0 | 0 |")
 }
 
 func Test0002_2(t *testing.T) {
@@ -70,6 +70,6 @@ func Test0002_2(t *testing.T) {
 	acceptance.Sees(t, out, code, 1,
 		"Median CPU time per check over 3 full runs each, main and the PR by turns. A check fails past main plus 10% or 50 ms, "+
 			"whichever is larger. A runner reports no own CPU time yet, so CPU time stands in.",
-		"| cspell | 100 | 400 | 150 | over | 3 | 360 |",
+		"| cspell | 100 | 400 | 150 | over | - | 3 | 360 |",
 		"cspell: its median CPU time is 400 ms on this PR against 100 ms on main, over its limit of 150 ms.")
 }
