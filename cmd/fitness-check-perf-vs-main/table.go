@@ -17,8 +17,8 @@ const summary = "<summary>Per-check medians and limits</summary>"
 func table(rows []row, s sides, m margins, mt metric) []string {
 	lines := []string{
 		method(len(s.main), len(s.pr), m, mt), "",
-		"| Check | Main ms | PR ms | Limit ms | Result |",
-		"| --- | --- | --- | --- | --- |",
+		"| Check | Main ms | PR ms | Limit ms | Result | PR calls | PR call ms |",
+		"| --- | --- | --- | --- | --- | --- | --- |",
 	}
 	for _, r := range rows {
 		lines = append(lines, r.cells())
@@ -81,17 +81,18 @@ func method(mainRuns, prRuns int, m margins, mt metric) string {
 	if mainRuns != prRuns {
 		runs = fmt.Sprintf("%d full runs of main and %d of the PR", mainRuns, prRuns)
 	}
-	since := ""
-	if !mt.cpu {
-		since = ", since a runner reports no processor time yet"
-	}
-	return fmt.Sprintf("Median %s per check over %s, main and the PR by turns%s. "+
-		"A check fails past main plus %d%% or %d ms, whichever is larger.", mt.name, runs, since, m.pct, m.ms)
+	return fmt.Sprintf("Median %s per check%s over %s, main and the PR by turns%s. "+
+		"A check fails past main plus %d%% or %d ms, whichever is larger.%s", mt.name, mt.means, runs, mt.since, m.pct, m.ms, mt.note)
 }
 
 // cells renders the row, with "-" for main where its reports miss the
-// check. A new check shows the cap as its limit.
+// check and for calls a runner does not time. A new check shows the cap as
+// its limit.
 func (r row) cells() string {
+	calls, callMs := "-", "-"
+	if r.hasCalls {
+		calls, callMs = ms(r.calls), ms(r.callMs)
+	}
 	mainMs, limit, result := "-", "-", "missing"
 	if r.isNew {
 		limit, result = ms(r.limit), "new"
@@ -102,7 +103,7 @@ func (r row) cells() string {
 	if r.overLimit {
 		result = "over"
 	}
-	return fmt.Sprintf("| %s | %s | %s | %s | %s |", r.name, mainMs, ms(r.pr), limit, result)
+	return fmt.Sprintf("| %s | %s | %s | %s | %s | %s | %s |", r.name, mainMs, ms(r.pr), limit, result, calls, callMs)
 }
 
 // nonEmpty drops the blank lines, so each table line shows as one note.
