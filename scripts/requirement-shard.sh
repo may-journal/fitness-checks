@@ -44,7 +44,7 @@ folders() {
 # seconds tests/requirement-folder-times.tsv gives it, or their mean when it has
 # no row. The slowest folder goes first to the lightest share. With no share
 # count it deals as many shares as the folders' seconds hold their slowest
-# folder, so no share runs much longer than that folder.
+# folder, or a minute when that is faster, so the job count stays bounded.
 deal() {
   all="$(folders "${1:-}")" || exit 1
   [ -n "$all" ] || return 0
@@ -57,7 +57,7 @@ deal() {
   ' "$times" - | sort -t"$(printf '\t')" -k1,1r -k2,2)"
   n="${2:-$(printf '%s\n' "$weighed" | awk -F'\t' '
     { sum += $1; if ($1 > slowest) slowest = $1 }
-    END { n = slowest > 0 ? int(sum / slowest) : NR; if (slowest > 0 && n * slowest < sum) n++; print (n < 1 ? 1 : n) }')}"
+    END { if (slowest < 60) slowest = 60; n = int(sum / slowest); if (n * slowest < sum) n++; print (n < 1 ? 1 : n) }')}"
   printf '%s\n' "$weighed" | awk -v n="$n" -F'\t' '
     {
       lightest = 1
@@ -78,12 +78,13 @@ if [ "${1:-}" = shares ]; then
 fi
 
 # budget prints the whole minutes a share's step may take: the largest share's
-# CI seconds plus 25%, rounded up, and at least one.
+# CI seconds plus 25%, rounded up. It is at least the two minutes the step
+# always had, since the step also builds the programs before it tests.
 if [ "${1:-}" = budget ]; then
   dealt="$(deal "${2:-}")" || exit 1
   printf '%s\n' "$dealt" | awk -F'\t' 'NF { load[$1] += $2 }
     END { for (s in load) if (load[s] > largest) largest = load[s]
-      m = int(largest * 1.25 / 60); if (m * 60 < largest * 1.25) m++; print (m < 1 ? 1 : m) }'
+      m = int(largest * 1.25 / 60); if (m * 60 < largest * 1.25) m++; print (m < 2 ? 2 : m) }'
   exit 0
 fi
 

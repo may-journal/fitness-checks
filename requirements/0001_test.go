@@ -178,7 +178,8 @@ func Test0001_2(t *testing.T) {
 			budget, err := strconv.Atoi(strings.TrimSpace(runScript(t, "..", "requirement-shard.sh", "budget", "")))
 			mustDo(t, err)
 			// The step budget is whole minutes, so it rounds the largest share plus 25% up.
-			if want := int(math.Ceil(largest * 1.25 / 60)); budget != want {
+			// It keeps the two minutes the step had, which also cover the build.
+			if want := max(2, int(math.Ceil(largest*1.25/60))); budget != want {
 				t.Errorf("budget = %d minutes, want %d for a largest share of %.0f s", budget, want, largest)
 			}
 			if budget > 2 {
@@ -188,7 +189,7 @@ func Test0001_2(t *testing.T) {
 		{"0001.2.2 the slowest folders in CI land in different shares", func(t *testing.T) {
 			t.Parallel()
 			slowest := slowestFolders(t, 6)
-			seen := dealtShares(t, 6)
+			seen := dealtShares(t, len(dealtLabels(t, "")))
 			shares := map[string]bool{}
 			for _, folder := range slowest {
 				if seen[folder] == "" {
