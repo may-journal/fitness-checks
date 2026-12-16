@@ -37,6 +37,7 @@ jobs:
       checks: ${{ steps.pick.outputs.checks }}
       suite: ${{ steps.suite.outputs.suite }}
       shares: ${{ steps.shares.outputs.shares }}
+      budget: ${{ steps.budget.outputs.budget }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -63,6 +64,11 @@ jobs:
           # change to the shared suite run every check's folder.
           CHECKS: ${{ github.event_name == 'pull_request' && steps.suite.outputs.suite != 'true' && steps.pick.outputs.checks || '' }}
         run: scripts/step-output.sh shares scripts/requirement-shard.sh shares "$CHECKS"
+      - name: Set the step budget from the largest share
+        id: budget
+        env:
+          CHECKS: ${{ github.event_name == 'pull_request' && steps.suite.outputs.suite != 'true' && steps.pick.outputs.checks || '' }}
+        run: scripts/step-output.sh budget scripts/requirement-shard.sh budget "$CHECKS"
       - name: Report job outcome
         if: ${{ always() }}
         env:
@@ -132,10 +138,9 @@ jobs:
         run: printf '### Job %s (%s)\n' "$GITHUB_JOB ${{ matrix.shard }}" "${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
 
   check-requirements:
-    # The requirement folders of the changed checks are dealt into up to six
-    # shares, slowest first by tests/requirement-folder-times.tsv, that run as
-    # parallel jobs. Main and a change to
-    # the shared suite deal every check's folder.
+    # The changed checks' requirement folders run as parallel shares that
+    # scripts/requirement-shard.sh deals, and main or a shared suite change
+    # deals every check's folder.
     name: check-requirements ${{ matrix.share }}
     needs: changed
     if: ${{ needs.changed.outputs.shares != '[]' }}
@@ -162,7 +167,7 @@ jobs:
           key: go-requirements-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.mod', 'go.sum', 'tests/requirements.sh') }}
           restore-keys: go-requirements-${{ runner.os }}-${{ runner.arch }}-
       - name: Run this share of the changed checks' requirement folders
-        timeout-minutes: 2
+        timeout-minutes: ${{ fromJSON(needs.changed.outputs.budget) }}
         env:
           REQUIREMENT_SHARD: checks
           REQUIREMENT_CHECKS: ${{ github.event_name == 'pull_request' && needs.changed.outputs.suite != 'true' && needs.changed.outputs.checks || '' }}
