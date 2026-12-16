@@ -47,4 +47,4 @@ pinned workflow calls read
          1. THEN it passes with info
          2. THEN it never fails
       4. WHEN many pinned calls each answer slowly
-         1. THEN they are read in parallel
+         1. THEN they are read together

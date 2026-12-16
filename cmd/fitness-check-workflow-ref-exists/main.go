@@ -2,22 +2,16 @@ package main
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
-	"net/url"
-	"os/exec"
 	"path"
 	"regexp"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 	"github.com/may-journal/fitness-runner/go/pkg/comments"
-	"github.com/may-journal/fitness-runner/go/pkg/par"
 	"github.com/may-journal/fitness-runner/go/pkg/walkfs"
 )
 
@@ -39,7 +33,7 @@ const org = "may-journal"
 // workflowDir holds the workflow files the check reads.
 const workflowDir = ".github/workflows/"
 
-// askBudget bounds every GitHub read in a run, inside the check's timeout, so a stalled network ends in a note.
+// askBudget bounds the run's one GitHub request, inside the check's timeout, so a stalled network ends in a note.
 const askBudget = 20 * time.Second
 
 var (
@@ -50,8 +44,6 @@ var (
 	blockRe = regexp.MustCompile(`:\s*[|>][-+0-9]*\s*(?:#.*)?$`)
 	// shaRe matches a full commit sha.
 	shaRe = regexp.MustCompile(`(?i)^[0-9a-f]{40}$`)
-	// versionRe matches a ref whose last segment reads like a version, such as v1, 2.3 or go/v0.3.
-	versionRe = regexp.MustCompile(`^(?:.*/)?v?[0-9][^/]*$`)
 )
 
 // call is one `uses:` line naming a may-journal repo.
@@ -138,12 +130,10 @@ type outcome struct {
 	err     error
 }
 
-// verifyAll judges each distinct call once, all side by side, and returns the outcomes in call order.
+// verifyAll judges each distinct call once, all in one GitHub request, and returns the outcomes in call order.
 func verifyAll(calls []call, gh *github) []outcome {
 	distinct, where := distinctCalls(calls)
-	judged := par.Map(len(distinct), len(distinct), func(i int) outcome {
-		return verifyOne(distinct[i], gh)
-	})
+	judged := gh.judgeAll(distinct)
 	out := make([]outcome, len(calls))
 	for i := range calls {
 		out[i] = judged[where[i]]
@@ -165,15 +155,6 @@ func distinctCalls(calls []call) (distinct []call, where []int) {
 		where = append(where, at)
 	}
 	return distinct, where
-}
-
-// verifyOne judges one call by asking GitHub.
-func verifyOne(c call, gh *github) outcome {
-	if err := gh.stopped(); err != nil {
-		return outcome{err: err}
-	}
-	v, err := gh.verify(c)
-	return outcome{verdict: v, err: err}
 }
 
 // appendAt appends msg, placed at c, to list unless msg is empty.
@@ -264,226 +245,4 @@ func literalRef(value string) (target, ref string, ok bool) {
 func isWorkflow(dir string) bool {
 	ext := path.Ext(dir)
 	return ext == ".yml" || ext == ".yaml"
-}
-
-// github answers ref and path questions through `gh api`, remembering each
-// answer so a ref shared by many lines costs one read.
-type github struct {
-	ctx     context.Context
-	mu      sync.Mutex
-	answers map[string]*cached
-	// stop is the first failure to reach GitHub, after which no new call starts.
-	stop error
-}
-
-// cached holds one API path's answer, read once however many calls share it.
-type cached struct {
-	once   sync.Once
-	answer answer
-}
-
-// answer is one cached `gh api` result: found is false on a 404, refused holds other refusals, and err a failure to reach GitHub.
-type answer struct {
-	body     []byte
-	found    bool
-	notFound string
-	refused  string
-	err      error
-}
-
-// newGitHub is a github whose reads all end with ctx.
-func newGitHub(ctx context.Context) *github {
-	return &github{ctx: ctx, answers: map[string]*cached{}}
-}
-
-// get reads one API path, which calls verified side by side share. A
-// failure to reach GitHub stops new calls once a call needs the answer.
-func (g *github) get(api string) answer {
-	a := g.fetch(api)
-	g.halt(a.err)
-	return a
-}
-
-// fetch asks GitHub for one API path once, however many callers want it.
-func (g *github) fetch(api string) answer {
-	g.mu.Lock()
-	c := g.answers[api]
-	if c == nil {
-		c = &cached{}
-		g.answers[api] = c
-	}
-	g.mu.Unlock()
-	c.once.Do(func() { c.answer = g.ask(api) })
-	return c.answer
-}
-
-// ahead starts reading an API path the call will likely need next, beside the read in progress.
-// Its answer counts only if the call comes to need it.
-func (g *github) ahead(api string) {
-	go g.fetch(api)
-}
-
-// halt keeps err as the reason no new call starts, unless an earlier failure did.
-func (g *github) halt(err error) {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	if g.stop == nil {
-		g.stop = err
-	}
-}
-
-// stopped is the failure that stops new calls, or nil while GitHub answers.
-func (g *github) stopped() error {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	return g.stop
-}
-
-// ask runs `gh api` once and sorts its outcome: found, a 404, a refusal of
-// this request, or an environment that cannot reach GitHub.
-func (g *github) ask(api string) answer {
-	o := checkkit.Exec(exec.CommandContext(g.ctx, "gh", "api", api))
-	err := checkkit.GHErr(g.ctx, o)
-	stderr := firstLine(o.Stderr, err)
-	switch {
-	case err == nil:
-		return answer{body: []byte(o.Stdout), found: true}
-	case checkkit.IsInternal(err) || strings.Contains(strings.ToLower(stderr), "rate limit"):
-		return answer{err: fmt.Errorf("gh api %s: %s", api, stderr)}
-	case strings.Contains(stderr, "HTTP 404"):
-		return answer{notFound: stderr}
-	}
-	return answer{refused: stderr}
-}
-
-// firstLine is the first line of a tool's error output, or the run error.
-func firstLine(stderr string, err error) string {
-	if line, _, _ := strings.Cut(strings.TrimSpace(stderr), "\n"); line != "" {
-		return line
-	}
-	return fmt.Sprint(err)
-}
-
-// verify judges one call: a ref that is no full sha must be a tag, and the path must exist at it.
-func (g *github) verify(c call) (verdict, error) {
-	v, err := g.judgeRef(c)
-	var refused refusal
-	if errors.As(err, &refused) {
-		return verdict{note: "skipped, GitHub answered " + string(refused)}, nil
-	}
-	return v, err
-}
-
-// refusal is a GitHub answer that leaves one call without a verdict.
-type refusal string
-
-func (r refusal) Error() string { return string(r) }
-
-// read is get that turns a refusal into an error.
-func (g *github) read(api string) (answer, error) {
-	a := g.get(api)
-	if a.refused != "" {
-		return a, refusal(a.refused)
-	}
-	return a, a.err
-}
-
-// judgeRef checks the ref, then the path at it.
-func (g *github) judgeRef(c call) (verdict, error) {
-	if !shaRe.MatchString(c.ref) {
-		g.ahead(nextRead(c))
-		tag, err := g.read(fmt.Sprintf("repos/%s/git/ref/tags/%s", c.repo, c.ref))
-		if err != nil || !tag.found {
-			return g.notTag(c, err)
-		}
-	}
-	return g.atRef(c)
-}
-
-// nextRead is the API path a call at a tag or branch most likely reads after its tag.
-// A ref that reads like a version, such as v1 or go/v0.3, is likely a tag, and any other a branch.
-func nextRead(c call) string {
-	if versionRe.MatchString(c.ref) {
-		return contentsAPI(c)
-	}
-	return branchAPI(c)
-}
-
-// branchAPI is the API path of the branch the call's ref may name.
-func branchAPI(c call) string {
-	return fmt.Sprintf("repos/%s/git/ref/heads/%s", c.repo, c.ref)
-}
-
-// notTag explains a non-tag ref: a branch is out of scope, and any other ref fails unless the repo is hidden.
-func (g *github) notTag(c call, err error) (verdict, error) {
-	if err != nil {
-		return verdict{}, err
-	}
-	branch, err := g.read(branchAPI(c))
-	if err != nil || branch.found {
-		return verdict{}, err
-	}
-	return g.missing(c, fmt.Sprintf("%s is not a tag, a branch, or a full commit sha", c.ref))
-}
-
-// atRef judges whether the call's path exists at its ref, telling a sha naming no commit from a missing path.
-func (g *github) atRef(c call) (verdict, error) {
-	found, err := g.pathExists(c)
-	if err != nil || found {
-		return verdict{}, err
-	}
-	if strings.Contains(g.get(contentsAPI(c)).notFound, "No commit found") {
-		return g.missing(c, fmt.Sprintf("no commit %s exists", c.ref))
-	}
-	return g.missing(c, fmt.Sprintf("%s does not exist at %s", pathName(c), c.ref))
-}
-
-// contentsAPI is the API path of the call's path at its ref.
-func contentsAPI(c call) string {
-	return path.Join("repos", c.repo, "contents", c.dir) + "?ref=" + url.QueryEscape(c.ref)
-}
-
-// missing is the finding for a 404 answer, or a note when the repo answers 404, since GitHub hides unreadable repos.
-func (g *github) missing(c call, finding string) (verdict, error) {
-	repo, err := g.read("repos/" + c.repo)
-	if err != nil {
-		return verdict{}, err
-	}
-	if !repo.found {
-		return verdict{note: fmt.Sprintf("skipped, %s cannot be read with this token", c.repo)}, nil
-	}
-	return verdict{finding: finding}, nil
-}
-
-// pathExists reports whether the workflow file, or an action folder's
-// action.yml or action.yaml, exists at the ref.
-func (g *github) pathExists(c call) (bool, error) {
-	a, err := g.read(contentsAPI(c))
-	if err != nil || !a.found || isWorkflow(c.dir) {
-		return a.found, err
-	}
-	return hasActionFile(a.body), nil
-}
-
-// hasActionFile reports whether a folder listing holds action metadata.
-func hasActionFile(listing []byte) bool {
-	var entries []struct {
-		Name string `json:"name"`
-	}
-	_ = json.Unmarshal(listing, &entries)
-	for _, e := range entries {
-		if e.Name == "action.yml" || e.Name == "action.yaml" {
-			return true
-		}
-	}
-	return false
-}
-
-// pathName is the path a finding names: the workflow file, or the action
-// metadata file the folder lacks.
-func pathName(c call) string {
-	if isWorkflow(c.dir) {
-		return c.dir
-	}
-	return path.Join(c.dir, "action.yml")
 }
