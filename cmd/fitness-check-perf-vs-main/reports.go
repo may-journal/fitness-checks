@@ -13,13 +13,26 @@ type report struct {
 	Checks []entry `json:"checks"`
 }
 
-// entry is one check's timing in a report. CPU is nil when the runner
-// that wrote the report records no CPU time; Wall is its wall time.
+// entry is one check's timing in a report; a time its runner does not record
+// is nil. Own is CPU less the tool calls'.
 type entry struct {
-	Name       string   `json:"name"`
-	CPU        *float64 `json:"cpuMs"`
-	Wall       *float64 `json:"ms"`
-	NotStarted bool     `json:"notStarted"`
+	Name       string            `json:"name"`
+	CPU        *float64          `json:"cpuMs"`
+	Own        *float64          `json:"ownCpuMs"`
+	Wall       *float64          `json:"ms"`
+	Calls      []json.RawMessage `json:"calls"`
+	CallMs     *float64          `json:"callMs"`
+	NotStarted bool              `json:"notStarted"`
+}
+
+// callCount is how many tool calls the entry lists, nil when its runner
+// times no tool calls.
+func (e entry) callCount() *float64 {
+	if e.CallMs == nil {
+		return nil
+	}
+	n := float64(len(e.Calls))
+	return &n
 }
 
 // sides holds the reports of main's runner and the PR's runner.
@@ -68,12 +81,12 @@ func readSide(dir, side string) ([]report, error) {
 	return reports, nil
 }
 
-// medians maps each check to the median of its times across reports, CPU
-// time when cpu is set and wall time otherwise.
-func medians(reports []report, cpu bool) map[string]float64 {
+// medians maps each check to the median across reports of the value pick
+// reads from its entry.
+func medians(reports []report, pick func(entry) *float64) map[string]float64 {
 	samples := map[string][]float64{}
 	for _, r := range reports {
-		r.addSamples(samples, cpu)
+		r.addSamples(samples, pick)
 	}
 	out := make(map[string]float64, len(samples))
 	for name, s := range samples {
@@ -82,29 +95,21 @@ func medians(reports []report, cpu bool) map[string]float64 {
 	return out
 }
 
-// addSamples adds each check's time in r to samples. A check that did not
-// start, or one with no time of that kind, adds no sample.
-func (r report) addSamples(samples map[string][]float64, cpu bool) {
+// addSamples adds the value pick reads from each check in r to samples. A
+// check that did not start, or one without that value, adds no sample.
+func (r report) addSamples(samples map[string][]float64, pick func(entry) *float64) {
 	for _, e := range r.Checks {
-		if t := e.time(cpu); !e.NotStarted && t != nil {
+		if t := pick(e); !e.NotStarted && t != nil {
 			samples[e.Name] = append(samples[e.Name], *t)
 		}
 	}
 }
 
-// time is the entry's CPU time when cpu is set, else its wall time.
-func (e entry) time(cpu bool) *float64 {
-	if cpu {
-		return e.CPU
-	}
-	return e.Wall
-}
-
-// everyCPU reports whether every started check on both sides records CPU
-// time, so the two sides compare the same measure.
-func everyCPU(s sides) bool {
+// everyHas reports whether pick reads a value from every started check on
+// both sides, so the two sides compare the same measure.
+func everyHas(s sides, pick func(entry) *float64) bool {
 	for _, r := range slices.Concat(s.main, s.pr) {
-		if slices.ContainsFunc(r.Checks, func(e entry) bool { return !e.NotStarted && e.CPU == nil }) {
+		if slices.ContainsFunc(r.Checks, func(e entry) bool { return !e.NotStarted && pick(e) == nil }) {
 			return false
 		}
 	}

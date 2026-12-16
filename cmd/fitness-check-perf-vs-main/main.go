@@ -50,20 +50,32 @@ const (
 	nextNew = "make %s faster until its median fits the cap. Never raise perfNewCheckMs to pass"
 )
 
-// metric is the time both sides compare: CPU time when every report records
-// it, else wall time.
+// metric is the time both sides compare, read by pick and shown by name.
+// The method line adds means, since and note to say why it was chosen.
 type metric struct {
-	cpu  bool
-	name string
+	pick                     func(entry) *float64
+	name, means, since, note string
 }
 
-// metricOf picks CPU time when every started check on both sides records
-// it, and wall time otherwise, so the sides never mix measures.
+// The measures from finest to coarsest: own CPU time leaves tool calls out,
+// so a check is judged on its own work.
+var (
+	ownCPU  = metric{pick: func(e entry) *float64 { return e.Own }, name: "own CPU time", means: ", its CPU time less its tool calls',"}
+	cpuTime = metric{pick: func(e entry) *float64 { return e.CPU }, name: "CPU time",
+		note: " A runner reports no own CPU time yet, so CPU time stands in."}
+	wallTime = metric{pick: func(e entry) *float64 { return e.Wall }, name: "wall time",
+		since: ", since a runner reports no processor time yet"}
+)
+
+// metricOf picks the finest measure every started check on both sides
+// records, so the sides never mix measures.
 func metricOf(s sides) metric {
-	if everyCPU(s) {
-		return metric{cpu: true, name: "CPU time"}
+	for _, mt := range []metric{ownCPU, cpuTime} {
+		if everyHas(s, mt.pick) {
+			return mt
+		}
 	}
-	return metric{name: "wall time"}
+	return wallTime
 }
 
 // run judges nothing without --reports, so an ordinary suite run stays
@@ -141,6 +153,22 @@ type row struct {
 	name                      string
 	main, pr, limit           float64
 	hasMain, isNew, overLimit bool
+	// calls and callMs are the PR's median tool calls and their wall time,
+	// and mainCalls main's. A has flag is false when a runner times no calls.
+	calls, callMs, mainCalls float64
+	hasCalls, hasMainCalls   bool
+}
+
+// withCalls sets each row's median tool calls on both sides and their time on the PR.
+func withCalls(rows []row, s sides) {
+	counts, times := medians(s.pr, entry.callCount), medians(s.pr, func(e entry) *float64 { return e.CallMs })
+	mainCounts := medians(s.main, entry.callCount)
+	for i := range rows {
+		name := rows[i].name
+		rows[i].calls, rows[i].hasCalls = counts[name]
+		rows[i].mainCalls, rows[i].hasMainCalls = mainCounts[name]
+		rows[i].callMs = times[name]
+	}
 }
 
 // growth is how much time the PR added to the check; a check main did
@@ -153,8 +181,9 @@ func (r row) growth() float64 {
 // table and publishes it.
 func judge(s sides, m margins) checkkit.Result {
 	mt := metricOf(s)
-	base := baseline{medians(s.main, mt.cpu), listed(s.main), len(s.main)}
-	rows := compare(base, medians(s.pr, mt.cpu), m)
+	base := baseline{medians(s.main, mt.pick), listed(s.main), len(s.main)}
+	rows := compare(base, medians(s.pr, mt.pick), m)
+	withCalls(rows, s)
 	head, details := overview(rows, mt), table(rows, s, m, mt)
 	info := append(nonEmpty(append([]string{heading, head}, details...)), publish(commentText(head, details))...)
 	var found []checkkit.Finding
