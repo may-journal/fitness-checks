@@ -9,6 +9,7 @@ import (
 	"go/token"
 	"io/fs"
 	"maps"
+	"math"
 	"os"
 	"os/exec"
 	"path"
@@ -156,23 +157,39 @@ func Test0001_2(t *testing.T) {
 			}
 
 		}},
-		{"0001.2.2 changed folders run once in at most six shares", func(t *testing.T) {
+		{"0001.2.2 changed folders run once across their shares", func(t *testing.T) {
 			t.Parallel()
-			if all := runScript(t, "..", "requirement-shard.sh", "checks", ""); len(strings.Fields(all)) < 7 {
-				t.Fatalf("only %q folders, want more than six to prove the cap", all)
-			}
-			for checks, count := range map[string]int{`["no-folder-yet"]`: 0, `["swiftlint"]`: 1, "": 6} {
-				shares := strings.Fields(strings.NewReplacer("[", "", "]", "", `"`, "", ",", " ").Replace(runScript(t, "..", "requirement-shard.sh", "shares", checks)))
+			for checks, count := range map[string]int{`["no-folder-yet"]`: 0, `["swiftlint"]`: 1} {
+				shares := dealtLabels(t, checks)
 				if len(shares) != count {
 					t.Errorf("shares for %q = %v, want %d", checks, shares, count)
 				}
 				wantOnce(t, shareFolders(t, checks, shares), strings.Fields(runScript(t, "..", "requirement-shard.sh", "checks", checks)))
 			}
+			if shares := dealtLabels(t, ""); len(shares) <= 6 {
+				t.Errorf("a suite run deals %v, want more than six shares", shares)
+			}
+		}},
+		{"0001.2.2 a suite run's shares each fit the step budget", func(t *testing.T) {
+			t.Parallel()
+			shares := dealtLabels(t, "")
+			wantOnce(t, shareFolders(t, "", shares), strings.Fields(runScript(t, "..", "requirement-shard.sh", "checks", "")))
+			largest := largestShare(t, shares)
+			budget, err := strconv.Atoi(strings.TrimSpace(runScript(t, "..", "requirement-shard.sh", "budget", "")))
+			mustDo(t, err)
+			// The step budget is whole minutes, so it rounds the largest share plus 25% up.
+			// It keeps the two minutes the step had, which also cover the build.
+			if want := max(2, int(math.Ceil(largest*1.25/60))); budget != want {
+				t.Errorf("budget = %d minutes, want %d for a largest share of %.0f s", budget, want, largest)
+			}
+			if budget > 2 {
+				t.Errorf("the largest share takes %.0f s, so its %d minute budget passes the two minutes a share had", largest, budget)
+			}
 		}},
 		{"0001.2.2 the slowest folders in CI land in different shares", func(t *testing.T) {
 			t.Parallel()
 			slowest := slowestFolders(t, 6)
-			seen := dealtShares(t, 6)
+			seen := dealtShares(t, len(dealtLabels(t, "")))
 			shares := map[string]bool{}
 			for _, folder := range slowest {
 				if seen[folder] == "" {
@@ -1156,6 +1173,37 @@ func wantOnce(t *testing.T, runs map[string]int, want []string) {
 	if len(runs) != len(want) {
 		t.Errorf("shares run %d folders, want %d", len(runs), len(want))
 	}
+}
+
+// largestShare is the CI seconds of the heaviest of the suite's shares. A
+// folder with no row weighs the mean, as scripts/requirement-shard.sh weighs it.
+func largestShare(t *testing.T, shares []string) float64 {
+	t.Helper()
+	secs, total := map[string]float64{}, 0.0
+	for name, s := range folderSeconds(t) {
+		secs[folderOf(name)] = float64(s)
+		total += float64(s)
+	}
+	largest := 0.0
+	for _, share := range shares {
+		sum := 0.0
+		for _, folder := range strings.Fields(runScript(t, "..", "requirement-shard.sh", "checks", "", share)) {
+			s, ok := secs[folder]
+			if !ok {
+				s = total / float64(len(secs))
+			}
+			sum += s
+		}
+		largest = max(largest, sum)
+	}
+	return largest
+}
+
+// dealtLabels is the shares, as <i>/<n>, that scripts/requirement-shard.sh
+// deals the folders of checks into.
+func dealtLabels(t *testing.T, checks string) []string {
+	t.Helper()
+	return strings.Fields(strings.NewReplacer("[", "", "]", "", `"`, "", ",", " ").Replace(runScript(t, "..", "requirement-shard.sh", "shares", checks)))
 }
 
 // dealtShares maps each check folder to the share i/n that
