@@ -20,7 +20,8 @@ fi
 cd "$(dirname "$0")/.."
 
 # folders prints the requirement folders the named checks own, or every
-# check's folder when no array is given.
+# check's folders when no array is given. A check may split its folder into
+# subfolders, each a package of its own, so a slow folder runs in two shares.
 folders() {
   names="$(printf '%s' "${1:-}" | tr -d '[]"' | tr ',' ' ')"
   [ -n "${1:-}" ] || names="$(ls -d cmd/fitness-check-* | sed 's|^cmd/fitness-check-||')"
@@ -33,7 +34,7 @@ folders() {
   fi
   for name in $names; do
     if [ -d "cmd/fitness-check-$name/requirements" ]; then
-      echo "./cmd/fitness-check-$name/requirements"
+      find "cmd/fitness-check-$name/requirements" -type d | sort | sed 's|^|./|'
     fi
   done
 }
@@ -56,7 +57,7 @@ if [ "${1:-}" = shares ]; then
   exit 0
 fi
 
-# checks prints the folders of the named checks, or only share <i>/<n> of them. The heaviest folder, by its test files' size, goes first to the lightest share.
+# checks prints the folders of the named checks, or only share <i>/<n> of them. The slowest folder in CI goes first to the lightest share.
 if [ "${1:-}" = checks ]; then
   if [ -z "${3:-}" ]; then
     folders "${2:-}"
@@ -73,12 +74,15 @@ if [ "${1:-}" = checks ]; then
     exit 1
   }
   all="$(folders "${2:-}")" || exit 1
-  # One wc reads the size of every test file, summed per folder; a folder with none counts 0.
-  # shellcheck disable=SC2046
-  wc -c $(for folder in $all; do printf '%s/*_test.go ' "$folder"; done) < /dev/null 2> /dev/null | all="$all" awk '
-    BEGIN { split(ENVIRON["all"], names); for (k in names) size[names[k]] += 0 }
-    index($2, "/") { folder = $2; sub(/\/[^\/]*$/, "", folder); size[folder] += $1 }
-    END { for (f in size) printf "%012d\t%s\n", size[f], f }' | sort -t"$(printf '\t')" -k1,1r -k2,2 | awk -v i="$i" -v n="$n" -F'\t' '
+  [ -n "$all" ] || exit 0
+  times=tests/requirement-folder-times.tsv
+  [ -f "$times" ] || { echo "requirement-shard.sh: $times is missing" >&2; exit 1; }
+  # Each folder weighs the CI seconds $times gives its check, or their mean when it has no row.
+  printf '%s\n' "$all" | awk -F'\t' '
+    FNR == NR { if ($0 !~ /^#/) { weight[$1] = $2; sum += $2; rows++ }; next }
+    { name = $0; sub(/^\.\/cmd\/fitness-check-/, "", name); sub(/\/requirements$/, "", name); sub(/\/requirements\//, "/", name)
+      w = (name in weight) ? weight[name] : (rows ? sum / rows : 1); printf "%012.3f\t%s\n", w, $0 }
+  ' "$times" - | sort -t"$(printf '\t')" -k1,1r -k2,2 | awk -v i="$i" -v n="$n" -F'\t' '
     {
       lightest = 1
       for (s = 2; s <= n; s++) if (load[s] < load[lightest]) lightest = s

@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/may-journal/fitness-checks/internal/packages"
 	"github.com/may-journal/fitness-runner/go/pkg/lang"
 	"github.com/may-journal/fitness-runner/go/pkg/lang/langs"
 	"github.com/may-journal/fitness-runner/go/pkg/runtimes"
@@ -44,7 +45,7 @@ func (m *Model) inventory(root string, files []string) {
 		m.repo.kept[file] = true
 	}
 	for _, file := range sources {
-		m.Sources = append(m.Sources, Source{Path: file, Category: category(file, m.repo.kept[file], m.repo.dev[file]), Owners: m.owners(file)})
+		m.Sources = append(m.Sources, Source{Path: file, Category: category(packages.Rel(m.dir, file), m.repo.kept[file], m.repo.dev[file]), Owners: m.owners(file)})
 	}
 }
 
@@ -52,7 +53,7 @@ func (m *Model) inventory(root string, files []string) {
 // generated, so manifests and sources alike can prove a runtime. A build
 // manifest counts whatever its linguist attribute says.
 func (m *Model) product(file string) bool {
-	return category(file, m.repo.kept[file] || runtimes.Manifest(file, readers), m.repo.dev[file]) == "product"
+	return category(packages.Rel(m.dir, file), m.repo.kept[file] || runtimes.Manifest(file, readers), m.repo.dev[file]) == "product"
 }
 
 // category sorts a tracked source: generated, test, tool, or product. dev
@@ -106,14 +107,26 @@ func (m *Model) owners(file string) []string {
 
 // ProductCode lists tracked product files of language modules needing
 // architecture views, excluding generated files, tests and tool config.
-func ProductCode(root string) []string {
+// It keys them by the root that owns them and judges each by its path
+// inside that root.
+func ProductCode(root string) map[string][]string {
 	dev := runtimes.DevScripts(root, walkfs.FilesByExt(root, ""), readers)
-	var out []string
+	roots := packages.Roots()
+	byRoot := map[string][]string{}
 	for _, file := range walkfs.WithoutGenerated(root, walkfs.FilesByExt(root, lang.Exts(langs.All)...)) {
-		if !lang.IsToolConfig(langs.All, file) && category(file, true, dev[file]) == "product" && !lang.IsTestFile(langs.All, file) {
-			out = append(out, file)
+		owner := packages.Of(roots, file)
+		if productFile(packages.Rel(owner, file), dev[file]) {
+			byRoot[owner] = append(byRoot[owner], file)
 		}
 	}
-	sort.Strings(out)
-	return out
+	for _, files := range byRoot {
+		sort.Strings(files)
+	}
+	return byRoot
+}
+
+// productFile reports a file, by its path inside its root, that is neither
+// tool config, test nor tool.
+func productFile(rel string, dev bool) bool {
+	return !lang.IsToolConfig(langs.All, rel) && category(rel, true, dev) == "product" && !lang.IsTestFile(langs.All, rel)
 }

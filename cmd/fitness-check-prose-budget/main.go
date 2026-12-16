@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/config"
+	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/packages"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-checks/internal/requirement"
@@ -41,7 +42,7 @@ func main() {
 			Name:    "prose-budget",
 			Scope:   checkkit.ScopeFiles,
 			Blob:    true,
-			Exclude: textfile.Exclude(),
+			Exclude: match.Any(textfile.Exclude(), fixtureDir),
 		},
 		Run: run,
 	})

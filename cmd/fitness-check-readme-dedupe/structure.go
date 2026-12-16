@@ -64,6 +64,8 @@ type walker struct {
 	// titled, summary and summaryDone track the title and summary. Sectioned
 	// is set once a later heading is read.
 	titled, summary, summaryDone, sectioned bool
+	// sum is the summary paragraph, once its first line is read.
+	sum summaryText
 	// fence is the open code fence, and kept whether its section keeps code.
 	fence string
 	kept  bool
@@ -167,9 +169,9 @@ func (w *walker) text(n int, t string) {
 	switch {
 	case t == "":
 		w.summaryDone = w.summary
-	case linkLine(t):
-	case w.inSummary():
+	case w.summaryTakes(t):
 		w.summaryLine(n, t)
+	case linkLine(t):
 	default:
 		w.fail(n, "holds text that is no title, summary or link", shapeFix)
 		w.cut(n)
@@ -179,18 +181,83 @@ func (w *walker) text(n int, t string) {
 // inSummary reports whether a text line belongs to the summary paragraph.
 func (w *walker) inSummary() bool { return w.titled && !w.sectioned && !w.summaryDone }
 
-// summaryLine judges a line of the paragraph under the title.
+// summaryTakes reports whether t belongs to the summary paragraph. Any text
+// but a link line does, and a link line does while the sentence is open.
+func (w *walker) summaryTakes(t string) bool {
+	if !w.inSummary() {
+		return false
+	}
+	return w.summaryOpen(t) || !linkLine(t)
+}
+
+// summaryOpen reports whether t continues a summary whose first sentence has
+// not ended. A list item starts a block of its own, so it never continues one.
+func (w *walker) summaryOpen(t string) bool {
+	_, item := mdx.ListItem(t)
+	return w.summary && !w.sum.ended && !item
+}
+
+// summaryLine judges a line of the paragraph under the title. A line past the
+// first fails, and until the first sentence ends its words join the summary.
 func (w *walker) summaryLine(n int, t string) {
-	if w.summary {
-		w.fail(n, "runs the summary past one line", shapeFix)
-		w.cut(n)
+	quote, body := quoted(t)
+	if !w.summary {
+		w.summary = true
+		w.sum = summaryText{start: n, quote: quote, text: body, cut: -1}
+		w.judgeSummary()
 		return
 	}
-	w.summary = true
-	if first, more := firstSentence(t); more {
-		w.fail(n, "runs the summary past one sentence", summaryFix)
-		w.l.cuts = append(w.l.cuts, cut{line: n, first: first})
+	w.fail(n, "runs the summary past one line", shapeFix)
+	w.cut(n)
+	if w.summaryOpen(t) {
+		w.sum.text = strings.TrimSpace(w.sum.text + " " + body)
+		w.sum.joined = true
+		w.judgeSummary()
 	}
+}
+
+// judgeSummary fails a summary that holds more than one sentence. The cut on
+// its first line keeps the whole first sentence.
+func (w *walker) judgeSummary() {
+	first, ended, more := sentenceOf(w.sum.text)
+	w.sum.ended = ended
+	if more && !w.sum.more {
+		w.sum.more = true
+		w.fail(w.sum.start, "runs the summary past one sentence", summaryFix)
+	}
+	if more || w.sum.joined {
+		w.cutSummary(first)
+	}
+}
+
+// cutSummary makes the cut on the summary's first line keep only first.
+func (w *walker) cutSummary(first string) {
+	if w.sum.cut < 0 {
+		w.l.cuts = append(w.l.cuts, cut{line: w.sum.start})
+		w.sum.cut = len(w.l.cuts) - 1
+	}
+	w.l.cuts[w.sum.cut].first = w.sum.quote + first
+}
+
+// summaryText is the summary paragraph read so far. It holds the first
+// line, the quote marker, the bare text and the index of the cut.
+type summaryText struct {
+	start int
+	quote string
+	text  string
+	cut   int
+	// ended, more and joined record whether the first sentence has ended,
+	// whether text follows it, and whether a later line joined it.
+	ended, more, joined bool
+}
+
+// quoted splits a block quote line into its "> " marker and its text. A line
+// that is no quote has no marker.
+func quoted(t string) (string, string) {
+	if rest, ok := strings.CutPrefix(t, ">"); ok {
+		return "> ", strings.TrimSpace(rest)
+	}
+	return "", t
 }
 
 // cut marks line n for the fix to delete.
@@ -235,10 +302,14 @@ func shuts(open, mark, line string) bool {
 }
 
 // linkLine reports whether t, a list item or a plain line, holds a link and
-// at most maxLabelWords words outside its links.
+// at most maxLabelWords words outside its links. A URL alone, bare or in
+// angle brackets, is a link too, as GitHub renders it.
 func linkLine(t string) bool {
 	if item, ok := mdx.ListItem(t); ok {
 		t = item
+	}
+	if loneURL.MatchString(t) {
+		return true
 	}
 	if !link.MatchString(t) {
 		return false
@@ -246,22 +317,29 @@ func linkLine(t string) bool {
 	return mdx.WordCount(link.ReplaceAllString(t, " ")) <= maxLabelWords
 }
 
+// loneURL matches a line that is one http or https URL and nothing else.
+var loneURL = regexp.MustCompile(`^(https?://\S+|<https?://[^>\s]+>)$`)
+
 // sentenceEnd matches the stop that ends a sentence, in text whose links,
 // code spans and abbreviations are masked.
 var sentenceEnd = regexp.MustCompile(`[.!?](\s|$)`)
 
-// firstSentence is t's first sentence, and whether more text follows it.
-func firstSentence(t string) (string, bool) {
+// sentenceOf is t's first sentence, whether a stop ends it, and whether more
+// text follows it. With no stop the sentence is all of t.
+func sentenceOf(t string) (string, bool, bool) {
 	masked := link.ReplaceAllStringFunc(t, blankOut)
 	masked = codeSpan.ReplaceAllStringFunc(masked, blankOut)
 	for _, a := range abbreviations {
 		masked = strings.ReplaceAll(masked, a, strings.Repeat("x", len(a)))
 	}
 	loc := sentenceEnd.FindStringIndex(masked)
-	if loc == nil || strings.TrimSpace(t[loc[0]+1:]) == "" {
-		return t, false
+	if loc == nil {
+		return t, false, false
 	}
-	return t[:loc[0]+1], true
+	if strings.TrimSpace(t[loc[0]+1:]) == "" {
+		return t, true, false
+	}
+	return t[:loc[0]+1], true, true
 }
 
 // blankOut replaces s with as many letters, so offsets hold.

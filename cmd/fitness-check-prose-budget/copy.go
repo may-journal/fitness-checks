@@ -2,17 +2,31 @@ package main
 
 import (
 	"fmt"
+	"path"
 	"regexp"
 	"strings"
 	"unicode"
 
+	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/textfile"
 	"github.com/may-journal/fitness-runner/go/pkg/mdx"
 )
 
+// fixtureDirs name the folders that hold recorded answers and sample data, which the repo cannot reword.
+var fixtureDirs = []string{"tests", "fixtures", "__fixtures__"}
+
+// fixtureDir matches a path under a fixture folder, at any depth.
+var fixtureDir = match.Dir(fixtureDirs...)
+
+// fixture compiles fixtureDir once for the walk.
+var fixture = regexp.MustCompile(fixtureDir)
+
 // fileErrors judges one text file by every limit: Markdown by its structure, and the copy of any other file by copyErrors.
-// It reports whether the file held prose to judge, which a source file with only comments does not.
+// A .gitignore is left to gitignore-why, a recorded fixture is data, and a source file with only comments holds no prose to judge.
 func fileErrors(f textfile.File, lim limits) ([]string, bool) {
+	if path.Base(f.Rel) == ".gitignore" || fixture.MatchString(f.Rel) {
+		return nil, false
+	}
 	if f.Markdown() {
 		return check(f.Rel, f.Text, lim), true
 	}

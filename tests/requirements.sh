@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 # <i>/<n> runs share i of n of the root folder, and checks runs the folders
 # of the checks REQUIREMENT_CHECKS names.
 case "${REQUIREMENT_SHARD:-}" in
-"") folders="$(go list ./... | grep '/requirements$')" ;;
+"") folders="$(go list ./... | grep -E '/requirements(/|$)')" ;;
 checks) folders="$(scripts/requirement-shard.sh checks "${REQUIREMENT_CHECKS:-}" ${REQUIREMENT_CHECK_SHARE:+"$REQUIREMENT_CHECK_SHARE"})" ;;
 *)
   folders=./requirements
