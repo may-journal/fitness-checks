@@ -1,0 +1,259 @@
+A code view whose record field and save signature disagree with the Go source.
+-- go.mod --
+module example.com/app
+
+go 1.26
+-- src/cmd/service/main.go --
+package main
+
+import "example.com/app/src/store"
+
+func main() { store.Save("first") }
+-- src/store/store.go --
+package store
+
+// Record is one saved record.
+type Record struct {
+	ID string
+}
+
+// Save writes one record.
+func Save(id string) Record {
+	return Record{ID: id}
+}
+-- src/store/store_test.go --
+package store
+
+import "testing"
+
+func Test0001_1(t *testing.T) {
+	if Save("a").ID != "a" {
+		t.Fatal("wrong")
+	}
+}
+-- docs/requirements/0001-open.md --
+# 0001 Open
+
+## Why
+
+I open the app.
+
+## Measurement
+
+opens
+-
+tries
+
+## Requirements
+
+1. Starts
+   1. GIVEN User opens the app
+      1. WHEN it starts
+         1. THEN it opens
+-- docs/architecture/01-system-context.md --
+# System Context
+
+```mermaid
+C4Context
+    title Records
+
+    Person(user, "1 User")
+    System(app, "2 Records app", "Saves the records a user sends.")
+
+    Rel(user, app, "A")
+
+    UpdateElementStyle(user, $bgColor="#334155", $borderColor="#1e293b", $fontColor="#ffffff")
+    UpdateElementStyle(app, $bgColor="#1d4ed8", $borderColor="#1e3a8a", $fontColor="#ffffff")
+```
+
+```mermaid
+C4Context
+    title Legend
+
+    Person(p, "Person", "Human or agent actor")
+    System(s, "System", "Software we own")
+
+    UpdateElementStyle(p, $bgColor="#334155", $borderColor="#1e293b", $fontColor="#ffffff")
+    UpdateElementStyle(s, $bgColor="#1d4ed8", $borderColor="#1e3a8a", $fontColor="#ffffff")
+```
+
+Numbers on nodes and letters on arrows match the callout table.
+
+| #   | Description                       | Why                                      |
+| --- | --------------------------------- | ---------------------------------------- |
+| 1   | The person who keeps records.     | Requirements name this actor in a Given. |
+| 2   | The product this repo builds.     | The boundary the other views break down. |
+| A   | The user sends a record to save.  | The main way in.                         |
+-- docs/architecture/02-containers.md --
+# Containers
+
+```mermaid
+C4Container
+    title Records
+
+    Person(user, "1 User")
+
+    System_Boundary(app, "2 Records app") {
+        Container(service, "3 Service", "Go", "src/cmd/service")
+    }
+
+    Rel(user, service, "A")
+
+    UpdateElementStyle(user, $bgColor="#334155", $borderColor="#1e293b", $fontColor="#ffffff")
+    UpdateElementStyle(service, $bgColor="#0f766e", $borderColor="#115e59", $fontColor="#ffffff")
+```
+
+```mermaid
+C4Container
+    title Legend
+
+    Person(p, "Person", "Human or agent actor")
+    System_Boundary(b, "System boundary") {
+        Container(c, "Container", "Tech", "Runnable or deployable unit")
+    }
+
+    UpdateElementStyle(p, $bgColor="#334155", $borderColor="#1e293b", $fontColor="#ffffff")
+    UpdateElementStyle(c, $bgColor="#0f766e", $borderColor="#115e59", $fontColor="#ffffff")
+```
+
+Numbers on nodes and letters on arrows match the callout table.
+
+| #   | Description                            | Why                                     |
+| --- | -------------------------------------- | --------------------------------------- |
+| 1   | The person from the system context.    | Every run starts with this actor.       |
+| 2   | The product boundary.                  | Everything inside it ships from here.   |
+| 3   | The service, built from `src/cmd/service`. | One unit per runtime or shipped binary. |
+| A   | The user runs the service.             | The main way in.                        |
+-- docs/architecture/03-components.md --
+# Components
+
+```mermaid
+C4Component
+    title Service
+
+    Person(user, "1 User")
+
+    Container_Boundary(service, "2 Service (src/cmd/service)") {
+        Component(entry, "3 Entry", "Go", "src/cmd/service")
+        Component(store, "4 Store", "Go", "src/store")
+    }
+
+    Rel(user, entry, "A")
+    Rel(entry, store, "B")
+
+    UpdateElementStyle(user, $bgColor="#334155", $borderColor="#1e293b", $fontColor="#ffffff")
+    UpdateElementStyle(entry, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
+    UpdateElementStyle(store, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
+```
+
+```mermaid
+C4Component
+    title Legend
+
+    Person(p, "Person", "Human or agent actor")
+    Container_Boundary(cb, "Container boundary") {
+        Component(c, "Component", "Tech", "Logical unit")
+    }
+
+    UpdateElementStyle(p, $bgColor="#334155", $borderColor="#1e293b", $fontColor="#ffffff")
+    UpdateElementStyle(c, $bgColor="#b45309", $borderColor="#92400e", $fontColor="#ffffff")
+```
+
+Numbers on nodes and letters on arrows match the callout table.
+
+| #   | Description                             | Why                               |
+| --- | --------------------------------------- | --------------------------------- |
+| 1   | The user who calls the entry.           | Every run starts with this actor. |
+| 2   | The service container.                  | Its components split its sources. |
+| 3   | The entry point in `src/cmd/service`.   | It takes the user's request.      |
+| 4   | The store in `src/store`.               | It keeps records for the entry.   |
+| A   | The user calls the entry.               | The main way in.                  |
+| B   | The entry saves through the store, see [main.go](../../src/cmd/service/main.go#L3). | One place writes records. |
+-- docs/architecture/04-code.md --
+# Code
+
+```mermaid
+classDiagram
+    class Record["1 store.Record"] {
+        +ID: int
+    }
+    class save["2 store.Save(id int) Record"]
+
+    save --> Record : A
+
+    style Record fill:#6d28d9,stroke:#4c1d95,color:#ffffff
+    style save fill:#6d28d9,stroke:#4c1d95,color:#ffffff
+```
+
+```mermaid
+classDiagram
+    class Example {
+        +property
+        +method()
+    }
+    class Parent
+    class Child
+    Parent <|-- Child : inherits
+    Parent --> Child : uses
+
+    style Example fill:#6d28d9,stroke:#4c1d95,color:#ffffff
+    style Parent fill:#6d28d9,stroke:#4c1d95,color:#ffffff
+    style Child fill:#6d28d9,stroke:#4c1d95,color:#ffffff
+```
+
+Numbers on classes and letters on relationships match the callout table.
+
+| #   | Description                                          | Why                               |
+| --- | ---------------------------------------------------- | --------------------------------- |
+| 1   | One saved record, in [store.go](../../src/store/store.go). | The type every store call shares. |
+| 2   | Writes one record, in [store.go](../../src/store/store.go).  | The only write path.              |
+| A   | Save returns the record it writes.                   | The call the code makes.          |
+-- docs/architecture/05-user-journey.md --
+# User Journey
+
+## Legend
+
+```mermaid
+flowchart TB
+    subgraph types["Node types"]
+        persona((1 Persona)):::persona
+        screen[2 Screen]:::screen
+        action(3 Action):::action
+    end
+
+    classDef persona fill:#eef2ff,stroke:#6366f1,color:#312e81,stroke-width:2px
+    classDef screen fill:#f8fafc,stroke:#64748b,color:#1e293b,stroke-width:2px
+    classDef action fill:#fff7ed,stroke:#f97316,color:#9a3412,stroke-width:2px
+```
+
+Numbers match the callout table.
+
+| #   | Description | Why                                   |
+| --- | ----------- | ------------------------------------- |
+| 1   | Persona     | A person the system context declares. |
+| 2   | Screen      | What the person sees.                 |
+| 3   | Action      | What the person does.                 |
+
+## Journey
+
+```mermaid
+flowchart TB
+    user((1 User)):::persona
+    open(2 Open the app<br/>Req 0001):::action
+    saved[3 Record saved<br/>Req 0001]:::screen
+
+    user --> open
+    open --> saved
+
+    classDef persona fill:#eef2ff,stroke:#6366f1,color:#312e81,stroke-width:2px
+    classDef screen fill:#f8fafc,stroke:#64748b,color:#1e293b,stroke-width:2px
+    classDef action fill:#fff7ed,stroke:#f97316,color:#9a3412,stroke-width:2px
+```
+
+Numbers match the callout table.
+
+| #   | Description          | Type    | Why                                |
+| --- | -------------------- | ------- | ---------------------------------- |
+| 1   | The user.            | Persona | Same person as the system context. |
+| 2   | Opens the app.       | Action  | The first step of every visit.     |
+| 3   | The record is saved. | Screen  | What the user came to do.          |

@@ -1,0 +1,49 @@
+A Go module whose go.work file uses two folders that hold no go.mod.
+-- go.mod --
+module example.com/sums
+
+go 1.22
+-- tools/go.work --
+go 1.22
+
+use ./lint
+use ./gen
+-- test/sub.go --
+// Package sums adds numbers.
+package sums
+
+// Sub returns a less b.
+func Sub(a, b int) int {
+	return a - b
+}
+-- test/sums_test.go --
+package sums
+
+import "testing"
+
+func Test0001_1(t *testing.T) {
+	if Sub(3, 1) != 2 {
+		t.Fatal("wrong")
+	}
+}
+-- docs/requirements/0001-adds-numbers.md --
+# 0001 Adds Numbers
+
+## Why
+
+I can add two numbers without doing it by hand.
+
+## Measurement
+
+sums that are right
+
+-
+
+sums asked for
+
+## Requirements
+
+1. Adds pair 1
+   1. GIVEN two numbers
+      1. WHEN I add them
+         1. THEN I get their sum

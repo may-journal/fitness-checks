@@ -1,0 +1,13 @@
+A Node workspace root whose two workspace patterns match no package folder.
+-- .nvmrc --
+22
+-- package.json --
+{
+  "name": "shop",
+  "private": true,
+  "workspaces": ["packages/*", "apps/*"]
+}
+-- README.md --
+# Shop
+
+A workspace for the shop packages.
