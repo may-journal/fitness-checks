@@ -1,0 +1,62 @@
+Two requirements have no test, since the test file covers only the first.
+-- go.mod --
+module example.com/sums
+
+go 1.22
+-- test/sums.go --
+// Package sums adds numbers.
+package sums
+
+// Twice returns a doubled.
+func Twice(a int) int {
+	return a * 2
+}
+
+// Sub returns a less b.
+func Sub(a, b int) int {
+	return a - b
+}
+
+// Neg returns a with its sign flipped.
+func Neg(a int) int {
+	return -a
+}
+-- test/sums_test.go --
+package sums
+
+import "testing"
+
+func Test0001_1(t *testing.T) {
+	if Twice(3) != 6 {
+		t.Fatal("wrong")
+	}
+}
+-- docs/requirements/0001-adds-numbers.md --
+# 0001 Adds Numbers
+
+## Why
+
+I can add two numbers without doing it by hand.
+
+## Measurement
+
+sums that are right
+
+-
+
+sums asked for
+
+## Requirements
+
+1. Doubles pair 1
+   1. GIVEN a number
+      1. WHEN I double it
+         1. THEN I get its double
+2. Subtracts pair 2
+   1. GIVEN two numbers
+      1. WHEN I subtract them
+         1. THEN I get their difference
+3. Negates pair 3
+   1. GIVEN a number
+      1. WHEN I negate it
+         1. THEN I get its opposite

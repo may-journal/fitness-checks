@@ -1,0 +1,9 @@
+Build output sits in the dist folder, tracked and not ignored.
+-- dist/notes.json --
+{"built": "notes"}
+-- dist/list.json --
+{"built": "list"}
+-- README.md --
+# Notes
+
+Two data files that a build wrote.

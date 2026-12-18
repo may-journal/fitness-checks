@@ -1,0 +1,7 @@
+The repo's requirement test command fails two tests.
+-- .fitnessrc.json --
+{"requirements": {"testCommand": "printf '%s\\n' '--- FAIL: Test0001_1 (0.00s)' '--- FAIL: Test0001_2 (0.00s)' FAIL; exit 1"}}
+-- README.md --
+# Tests
+
+A repo whose requirement tests fail.

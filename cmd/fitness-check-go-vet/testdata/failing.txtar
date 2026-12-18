@@ -1,0 +1,66 @@
+Two Go files hold code vet rejects: dead code after a return and a copied lock.
+-- go.mod --
+module example.com/sums
+
+go 1.22
+-- test/twice.go --
+// Package sums adds numbers.
+package sums
+
+// Twice returns a doubled.
+func Twice(a int) int {
+	return a * 2
+	a = 0
+	return a
+}
+-- test/count.go --
+package sums
+
+import "sync"
+
+// Counter counts under a lock.
+type Counter struct {
+	mu sync.Mutex
+	n  int
+}
+
+// Total returns the count of a copy of c.
+func Total(c Counter) int {
+	return c.n
+}
+
+// Copy returns a copy of c.
+func Copy(c *Counter) Counter {
+	return *c
+}
+-- test/sums_test.go --
+package sums
+
+import "testing"
+
+func Test0001_1(t *testing.T) {
+	if Twice(3) != 6 {
+		t.Fatal("wrong")
+	}
+}
+-- docs/requirements/0001-adds-numbers.md --
+# 0001 Adds Numbers
+
+## Why
+
+I can add two numbers without doing it by hand.
+
+## Measurement
+
+sums that are right
+
+-
+
+sums asked for
+
+## Requirements
+
+1. Adds pair 1
+   1. GIVEN two numbers
+      1. WHEN I add them
+         1. THEN I get their sum

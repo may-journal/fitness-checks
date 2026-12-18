@@ -1,0 +1,7 @@
+The repo's own Debug build command fails with two compile errors.
+-- .fitnessrc.json --
+{"compile": {"debug": "echo 'main.c:3: error: use of undeclared name a'; echo 'main.c:9: error: use of undeclared name b'; exit 1"}}
+-- README.md --
+# Build
+
+A repo whose build command fails.

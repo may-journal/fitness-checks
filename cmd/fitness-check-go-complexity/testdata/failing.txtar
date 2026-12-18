@@ -1,0 +1,81 @@
+Two functions in a small Go module that branch more than five times.
+-- go.mod --
+module example.com/sums
+
+go 1.22
+-- test/grade.go --
+// Package sums grades numbers.
+package sums
+
+// Grade names a score.
+func Grade(a int) string {
+	if a < 0 {
+		return "none"
+	}
+	if a < 10 {
+		return "low"
+	}
+	if a < 20 {
+		return "mid"
+	}
+	if a < 30 {
+		return "high"
+	}
+	if a < 40 {
+		return "top"
+	}
+	return "max"
+}
+-- test/sign.go --
+package sums
+
+// Sign names the sign of a.
+func Sign(a int) string {
+	if a < 0 {
+		return "minus"
+	}
+	if a == 0 {
+		return "zero"
+	}
+	if a == 1 {
+		return "one"
+	}
+	if a == 2 {
+		return "two"
+	}
+	if a == 3 {
+		return "three"
+	}
+	return "plus"
+}
+-- test/sums_test.go --
+package sums
+
+import "testing"
+
+func Test0001_1(t *testing.T) {
+	if Grade(5) != "low" || Sign(-1) != "minus" {
+		t.Fatal("wrong")
+	}
+}
+-- docs/requirements/0001-names-numbers.md --
+# 0001 Names Numbers
+
+## Why
+
+I can name a number without looking it up.
+
+## Measurement
+
+names that are right
+
+-
+
+names asked for
+
+## Requirements
+
+1. Names pair 1
+   1. GIVEN a number
+      1. WHEN I name it
+         1. THEN I get its name

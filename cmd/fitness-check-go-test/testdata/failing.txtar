@@ -1,0 +1,60 @@
+Two tests in a small Go module fail.
+-- go.mod --
+module example.com/sums
+
+go 1.22
+-- test/sums.go --
+// Package sums adds numbers.
+package sums
+
+// Twice returns a doubled.
+func Twice(a int) int {
+	return a + 2
+}
+
+// Sub returns a less b.
+func Sub(a, b int) int {
+	return b - a
+}
+-- test/sums_test.go --
+package sums
+
+import "testing"
+
+func Test0001_1(t *testing.T) {
+	if Twice(3) != 6 {
+		t.Fatal("twice is wrong")
+	}
+}
+
+func Test0001_2(t *testing.T) {
+	if Sub(3, 1) != 2 {
+		t.Fatal("sub is wrong")
+	}
+}
+-- docs/requirements/0001-adds-numbers.md --
+# 0001 Adds Numbers
+
+## Why
+
+I can add two numbers without doing it by hand.
+
+## Measurement
+
+sums that are right
+
+-
+
+sums asked for
+
+## Requirements
+
+1. Adds pair 1
+   1. GIVEN two numbers
+      1. WHEN I add them
+         1. THEN I get their sum
+
+2. Subtracts pair 2
+   1. GIVEN two numbers
+      1. WHEN I subtract them
+         1. THEN I get their difference

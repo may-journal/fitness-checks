@@ -1,0 +1,27 @@
+A pull request has two review bugs, and no reply names a test or clears either one.
+-- .fitness-example.json --
+{
+  "env": ["GITHUB_EVENT_PATH=event.json"],
+  "standIns": {
+    "gh": [
+      {
+        "match": ["repos/may-journal/app/pulls/41/comments"],
+        "stdout": "{\"id\":1,\"body\":\"Important: Add subtracts.\\n\\n<!-- fitness:review-bug -->\",\"path\":\"adder.go\",\"line\":5,\"original_line\":5,\"user\":\"reviewer\",\"original_commit_id\":\"\",\"html_url\":\"https://github.com/may-journal/app/pull/41#discussion_r1\"}\n{\"id\":2,\"body\":\"Important: Sub adds.\\n\\n<!-- fitness:review-bug -->\",\"path\":\"adder.go\",\"line\":9,\"original_line\":9,\"user\":\"reviewer\",\"original_commit_id\":\"\",\"html_url\":\"https://github.com/may-journal/app/pull/41#discussion_r2\"}\n"
+      },
+      {
+        "match": ["repos/may-journal/app/pulls/41", ".base.ref"],
+        "stdout": "{\"author\":\"author\",\"base\":\"main\"}\n"
+      }
+    ]
+  }
+}
+-- .git/HEAD --
+ref: refs/heads/main
+-- .git/refs/remotes/origin/main --
+ref: refs/heads/main
+-- event.json --
+{"number": 41, "repository": {"full_name": "may-journal/app"}}
+-- README.md --
+# Adder
+
+Two small functions that a review found wrong.

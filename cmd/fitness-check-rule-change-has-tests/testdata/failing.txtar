@@ -1,0 +1,101 @@
+The commit adds a sync file with two rules, and no test calls either one.
+-- .fitness-example.json --
+{"message": "feat(sums): add sync rules", "env": ["FITNESS_INTERNAL_HOOK=pre-commit"], "staged": ["test/sync.go", "test/sync_test.go", "docs/requirements/0002-syncs-titles.md", "changelog/2026-12-18-1200-sync-rules.md"]}
+-- .git/HEAD --
+ref: refs/heads/main
+-- .git/refs/remotes/origin/main --
+ref: refs/heads/main
+-- go.mod --
+module example.com/sums
+
+go 1.22
+-- test/twice.go --
+// Package sums adds numbers.
+package sums
+
+// Twice returns a doubled.
+func Twice(a int) int {
+	return a * 2
+}
+-- test/twice_test.go --
+package sums
+
+import "testing"
+
+func Test0001_1(t *testing.T) {
+	if Twice(3) != 6 {
+		t.Fatal("wrong")
+	}
+}
+-- docs/requirements/0001-adds-numbers.md --
+# 0001 Adds Numbers
+
+## Why
+
+I can add two numbers without doing it by hand.
+
+## Measurement
+
+sums that are right
+
+-
+
+sums asked for
+
+## Requirements
+
+1. Adds pair 1
+   1. GIVEN two numbers
+      1. WHEN I add them
+         1. THEN I get their sum
+-- test/sync.go --
+package sums
+
+// MergeTitles keeps the local title.
+func MergeTitles(local, remote string) string {
+	return local
+}
+
+// KeepNewest keeps the newer of two edits.
+func KeepNewest(a, b int) int {
+	return max(a, b)
+}
+-- test/sync_test.go --
+package sums
+
+import "testing"
+
+func Test0002_1(t *testing.T) {
+	if Twice(4) != 8 {
+		t.Fatal("wrong")
+	}
+}
+-- docs/requirements/0002-syncs-titles.md --
+# 0002 Syncs Titles
+
+## Why
+
+I can edit a title on two devices and keep one title.
+
+## Measurement
+
+titles that stay one
+
+-
+
+titles edited
+
+## Requirements
+
+1. Titles sync pair 1
+   1. GIVEN a title edited on two devices
+      1. WHEN the devices sync
+         1. THEN I keep one title
+-- changelog/2026-12-18-1200-sync-rules.md --
+### 2026.12.18.1200
+
+> A title edited on two devices keeps one title.
+
+- Feat: sync rules merge titles and keep the newest edit.
+- Test: a twice test runs beside the sync rules.
+- Docs: a requirement says titles keep one value.
