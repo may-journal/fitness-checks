@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the check a release tag names for four platforms, stripped, into a tar and gzip with checksums, plus <tag>.describe.json.
+# Builds the check a release tag names for four platforms, stripped, into a tar and gzip with checksums, plus <tag>.describe.json and <tag>.failing.txtar.
 # Usage: scripts/release-build.sh <tag> <out-dir>, with archives named <tag>-<os>-<arch>.
 # cspell:ignore trimpath buildvcs ldflags
 set -eu

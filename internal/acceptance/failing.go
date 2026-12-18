@@ -74,7 +74,21 @@ func LoadFailing(path string) (Failing, error) {
 			return Failing{}, fmt.Errorf("%s: %s: %w", path, ManifestName, err)
 		}
 	}
-	return ex, nil
+	return ex, ex.complete(path)
+}
+
+// complete fails when the manifest names a file the archive at path lacks.
+func (ex Failing) complete(path string) error {
+	named := slices.Concat(ex.Staged, []string{ex.Blob})
+	for _, c := range ex.Commits {
+		named = append(named, c.Files...)
+	}
+	for _, name := range named {
+		if _, ok := ex.Files[name]; name != "" && !ok {
+			return fmt.Errorf("%s: %s names %s, which the archive does not hold", path, ManifestName, name)
+		}
+	}
+	return nil
 }
 
 // Report is the part of a `fitness --json` report a failing example reads.
@@ -128,8 +142,8 @@ func (ex Failing) repo(t *testing.T) string {
 	return repo
 }
 
-// commitAll makes ex's earlier commits, then one of every file left that is
-// neither staged nor the blob.
+// commitAll makes ex's earlier commits, then the last of every file left
+// that is neither staged nor the blob. A set message always makes it.
 func (ex Failing) commitAll(t *testing.T, repo string) {
 	t.Helper()
 	placed := []string{ex.Blob}
@@ -138,7 +152,7 @@ func (ex Failing) commitAll(t *testing.T, repo string) {
 		placed = append(placed, c.Files...)
 	}
 	rest := ex.split(func(name string) bool { return !slices.Contains(placed, name) && !slices.Contains(ex.Staged, name) })
-	if len(ex.Commits) == 0 || len(rest) > 0 {
+	if len(ex.Commits) == 0 || len(rest) > 0 || ex.Message != "" {
 		Commit(t, repo, rest, cmp.Or(ex.Message, "docs(readme): add readme"))
 	}
 }

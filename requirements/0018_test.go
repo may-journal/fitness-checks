@@ -49,12 +49,21 @@ func Test0018_1(t *testing.T) {
 		}},
 		{"0018.1.3 a check that stops at its first finding fails its example once", func(t *testing.T) {
 			t.Parallel()
+			folders := exampleFolders(t)
+			for check := range firstFindingOnly {
+				if _, ok := folders[check]; !ok {
+					t.Errorf("%s is listed as stopping at one finding, but cmd holds no such check", check)
+				}
+			}
 			eachExample(t, func(check string) bool { return firstFindingOnly[check] != "" }, 1)
 		}},
 		{"0018.1.4 a check with no example says why", func(t *testing.T) {
 			t.Parallel()
 			folders := exampleFolders(t)
 			for check := range noExample {
+				if _, ok := folders[check]; !ok {
+					t.Errorf("%s is listed with no example, but cmd holds no such check", check)
+				}
 				if _, err := os.Stat(folders[check]); err == nil {
 					t.Errorf("%s ships %s, so it no longer belongs with the checks that cannot have one", check, failingExample)
 				}
@@ -87,6 +96,11 @@ func eachExample(t *testing.T, picked func(string) bool, least int) {
 			t.Parallel()
 			ex, err := acceptance.LoadFailing(path)
 			mustDo(t, err)
+			for name := range ex.StandIns {
+				if !slices.Contains(standIns, name) {
+					t.Fatalf("%s stands in for %s, which this test binary cannot answer as", check, name)
+				}
+			}
 			out, report := acceptance.RunFailing(t, check, ex)
 			judgeFailing(t, check, least, out, report)
 		})
