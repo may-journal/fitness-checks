@@ -1,0 +1,24 @@
+A pull request titled as a fix changes the adder but adds or changes no test.
+-- .fitness-example.json --
+{
+  "commits": [{"message": "docs(readme): add readme", "files": ["README.md", "event.json"]}],
+  "message": "fix(adder): add instead of subtract",
+  "origin": true,
+  "env": ["GITHUB_EVENT_PATH=event.json"],
+  "standIns": {
+    "gh": [
+      {
+        "match": ["repos/may-journal/app/pulls/41"],
+        "stdout": "{\"title\":\"fix(adder): add instead of subtract\",\"body\":\"\",\"base\":\"main\"}\n"
+      }
+    ]
+  }
+}
+-- README.md --
+# Adder
+
+A small function that adds two numbers.
+-- event.json --
+{"number": 41, "repository": {"full_name": "may-journal/app"}}
+-- adder.json --
+{"sum": "a + b"}

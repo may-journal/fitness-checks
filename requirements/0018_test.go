@@ -16,6 +16,7 @@ const failingExample = "testdata/failing.txtar"
 // firstFindingOnly are the checks that stop at their first finding, so one
 // finding is all their example can show.
 var firstFindingOnly = map[string]string{
+	"fix-has-failing-test": "it judges one pull request and gives one finding",
 	"node-version":         "it reads one .nvmrc and judges one running Node",
 	"no-inline-scripts":    "it gives one reason per Bash command",
 	"release-changelog":    "it stops at the first disagreement between the manifest and version.txt",
