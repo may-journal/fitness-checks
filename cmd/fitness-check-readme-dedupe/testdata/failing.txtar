@@ -1,0 +1,13 @@
+A README that holds a code block and a heading no check needs.
+-- README.md --
+# Notes
+
+A small notes app.
+
+```
+make
+```
+
+## Tips
+
+Save often.

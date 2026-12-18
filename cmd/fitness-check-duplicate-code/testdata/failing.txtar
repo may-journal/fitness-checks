@@ -1,0 +1,81 @@
+Two sources that hold the same long run of statements.
+-- README.md --
+# Notes
+
+A small notes app.
+-- go.mod --
+module example.com/notes
+
+go 1.22
+-- test/a.go --
+// Package notes keeps notes.
+package notes
+
+// Total scales the size of the notes.
+func Total(a int) int {
+	v0 := a + 1
+	v1 := v0*3 + a - 1
+	v2 := v1*4 + a - 2
+	v3 := v2*5 + a - 3
+	v4 := v3*6 + a - 4
+	v5 := v4*7 + a - 5
+	v6 := v5*8 + a - 6
+	v7 := v6*9 + a - 7
+	v8 := v7*10 + a - 8
+	v9 := v8*11 + a - 9
+	v10 := v9*12 + a - 10
+	v11 := v10*13 + a - 11
+	v12 := v11*14 + a - 12
+	return v12
+}
+-- test/b.go --
+package notes
+
+// Count scales the size of the pages.
+func Count(a int) int {
+	v0 := a + 1
+	v1 := v0*3 + a - 1
+	v2 := v1*4 + a - 2
+	v3 := v2*5 + a - 3
+	v4 := v3*6 + a - 4
+	v5 := v4*7 + a - 5
+	v6 := v5*8 + a - 6
+	v7 := v6*9 + a - 7
+	v8 := v7*10 + a - 8
+	v9 := v8*11 + a - 9
+	v10 := v9*12 + a - 10
+	v11 := v10*13 + a - 11
+	v12 := v11*14 + a - 12
+	return v12
+}
+-- test/notes_test.go --
+package notes
+
+import "testing"
+
+func Test0001_1(t *testing.T) {
+	if Total(1) != Count(1) {
+		t.Fatal("wrong")
+	}
+}
+-- docs/requirements/0001-scales-sizes.md --
+# 0001 Scales Sizes
+
+## Why
+
+I can scale a size without doing it by hand.
+
+## Measurement
+
+sizes that are right
+
+-
+
+sizes asked for
+
+## Requirements
+
+1. Scales size 1
+   1. GIVEN a size
+      1. WHEN I scale it
+         1. THEN I get the same size either way

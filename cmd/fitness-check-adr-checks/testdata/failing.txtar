@@ -1,0 +1,19 @@
+Two local checks whose README links no ADR issue.
+-- README.md --
+# Notes
+
+A small notes app.
+-- fitness/adr-0001/README.md --
+# Small files
+
+Keeps every Markdown file small.
+-- fitness/adr-0001/check --
+#!/bin/sh
+echo '{"ok": true, "errors": [], "filesChecked": 1}'
+-- fitness/adr-0002/README.md --
+# Short lines
+
+Keeps every line short.
+-- fitness/adr-0002/check --
+#!/bin/sh
+echo '{"ok": true, "errors": [], "filesChecked": 1}'

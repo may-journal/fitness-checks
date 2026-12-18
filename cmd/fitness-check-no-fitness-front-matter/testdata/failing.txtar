@@ -1,0 +1,19 @@
+Two READMEs whose front matter still holds fitnessFunctions or relatedConfigurations.
+-- README.md --
+---
+title: Notes
+fitnessFunctions:
+  - readme
+---
+# Notes
+
+A small notes app.
+-- tests/README.md --
+---
+title: Tests
+relatedConfigurations:
+  - config
+---
+# Tests
+
+How the tests run.

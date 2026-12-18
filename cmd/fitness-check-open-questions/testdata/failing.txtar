@@ -1,0 +1,13 @@
+A doc that lists open questions under a heading and a label line.
+-- README.md --
+# Sync
+
+Notes sync between phones.
+-- tests/sync.md --
+# Sync
+
+## Open Questions
+
+- Which store wins?
+
+Questions for the owner: when do we ship?

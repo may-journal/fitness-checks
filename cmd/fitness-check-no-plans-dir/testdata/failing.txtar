@@ -1,0 +1,13 @@
+Two plan files kept in the repo: a plans folder and a file named like a plan.
+-- README.md --
+# Notes
+
+A small notes app.
+-- tests/plans/launch.md --
+# Launch
+
+Ship it in May.
+-- tests/search-plan.md --
+# Search
+
+Add search next.

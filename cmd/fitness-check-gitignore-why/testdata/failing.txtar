@@ -1,0 +1,8 @@
+A gitignore whose patterns have no comment above them.
+-- README.md --
+# Notes
+
+A small notes app.
+-- .gitignore --
+node_modules/
+dist/

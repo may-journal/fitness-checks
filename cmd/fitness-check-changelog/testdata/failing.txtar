@@ -1,0 +1,23 @@
+Two changelog entries: one has two headings, one has an undated heading.
+-- README.md --
+# Notes
+
+A small notes app.
+-- changelog/2026-10-11-1000-two-headings.md --
+### 2026.10.11.1000
+
+- Fix: one.
+- Fix: two.
+- Fix: three.
+
+### 2026.10.11.1100
+
+- Fix: four.
+- Fix: five.
+- Fix: six.
+-- changelog/2026-10-11-1200-undated.md --
+### Added
+
+- Feat: one.
+- Fix: two.
+- Docs: three.

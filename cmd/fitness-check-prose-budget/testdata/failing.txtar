@@ -1,0 +1,13 @@
+Two docs whose paragraph holds five sentences, one more than the budget.
+-- README.md --
+# Notes
+
+A small notes app.
+-- CHANGELOG.md --
+# Changelog
+
+Notes save very fast today. Notes sync very fast today. Notes search very fast today. Notes share very fast today. Notes export very fast today.
+-- .github/guide.md --
+# Sync
+
+Sync runs every day here. Sync runs offline just fine. Sync runs quietly in background. Sync runs safely on phones. Sync runs twice each night.

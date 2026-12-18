@@ -1,0 +1,9 @@
+A doc with two misspelled words. cspell:ignore recieve seperate
+-- README.md --
+# Notes
+
+A small notes app.
+-- tests/notes.md --
+# Notes
+
+We recieve notes and seperate them by day.

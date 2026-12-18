@@ -1,0 +1,13 @@
+Two CLAUDE.md files, where agent instructions belong in AGENTS.md alone.
+-- README.md --
+# Notes
+
+A small notes app.
+-- tests/CLAUDE.md --
+# Agents
+
+Run the tests first.
+-- .github/CLAUDE.md --
+# Agents
+
+Open a pull request.

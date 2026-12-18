@@ -1,0 +1,11 @@
+A doc with two em dashes.
+-- README.md --
+# Notes
+
+A small notes app.
+-- tests/notes.md --
+# Notes
+
+Notes sync fast — even on a slow line.
+
+Notes stay local — until you share them.

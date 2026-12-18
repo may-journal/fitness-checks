@@ -1,0 +1,33 @@
+Two decision records kept as files, not as ADR issues.
+-- README.md --
+# Notes
+
+A small notes app.
+-- tests/one.md --
+# ADR 1: Use SQLite
+
+## Context
+
+Notes need local storage.
+
+## Decision
+
+Use SQLite.
+
+## Consequences
+
+Backups copy one file.
+-- tests/two.md --
+# ADR 2: Sync daily
+
+## Context
+
+Phones go offline.
+
+## Decision
+
+Sync once a day.
+
+## Consequences
+
+Edits can wait a day.

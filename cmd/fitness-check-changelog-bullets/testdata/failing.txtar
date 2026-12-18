@@ -1,0 +1,10 @@
+A changelog entry with too few bullets and bullets that start with no type.
+-- README.md --
+# Notes
+
+A small notes app.
+-- changelog/2026-10-11-1000-search.md --
+### 2026.10.11.1000
+
+- Added search.
+- Feat: show results.
