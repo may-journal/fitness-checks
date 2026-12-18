@@ -87,7 +87,7 @@ func Test0001_1(t *testing.T) {
 	t.Run("0001.1.3 a test that fails on the head fails naming it", func(t *testing.T) {
 		t.Parallel()
 		out, code, _ := judged(t, fixing(t, sums, broken), fixTitle, "")
-		acceptance.Sees(t, out, code, 1, "changes `TestAddBroken` in adder_test.go, which does not pass on this branch")
+		acceptance.Sees(t, out, code, 1, "changes `TestAddBroken` in adder_test.go, which failed on this branch")
 	})
 	t.Run("0001.1.4 a test that does not build on the base fails", func(t *testing.T) {
 		t.Parallel()
@@ -116,7 +116,7 @@ func Test0001_3(t *testing.T) {
 	})
 	t.Run("0001.3.2 an opt-out with no reason fails", func(t *testing.T) {
 		t.Parallel()
-		out, code, _ := judged(t, pull(t, map[string]string{"adder.go": fixed}), fixTitle, "No failing test:\n")
+		out, code, _ := judged(t, pull(t, map[string]string{"adder.go": fixed}), fixTitle, "No failing test:\nFixes the sum.\n")
 		acceptance.Sees(t, out, code, 1, "adds or changes no Go test")
 	})
 }

@@ -19,13 +19,13 @@ func main() {
 	program.Main(docSource, checkkit.Check{Describe: d, Run: run})
 }
 
-// fixTitle is the start of a fix PR's title: `fix`, an optional scope, an
-// optional `!`, then a colon.
-var fixTitle = regexp.MustCompile(`^fix(\([^)]*\))?!?:`)
+// fixTitle is the start of a fix PR's title in any case: `fix`, an optional
+// scope and `!`, then a colon.
+var fixTitle = regexp.MustCompile(`(?i)^fix *(\([^)]*\))? *!? *:`)
 
 // optOut is a description line that excuses a fix PR from the test:
 // `No failing test:` and a reason of at least two words.
-var optOut = regexp.MustCompile(`(?im)^\s*no failing test:\s*\S+\s+\S+`)
+var optOut = regexp.MustCompile(`(?im)^[ \t]*no failing test:[ \t]*\S+[ \t]+\S`)
 
 // fix ends every failure with the two ways to clear it.
 const fix = "add or change a Go test that fails without the fix, or write `No failing test: <reason>` in the PR description"
