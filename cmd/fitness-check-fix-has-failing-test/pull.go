@@ -30,6 +30,9 @@ func prFrom(args []string) (pull, bool, error) {
 	if i := slices.Index(args, "--pr"); i >= 0 {
 		return flagPR(strings.Join(args[i+1:min(i+2, len(args))], ""))
 	}
+	if i := slices.IndexFunc(args, func(a string) bool { return strings.HasPrefix(a, "--pr=") }); i >= 0 {
+		return flagPR(strings.TrimPrefix(args[i], "--pr="))
+	}
 	pr := eventPR()
 	return pr, pr.Number > 0 && pr.Repo != "", nil
 }
