@@ -1,4 +1,4 @@
-// Command fitness-check-review-bug-has-test is documented in README.md.
+// Command fitness-check-fix-has-failing-test is documented in README.md.
 package main
 
 import _ "embed"
