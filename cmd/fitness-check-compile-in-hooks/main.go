@@ -1,12 +1,17 @@
-// cspell:ignore xcconfig xcscheme
+// cspell:ignore xcconfig xcscheme xcdatamodel
 
 package main
 
 import (
+	"fmt"
 	"os"
+	"regexp"
+	"slices"
+	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/config"
 	"github.com/may-journal/fitness-checks/internal/describe"
+	"github.com/may-journal/fitness-checks/internal/git"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 )
@@ -21,10 +26,12 @@ func main() {
 }
 
 // sourceFiles matches the files a build or a workflow parse reads. They are
-// the Go, TypeScript and Swift sources, manifests and projects, the
-// workflows, and the config.
-const sourceFiles = `\.(go|ts|tsx|mts|cts|swift|pbxproj|xcconfig|xcscheme|plist|ya?ml)$|` +
-	`(^|/)(go\.mod|go\.sum|package\.json|tsconfig[^/]*\.json|Package\.resolved|\.fitnessrc\.json)$`
+// the sources a default or a repo's own build compiles, their manifests and
+// projects, the workflows, and the config.
+const sourceFiles = `\.(go|[cm]?[jt]sx?|swift|m|mm|h|hpp|c|cc|cpp|java|kt|kts|rs|pbxproj|xcconfig|xcscheme|` +
+	`xcdatamodel|storyboard|xib|plist|entitlements|gradle|ya?ml)$|` +
+	`(^|/)(go\.mod|go\.sum|package\.json|package-lock\.json|tsconfig[^/]*\.json|Package\.resolved|pom\.xml|` +
+	`Cargo\.toml|Cargo\.lock|\.fitnessrc\.json)$`
 
 // run builds Debug in the commit hook. Any other run, such as the push
 // hook's, adds the Release build and the workflow parse.
@@ -56,10 +63,29 @@ func judge(root string, c compileConfig, commit bool) (verdict, error) {
 	} else {
 		v.add(built)
 	}
-	if !commit {
+	if commit {
+		v.notes = append(v.notes, unstagedNote(root)...)
+	} else {
 		v.add(parseWorkflows(root))
 	}
 	return v, nil
+}
+
+// unstagedNote says when the commit hook built sources the commit leaves
+// out. A build reads the working tree, where an unstaged change can hide or
+// cause an error the commit does not hold.
+func unstagedNote(root string) []string {
+	changed, err := git.Lines(root, "diff", "--name-only")
+	if err != nil {
+		return nil
+	}
+	re := regexp.MustCompile(sourceFiles)
+	changed = slices.DeleteFunc(changed, func(f string) bool { return !re.MatchString(f) })
+	if len(changed) == 0 {
+		return nil
+	}
+	return []string{fmt.Sprintf("the Debug build read unstaged changes to %s; stage or stash them to build what the commit holds",
+		strings.Join(changed[:min(len(changed), 3)], ", "))}
 }
 
 // planned are the builds a run calls for: Debug, and Release too outside the

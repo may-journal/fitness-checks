@@ -2,7 +2,9 @@ package requirements
 
 import (
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -62,11 +64,25 @@ func Test0001_1(t *testing.T) {
 		out, code := commit(t, repo, map[string]string{"adder.go": broken})
 		acceptance.Sees(t, out, code, 1, "Debug build: ./adder.go:5:13: undefined: missing")
 	})
-	t.Run("0001.1.2 a commit that compiles goes through", func(t *testing.T) {
+	t.Run("0001.1.2 a commit that compiles goes through and leaves no program", func(t *testing.T) {
 		t.Parallel()
 		repo := hooked(t, "")
-		out, code := commit(t, repo, map[string]string{"adder.go": strings.Replace(broken, "missing(b)", "b", 1)})
+		program := map[string]string{
+			"adder.go":      "package main\n\nfunc main() {}\n",
+			"adder_test.go": "package main\n\nimport \"testing\"\n\nfunc Test0001_1(t *testing.T) {}\n",
+		}
+		out, code := commit(t, repo, program)
 		acceptance.Sees(t, out, code, 0, "feat(adder): add more")
+		if _, err := os.Stat(filepath.Join(repo, "adder")); err == nil {
+			t.Errorf("the Debug build wrote the module's program into the repo\n%s", out)
+		}
+	})
+	t.Run("0001.1.3 an unstaged change the build read is named", func(t *testing.T) {
+		t.Parallel()
+		repo := hooked(t, "")
+		acceptance.Write(t, repo, map[string]string{"adder.go": strings.Replace(broken, "missing(b)", "b", 1)})
+		out, code := acceptance.User(t, repo, nil, "commit", "--allow-empty", "-m", "docs(readme): note the adder")
+		acceptance.Sees(t, out, code, 0, "the Debug build read unstaged changes to adder.go")
 	})
 }
 
@@ -122,20 +138,34 @@ func Test0001_4(t *testing.T) {
 	})
 }
 
+// fourteen is a build script that prints fourteen lines made by line and fails.
+func fourteen(t *testing.T, line string) (string, int) {
+	t.Helper()
+	script := ""
+	for i := 1; i <= 14; i++ {
+		script += "echo '" + fmt.Sprintf(line, i) + "'\n"
+	}
+	repo := compileRepo(t, `"debug": "sh build.sh"`)
+	acceptance.Commit(t, repo, map[string]string{"build.sh": script + "exit 2\n"}, "build(app): add build")
+	return atHook(t, repo, "pre-commit")
+}
+
 func Test0001_5(t *testing.T) {
 	t.Parallel()
-	t.Run("0001.5 a build with fourteen errors names the first ten and the command for the rest", func(t *testing.T) {
+	t.Run("0001.5.1 a build with fourteen errors names the first ten and the command for the rest", func(t *testing.T) {
 		t.Parallel()
-		many := ""
-		for i := 1; i <= 14; i++ {
-			many += fmt.Sprintf("echo 'app.ts(%d,1): error TS2304: Cannot find name x%d.'\n", i, i)
-		}
-		repo := compileRepo(t, `"debug": "sh build.sh"`)
-		acceptance.Commit(t, repo, map[string]string{"build.sh": many + "exit 2\n"}, "build(app): add build")
-		out, code := atHook(t, repo, "pre-commit")
+		out, code := fourteen(t, "app.ts(%d,1): error TS2304: Cannot find name x.")
 		acceptance.Sees(t, out, code, 1, "Debug build: app.ts(10,1): error TS2304", "Debug build: 4 more errors; run `sh build.sh` to see them all")
 		if strings.Contains(out, "app.ts(11,1)") {
 			t.Errorf("the check named more than the first ten errors:\n%s", out)
+		}
+	})
+	t.Run("0001.5.2 a build with no error line names its last ten lines", func(t *testing.T) {
+		t.Parallel()
+		out, code := fourteen(t, "step %d of the build")
+		acceptance.Sees(t, out, code, 1, "Debug build: step 14 of the build", "Debug build: step 5 of the build", "Debug build: 4 more lines")
+		if strings.Contains(out, "step 4 of") {
+			t.Errorf("the check named more than the last ten lines:\n%s", out)
 		}
 	})
 }

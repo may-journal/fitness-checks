@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -72,13 +71,14 @@ func debugBuilds(root, shell string) []build {
 }
 
 // releaseBuilds are the repo's Release builds: its own command, else each
-// language's default in each package root. Go builds one way, so it has none.
+// Swift default in each package root. Go builds one way, and a Node build
+// script writes its output into the tree, so neither has a default.
 func releaseBuilds(root, shell string) []build {
 	if b := configured(shell); b != nil {
 		return b
 	}
 	return eachRoot(root, func(dir string) []build {
-		return slices.Concat(npmBuild(root, dir), swiftBuild(root, dir, "Release"))
+		return swiftBuild(root, dir, "Release")
 	})
 }
 
@@ -106,12 +106,13 @@ func tool(dir string, argv ...string) build {
 	return b
 }
 
-// goBuild builds a Go module.
+// goBuild builds a Go module and discards its programs, since `go build`
+// writes a module's one program into the module otherwise.
 func goBuild(root, dir string) []build {
 	if !exists(root, dir, "go.mod") {
 		return nil
 	}
-	return []build{tool(dir, "go", "build", "./...")}
+	return []build{tool(dir, "go", "build", "-o", os.DevNull, "./...")}
 }
 
 // tscBuild type-checks a TypeScript project with the tsc its packages install.
@@ -125,21 +126,6 @@ func tscBuild(root, dir string) []build {
 		b.missing = "tsc is not installed; run npm install"
 	}
 	return []build{b}
-}
-
-// npmBuild runs a Node package's build script, when it has one.
-func npmBuild(root, dir string) []build {
-	raw, err := os.ReadFile(filepath.Join(root, dir, "package.json"))
-	if err != nil {
-		return nil
-	}
-	var manifest struct {
-		Scripts map[string]string `json:"scripts"`
-	}
-	if json.Unmarshal(raw, &manifest) != nil || manifest.Scripts["build"] == "" {
-		return nil
-	}
-	return []build{tool(dir, "npm", "run", "build")}
 }
 
 // runBuilds runs each build and fails on the first errors each prints.

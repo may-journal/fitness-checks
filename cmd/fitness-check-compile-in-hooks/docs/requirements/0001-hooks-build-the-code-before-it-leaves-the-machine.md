@@ -20,6 +20,9 @@ commits and pushes with a broken build
          1. THEN the commit is blocked naming the first compile errors
       2. WHEN the code compiles
          1. THEN the commit goes through
+         2. THEN the build leaves no program in the repo
+      3. WHEN a change to it sits unstaged
+         1. THEN the hook says the build read unstaged changes
 2. The push hook adds a Release build
    1. GIVEN Developer sets `compile.release` to a command that fails
       1. WHEN the commit hook runs
@@ -37,10 +40,12 @@ commits and pushes with a broken build
       1. WHEN the check runs
          1. THEN it runs that command instead of the default
 5. Only the first errors block
-   1. GIVEN Developer has a build that prints fourteen errors
-      1. WHEN the check fails
+   1. GIVEN Developer has a build that fails printing fourteen lines
+      1. WHEN each line is an error
          1. THEN it names the first ten
          2. THEN it names the command that shows the rest
+      2. WHEN no line is an error
+         1. THEN it names the last ten
 6. GitHub Actions builds nothing
    1. GIVEN Developer runs the check in GitHub Actions
       1. WHEN the check runs

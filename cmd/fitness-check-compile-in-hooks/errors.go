@@ -14,26 +14,32 @@ import (
 var errorLine = regexp.MustCompile(`\.go:\d+(:\d+)?: |\berror TS\d+:|(^|[\s:])error: `)
 
 // firstErrors returns the first maxErrors distinct error lines of output, each
-// after prefix, and one line naming how many more command prints. A build
-// that fails without an error line reports its first lines instead.
+// after prefix, and one line naming how many more command prints.
 func firstErrors(output, prefix, command string) []string {
-	found := matching(output, errorLine.MatchString)
+	found, kind := matching(output, errorLine.MatchString), "errors"
+	shown := found[:min(len(found), maxErrors)]
 	if len(found) == 0 {
-		found = matching(output, func(string) bool { return true })
+		found, kind = lastLines(output, command), "lines"
+		shown = found[max(0, len(found)-maxErrors):]
 	}
-	if len(found) == 0 {
-		found = []string{"`" + command + "` failed without output"}
-	}
-	more := len(found) - maxErrors
-	found = found[:min(len(found), maxErrors)]
-	lines := make([]string, 0, len(found)+1)
-	for _, l := range found {
+	lines := make([]string, 0, len(shown)+1)
+	for _, l := range shown {
 		lines = append(lines, prefix+l)
 	}
-	if more > 0 {
-		lines = append(lines, fmt.Sprintf("%s%d more errors; run `%s` to see them all", prefix, more, command))
+	if more := len(found) - len(shown); more > 0 {
+		lines = append(lines, fmt.Sprintf("%s%d more %s; run `%s` to see them all", prefix, more, kind, command))
 	}
 	return lines
+}
+
+// lastLines is every line of a build that printed no error line. Its cause
+// sits at the end, which firstErrors shows.
+func lastLines(output, command string) []string {
+	all := matching(output, func(string) bool { return true })
+	if len(all) == 0 {
+		return []string{"`" + command + "` failed without output"}
+	}
+	return all
 }
 
 // matching returns each distinct non-blank line of output that keep accepts,

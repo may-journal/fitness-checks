@@ -31,15 +31,15 @@ func xcodeBuild(root, dir, container, flag, configuration string) build {
 	if scheme == "" && flag == "-workspace" {
 		return build{dir: dir, argv: append(argv, "build"), missing: container + " shares no scheme; set compile.debug and compile.release"}
 	}
+	argv = append(argv, "-configuration", configuration)
 	if scheme != "" {
 		argv = append(argv, "-scheme", scheme)
+		// xcodebuild takes -destination only beside -scheme.
+		if destination := genericDestination(root, dir, container); destination != "" {
+			argv = append(argv, "-destination", destination)
+		}
 	}
-	argv = append(argv, "-configuration", configuration)
-	if destination := genericDestination(root, dir, container); destination != "" {
-		argv = append(argv, "-destination", destination)
-	}
-	b := tool(dir, append(argv, "CODE_SIGNING_ALLOWED=NO", "build")...)
-	return b
+	return tool(dir, append(argv, "CODE_SIGNING_ALLOWED=NO", "build")...)
 }
 
 // xcodeContainer is the folder's workspace, else its project, with the flag

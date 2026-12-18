@@ -14,12 +14,11 @@ type fileConfig struct {
 type compileConfig struct {
 	// Debug is the shell command the commit hook runs for an incremental
 	// Debug build. Empty takes the language default: `go build ./...`,
-	// `tsc --noEmit` or `xcodebuild build -configuration Debug`.
+	// `tsc --noEmit`, `xcodebuild build -configuration Debug` or `swift build`.
 	Debug string `json:"debug"`
 	// Release is the shell command the push hook adds for a Release build,
-	// such as `true` for none. Empty takes the language default:
-	// `xcodebuild build -configuration Release`, `swift build -c release` or
-	// `npm run build`.
+	// such as `true` for none. Empty takes the Swift default: `xcodebuild
+	// build -configuration Release` or `swift build -c release`.
 	Release string `json:"release"`
 }
 
