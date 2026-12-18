@@ -91,6 +91,7 @@
     "cmd/fitness-check-requirement-tests",
     "cmd/fitness-check-requirements",
     "cmd/fitness-check-requirements-changed",
+    "cmd/fitness-check-rule-change-has-tests",
     "cmd/fitness-check-semantic-commit",
     "cmd/fitness-check-spotless",
     "cmd/fitness-check-swift-storybook-requirements",

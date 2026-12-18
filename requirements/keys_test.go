@@ -1,6 +1,6 @@
 package requirements
 
-// cspell:ignore testflight altool
+// cspell:ignore testflight altool merg reconcil
 
 // checkKeys maps each check that reads .fitnessrc.json keys to each leaf key
 // it declares and that key's default, nil for none. No other check declares
@@ -44,5 +44,8 @@ var checkKeys = map[string]map[string]any{
 	"readme-dedupe": {"readmeDedupe.sections": []any{
 		map[string]any{"heading": "Behavior", "reason": "readme-behavior reads the one link to the requirements here"},
 		map[string]any{"heading": "Example", "reason": "readme-behavior v1 reads the command, flags and keys from its code blocks"},
+	}},
+	"rule-change-has-tests": {"ruleChangeHasTests.files": []any{
+		`(?i)(^|/)[^/]*(merg|sync|conflict|reconcil|replica)[^/]*\.(go|swift|[cm]?[jt]sx?|kt|java)$`,
 	}},
 }
