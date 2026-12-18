@@ -6,7 +6,7 @@ I test every merge or sync rule a change touches. A rename on one device never d
 
 ## Measurement
 
-changed merge and sync rules that a changed test names
+changed merge and sync rules that a changed test calls
 
 -
 
@@ -26,6 +26,8 @@ changed merge and sync rules
          1. THEN the check judges it
       2. WHEN its file has another name
          1. THEN the check passes
+      3. WHEN a rule word only ends another word in its name
+         1. THEN the check passes too
 3. A repo lists its own rule files
    1. GIVEN Developer sets `ruleChangeHasTests.files`
       1. WHEN the branch changes a function in a listed file
@@ -34,3 +36,15 @@ changed merge and sync rules
    1. GIVEN Developer has a rule file with two rules
       1. WHEN the branch changes one of them
          1. THEN the check names only that one
+5. The commit hook judges what the commit stages
+   1. GIVEN Developer has committed a rule change on a branch
+      1. WHEN the commit stages a test that calls the rule
+         1. THEN the check passes
+6. Only code inside a rule counts
+   1. GIVEN Developer has a rule file
+      1. WHEN the branch changes only a line between its rules
+         1. THEN the check passes
+7. An empty list judges no file
+   1. GIVEN Developer sets `ruleChangeHasTests.files` to an empty list
+      1. WHEN the branch changes a function in a sync file
+         1. THEN the check passes

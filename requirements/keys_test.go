@@ -46,6 +46,6 @@ var checkKeys = map[string]map[string]any{
 		map[string]any{"heading": "Example", "reason": "readme-behavior v1 reads the command, flags and keys from its code blocks"},
 	}},
 	"rule-change-has-tests": {"ruleChangeHasTests.files": []any{
-		`(?i)(^|/)[^/]*(merg|sync|conflict|reconcil|replica)[^/]*\.(go|swift|[cm]?[jt]sx?|kt|java)$`,
+		`(^|/)(([^/]*[^/A-Za-z])?(merg|sync|conflict|reconcil|replica)|[^/]*(Merg|Sync|Conflict|Reconcil|Replica))[^/]*\.(go|swift|[cm]?[jt]sx?|kt)$`,
 	}},
 }

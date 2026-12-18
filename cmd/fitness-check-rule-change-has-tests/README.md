@@ -1,6 +1,6 @@
 # rule-change-has-tests
 
-Fails a branch that changes a merge or sync rule unless a test it adds or changes names that rule ([#351](https://github.com/may-journal/fitness-checks/issues/351)).
+Fails a branch that changes a merge or sync rule unless a test it adds or changes calls that rule ([#351](https://github.com/may-journal/fitness-checks/issues/351)).
 
 ## Behavior
 

@@ -18,8 +18,9 @@ type options struct {
 	Files []string `json:"files"`
 }
 
-// defaultFiles finds a merge or sync rule file by its name, outside tests.
-const defaultFiles = `(?i)(^|/)[^/]*(merg|sync|conflict|reconcil|replica)[^/]*\.(go|swift|[cm]?[jt]sx?|kt|java)$`
+// defaultFiles finds a merge or sync rule file by a word in its name. The
+// word opens the name or a part of it, so async and emergency miss.
+const defaultFiles = `(^|/)(([^/]*[^/A-Za-z])?(merg|sync|conflict|reconcil|replica)|[^/]*(Merg|Sync|Conflict|Reconcil|Replica))[^/]*\.(go|swift|[cm]?[jt]sx?|kt)$`
 
 // defaults set the one pattern that finds rule files by name.
 var defaults = fileConfig{RuleChangeHasTests: options{Files: []string{defaultFiles}}}
