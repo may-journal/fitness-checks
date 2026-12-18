@@ -44,3 +44,6 @@ for pid in $pids; do
 done
 [ "$failed" = 0 ] || { echo "release-build: a platform build failed" >&2; exit 1; }
 [ -s "$out/$tag.describe.json" ] || go run "./cmd/$component" --describe > "$out/$tag.describe.json"
+# The check's failing example ships beside it, so a tool can run the check on a known failure.
+example="cmd/$component/testdata/failing.txtar"
+[ ! -f "$example" ] || cp "$example" "$out/$tag.failing.txtar"

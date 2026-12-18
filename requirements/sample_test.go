@@ -52,8 +52,9 @@ func Describe(name string) {
 	_ = words
 }
 `,
-		sampleWords:             "alpha\nbeta\n",
-		"tests/requirements.sh": "#!/bin/sh\n",
+		sampleWords: "alpha\nbeta\n",
+		"cmd/fitness-check-alpha/testdata/failing.txtar": "-- README.md --\n# Alpha\n",
+		"tests/requirements.sh":                          "#!/bin/sh\n",
 	}
 	for _, kept := range []string{"go.mod", "go.sum", "scripts/release-build.sh", "scripts/describe-patterns/main.go", "scripts/test-check.sh"} {
 		data, err := os.ReadFile(filepath.Join("..", kept))
