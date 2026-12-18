@@ -52,15 +52,16 @@ flowchart TB
     end
 
     subgraph judge["Keep the docs"]
-        %% journey-nodes:start 0008 0010 0012 0017
+        %% journey-nodes:start 0008 0010 0012 0017 0018
         req0008[(4 Check Docs Are Markdown<br/>Req 0008)]:::system
         req0010[(6 Requirement Docs Say Each Thing Once<br/>Req 0010)]:::system
         req0012[(7 Describe Answers Are Compared<br/>Req 0012)]:::system
         req0017[(12 Monorepo Packages Keep Their Own Architecture<br/>Req 0017)]:::system
+        req0018[(13 Every Check Fails Its Own Example<br/>Req 0018)]:::system
         %% journey-nodes:end
     end
 
-    red[13 Finding names the file, the line and the fix<br/>Req 0002, 0008]:::blocked
+    red[14 Finding names the file, the line and the fix<br/>Req 0002, 0008]:::blocked
 
     dev -->|A| req0001
     req0001 --> req0002
@@ -100,7 +101,8 @@ Numbers match the callout table. System context: [01-system-context.md](01-syste
 | 10  | An edit starts only the checks that read it.       | System    | A doc edit waits only on the checks and tests that read it.           |
 | 11  | A fitness-runner release opens the `go.mod` bump.  | System    | The checks build on each engine release with no timer to find it.      |
 | 12  | Each monorepo package keeps its own architecture.  | System    | A package's views and docs move with its code, judged on their own.    |
-| 13  | A red row in the results table.                    | Finding   | Each finding says where it is and what to change.                      |
+| 13  | Every check fails a small repo it ships.           | System    | A tool measures what each check says when it blocks.                   |
+| 14  | A red row in the results table.                    | Finding   | Each finding says where it is and what to change.                      |
 | A   | Run `fitness`, a hook or one check in any repo.    | Connector | The engine installs the latest release first.                          |
 | B   | Every check that fits the change runs.             | Connector | A check that does not fit passes with zero files.                      |
 | C   | Fix the code, not the check, and rerun.            | Connector | The check measures the real code, so the code changes.                 |

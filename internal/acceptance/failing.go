@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"golang.org/x/tools/txtar"
@@ -19,7 +20,8 @@ import (
 const ManifestName = ".fitness-example.json"
 
 // Failing is a check's failing example: a whole repo, and how to run the
-// suite on it.
+// suite on it. Go code sits under test/ beside a go.mod and one
+// requirement doc, so the repo needs no architecture views.
 type Failing struct {
 	// Files are the repo's files, by repo-relative path.
 	Files map[string]string
@@ -83,9 +85,8 @@ type Report struct {
 	} `json:"checks"`
 }
 
-// RunFailing builds the example repo, runs the suite on it, or check alone
-// when the manifest gives arguments, and returns what fitness printed and its
-// report.
+// RunFailing builds the example repo and runs the suite on it, or check alone
+// when the manifest gives arguments. It returns the output and the report.
 func RunFailing(t *testing.T, check string, ex Failing) (string, Report) {
 	t.Helper()
 	Installer(t)
@@ -105,22 +106,16 @@ func RunFailing(t *testing.T, check string, ex Failing) (string, Report) {
 	return out, r
 }
 
-// repo commits ex's earlier commits, then the rest, and stages its staged
-// files, returning the repo's folder.
+// repo commits ex's files, points origin/main at the first commit when ex
+// asks, and stages its staged files, returning the repo's folder.
 func (ex Failing) repo(t *testing.T) string {
 	t.Helper()
 	repo := t.TempDir()
-	placed := []string{ex.Blob}
-	for _, c := range ex.Commits {
-		Commit(t, repo, ex.split(func(name string) bool { return slices.Contains(c.Files, name) }), c.Message)
-		placed = append(placed, c.Files...)
-	}
-	last := func(name string) bool { return !slices.Contains(placed, name) && !slices.Contains(ex.Staged, name) }
-	if len(ex.Commits) == 0 || len(ex.split(last)) > 0 {
-		Commit(t, repo, ex.split(last), cmp.Or(ex.Message, "docs(readme): add readme"))
-	}
+	ex.commitAll(t, repo)
 	if ex.Origin {
-		Git(t, repo, "update-ref", "refs/remotes/origin/main", "HEAD~"+fmt.Sprint(commits(t, repo)-1))
+		root, err := exec.Command("git", "-C", repo, "rev-list", "--max-parents=0", "HEAD").Output()
+		MustDo(t, err)
+		Git(t, repo, "update-ref", "refs/remotes/origin/main", strings.TrimSpace(string(root)))
 	}
 	if staged := ex.split(func(name string) bool { return slices.Contains(ex.Staged, name) }); len(staged) > 0 {
 		Write(t, repo, staged)
@@ -129,15 +124,19 @@ func (ex Failing) repo(t *testing.T) string {
 	return repo
 }
 
-// commits is how many commits HEAD holds.
-func commits(t *testing.T, repo string) int {
+// commitAll makes ex's earlier commits, then one of every file left that is
+// neither staged nor the blob.
+func (ex Failing) commitAll(t *testing.T, repo string) {
 	t.Helper()
-	out, err := exec.Command("git", "-C", repo, "rev-list", "--count", "HEAD").Output()
-	MustDo(t, err)
-	var n int
-	_, err = fmt.Sscan(string(out), &n)
-	MustDo(t, err)
-	return n
+	placed := []string{ex.Blob}
+	for _, c := range ex.Commits {
+		Commit(t, repo, ex.split(func(name string) bool { return slices.Contains(c.Files, name) }), c.Message)
+		placed = append(placed, c.Files...)
+	}
+	rest := ex.split(func(name string) bool { return !slices.Contains(placed, name) && !slices.Contains(ex.Staged, name) })
+	if len(ex.Commits) == 0 || len(rest) > 0 {
+		Commit(t, repo, rest, cmp.Or(ex.Message, "docs(readme): add readme"))
+	}
 }
 
 // split is the files of ex whose names keep holds.

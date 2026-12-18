@@ -33,64 +33,88 @@ var noExample = map[string]string{
 
 func Test0018_1(t *testing.T) {
 	t.Parallel()
+	runCases(t, []edgeCase{
+		{"0018.1.1 each check alone fails its example twice or more", func(t *testing.T) {
+			t.Parallel()
+			eachExample(t, func(check string) bool { return firstFindingOnly[check] == "" }, 2)
+		}},
+		{"0018.1.2 each check folder holds a failing example", func(t *testing.T) {
+			t.Parallel()
+			for check, path := range exampleFolders(t) {
+				if _, err := os.Stat(path); err != nil && noExample[check] == "" {
+					t.Errorf("cmd/fitness-check-%s holds no failing example at %s", check, failingExample)
+				}
+			}
+		}},
+		{"0018.1.3 a check that stops at its first finding fails its example once", func(t *testing.T) {
+			t.Parallel()
+			eachExample(t, func(check string) bool { return firstFindingOnly[check] != "" }, 1)
+		}},
+		{"0018.1.4 a check with no example says why", func(t *testing.T) {
+			t.Parallel()
+			folders := exampleFolders(t)
+			for check := range noExample {
+				if _, err := os.Stat(folders[check]); err == nil {
+					t.Errorf("%s ships %s, so it no longer belongs with the checks that cannot have one", check, failingExample)
+				}
+			}
+		}},
+	})
+}
+
+// exampleFolders maps each check under cmd to its failing example's path.
+func exampleFolders(t *testing.T) map[string]string {
+	t.Helper()
 	folders, err := filepath.Glob(filepath.Join("..", "cmd", "fitness-check-*"))
 	mustDo(t, err)
+	paths := map[string]string{}
 	for _, folder := range folders {
-		check := strings.TrimPrefix(filepath.Base(folder), "fitness-check-")
-		path := filepath.Join(folder, failingExample)
-		_, statErr := os.Stat(path)
-		if why, ok := noExample[check]; ok {
-			t.Run("0018.1.4 "+check+" says why it ships no example", func(t *testing.T) {
-				if why == "" || statErr == nil {
-					t.Errorf("%s is listed with no example, yet it says no reason or ships %s", check, failingExample)
-				}
-			})
+		paths[strings.TrimPrefix(filepath.Base(folder), "fitness-check-")] = filepath.Join(folder, failingExample)
+	}
+	return paths
+}
+
+// eachExample runs, as its own case, the example of each check picked that
+// ships one, and wants that check alone failing with least findings or more.
+func eachExample(t *testing.T, picked func(string) bool, least int) {
+	t.Helper()
+	for check, path := range exampleFolders(t) {
+		if !picked(check) || noExample[check] != "" {
 			continue
 		}
-		t.Run("0018.1.2 "+check+" holds a failing example", func(t *testing.T) {
-			if statErr != nil {
-				t.Fatalf("cmd/%s holds no failing example at %s", filepath.Base(folder), failingExample)
-			}
-		})
-		t.Run(caseName(check), func(t *testing.T) {
+		t.Run(check, func(t *testing.T) {
 			t.Parallel()
 			ex, err := acceptance.LoadFailing(path)
 			mustDo(t, err)
 			out, report := acceptance.RunFailing(t, check, ex)
-			judgeFailing(t, check, out, report)
+			judgeFailing(t, check, least, out, report)
 		})
 	}
 }
 
-// caseName names check's run case for the acceptance it proves.
-func caseName(check string) string {
-	if _, ok := firstFindingOnly[check]; ok {
-		return "0018.1.3 " + check + " alone fails its example once"
-	}
-	return "0018.1.1 " + check + " alone fails its example"
-}
-
-// judgeFailing fails t unless check alone failed, with two or more findings,
-// or one for a check that stops at its first.
-func judgeFailing(t *testing.T, check, out string, report acceptance.Report) {
+// judgeFailing fails t unless check alone failed, with least findings or more.
+func judgeFailing(t *testing.T, check string, least int, out string, report acceptance.Report) {
 	t.Helper()
-	least := 2
-	if _, ok := firstFindingOnly[check]; ok {
-		least = 1
-	}
 	ran := false
 	for _, c := range report.Checks {
-		switch {
-		case c.Name == check:
-			ran = true
-			if c.OK || c.ErrorLines < least {
-				t.Errorf("%s passed its example or found fewer than %d things, %d:\n%s", check, least, c.ErrorLines, out)
-			}
-		case !c.OK:
-			t.Errorf("%s's example also fails %s:\n%s", check, c.Name, out)
+		if c.Name != check {
+			alsoFails(t, check, c.Name, c.OK, out)
+			continue
+		}
+		ran = true
+		if c.OK || c.ErrorLines < least {
+			t.Errorf("%s passed its example or found fewer than %d things, %d:\n%s", check, least, c.ErrorLines, out)
 		}
 	}
 	if !ran {
 		t.Errorf("%s did not run on its example:\n%s", check, out)
+	}
+}
+
+// alsoFails fails t when other, a check besides the example's, failed too.
+func alsoFails(t *testing.T, check, other string, ok bool, out string) {
+	t.Helper()
+	if !ok {
+		t.Errorf("%s's example also fails %s:\n%s", check, other, out)
 	}
 }

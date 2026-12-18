@@ -1,2 +1,4 @@
 # Word lists the spell check embeds, data rather than code to review.
 internal/spell/dict/*.txt linguist-generated
+# Each failing example breaks rules on purpose, data rather than code to review.
+cmd/*/testdata/*.txtar linguist-generated
