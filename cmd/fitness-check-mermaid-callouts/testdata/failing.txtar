@@ -1,0 +1,24 @@
+The diagram has a connector A with no table row, and the table has a row 3 with no callout.
+-- README.md --
+# Alpha
+
+Alpha is a small project.
+-- tests/fixtures/diagram.md --
+# Diagram
+
+```mermaid
+flowchart TB
+    reader((1 Reader)):::persona
+    page[2 Page]:::screen
+    reader -->|A| page
+    classDef persona fill:none,stroke:#888
+    classDef screen fill:none,stroke:#888
+```
+
+Numbers match the callout table.
+
+| # | Description | Why |
+| --- | --- | --- |
+| 1 | Reader | They start here. |
+| 2 | Page | They read it. |
+| 3 | Footer | It ends the page. |

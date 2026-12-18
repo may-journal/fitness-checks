@@ -1,0 +1,43 @@
+Level two repeats two descriptions of level one word for word.
+-- README.md --
+# Alpha
+
+Alpha is a small project.
+-- tests/fixtures/architecture/01-context.md --
+# Context
+
+```mermaid
+flowchart TB
+    reader((1 Reader)):::persona
+    app[2 App]:::screen
+    reader -->|A| app
+    classDef persona fill:none,stroke:#888
+    classDef screen fill:none,stroke:#888
+```
+
+Numbers match the callout table.
+
+| # | Description | Why |
+| --- | --- | --- |
+| 1 | Reader opens the page | They start here. |
+| 2 | App serves the page | It answers them. |
+| A | Reader asks the app | It is the first step. |
+-- tests/fixtures/architecture/02-containers.md --
+# Containers
+
+```mermaid
+flowchart LR
+    web[3 Web]:::screen
+    store[(4 Store)]:::data
+    web -->|B| store
+    classDef screen fill:none,stroke:#999
+    classDef data fill:none,stroke:#777
+```
+
+Numbers match the callout table.
+
+| # | Description | Why |
+| --- | --- | --- |
+| 3 | Reader opens the page | The web part draws it. |
+| 4 | App serves the page | The store holds the text. |
+| B | Web reads the store | Pages come from it. |

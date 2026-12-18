@@ -1,0 +1,9 @@
+The readme links to two files that do not exist: a guide and a logo.
+-- README.md --
+# Alpha
+
+Alpha is a small project.
+
+See [the guide](guide.md) first.
+
+![Logo](logo.png)

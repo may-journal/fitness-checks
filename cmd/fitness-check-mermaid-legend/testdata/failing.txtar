@@ -1,0 +1,24 @@
+Two numbered nodes have no style class, though the diagram declares its classes.
+-- README.md --
+# Alpha
+
+Alpha is a small project.
+-- tests/fixtures/diagram.md --
+# Diagram
+
+```mermaid
+flowchart TB
+    reader((1 Reader))
+    page[2 Page]
+    reader -->|A| page
+    classDef persona fill:none,stroke:#888
+    classDef screen fill:none,stroke:#888
+```
+
+Numbers match the callout table.
+
+| # | Description | Why |
+| --- | --- | --- |
+| 1 | Reader | They start here. |
+| 2 | Page | They read it. |
+| A | Reader opens the page | It is the first step. |

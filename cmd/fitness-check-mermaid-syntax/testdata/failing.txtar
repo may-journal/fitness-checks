@@ -1,0 +1,40 @@
+One diagram has an unknown type and another has an edge with no target.
+-- README.md --
+# Alpha
+
+Alpha is a small project.
+-- tests/fixtures/diagram.md --
+# Diagram
+
+```mermaid
+graf TB
+    reader((1 Reader)):::persona
+    page[2 Page]:::screen
+    reader -->|A| page
+    classDef persona fill:none,stroke:#888
+    classDef screen fill:none,stroke:#888
+```
+
+Numbers match the callout table.
+
+| # | Description | Why |
+| --- | --- | --- |
+| 1 | Reader | They start here. |
+| 2 | Page | They read it. |
+| A | Reader opens the page | It is the first step. |
+
+```mermaid
+flowchart TB
+    editor((3 Editor)):::persona
+    draft[4 Draft]:::screen
+    editor -->
+    classDef persona fill:none,stroke:#888
+    classDef screen fill:none,stroke:#888
+```
+
+Numbers match the callout table.
+
+| # | Description | Why |
+| --- | --- | --- |
+| 3 | Editor | They write here. |
+| 4 | Draft | They keep it here. |

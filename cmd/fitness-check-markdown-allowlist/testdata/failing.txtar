@@ -1,0 +1,11 @@
+Two text files sit outside the allowlist: a rules file at the root and a todo list under src.
+-- README.md --
+# Alpha
+
+Alpha is a small project.
+-- RULES.md --
+# Rules
+
+Always run the tests.
+-- src/todo.txt --
+ship it

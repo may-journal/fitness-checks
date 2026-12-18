@@ -1,0 +1,21 @@
+Most doc names are kebab-case, but two are not: one is snake case and one is PascalCase.
+-- README.md --
+# Alpha
+
+Alpha is a small project.
+-- tests/fixtures/release-notes.md --
+# Release notes
+
+What changed.
+-- tests/fixtures/user-guide.md --
+# User guide
+
+How to use it.
+-- tests/fixtures/install_guide.md --
+# Install guide
+
+How to install it.
+-- tests/fixtures/ApiDesign.md --
+# Api design
+
+How the api works.

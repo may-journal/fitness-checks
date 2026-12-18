@@ -1,0 +1,24 @@
+Two numbered rows of the callout table have an empty Why cell.
+-- README.md --
+# Alpha
+
+Alpha is a small project.
+-- tests/fixtures/diagram.md --
+# Diagram
+
+```mermaid
+flowchart TB
+    reader((1 Reader)):::persona
+    page[2 Page]:::screen
+    reader -->|A| page
+    classDef persona fill:none,stroke:#888
+    classDef screen fill:none,stroke:#888
+```
+
+Numbers match the callout table.
+
+| # | Description | Why |
+| --- | --- | --- |
+| 1 | Reader | |
+| 2 | Page | |
+| A | Reader opens the page | The reader starts here. |

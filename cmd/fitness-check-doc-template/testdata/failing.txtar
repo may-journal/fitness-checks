@@ -1,0 +1,27 @@
+Two notes miss a section of their template.
+-- README.md --
+# Alpha
+
+Alpha is a small project.
+-- tests/fixtures/notes/template.md --
+# Title
+
+## Context
+
+<!-- why the note exists -->
+
+## Decision
+
+<!-- what was decided -->
+-- tests/fixtures/notes/first-note.md --
+# First note
+
+## Context
+
+We needed a store.
+-- tests/fixtures/notes/second-note.md --
+# Second note
+
+## Decision
+
+We chose files.

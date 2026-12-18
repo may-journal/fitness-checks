@@ -1,0 +1,21 @@
+Most doc names are camelCase, but two are not: one has a hyphen and one is PascalCase.
+-- README.md --
+# Alpha
+
+Alpha is a small project.
+-- tests/fixtures/releaseNotes.md --
+# Release notes
+
+What changed.
+-- tests/fixtures/userGuide.md --
+# User guide
+
+How to use it.
+-- tests/fixtures/install-guide.md --
+# Install guide
+
+How to install it.
+-- tests/fixtures/ApiDesign.md --
+# Api design
+
+How the api works.
