@@ -3,6 +3,7 @@ package requirements
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -74,8 +75,8 @@ func exampleFolders(t *testing.T) map[string]string {
 	return paths
 }
 
-// eachExample runs, as its own case, the example of each check picked that
-// ships one, and wants that check alone failing with least findings or more.
+// eachExample runs the example of each picked check as its own case. It wants
+// that check alone to fail, with least findings or more.
 func eachExample(t *testing.T, picked func(string) bool, least int) {
 	t.Helper()
 	for check, path := range exampleFolders(t) {
@@ -95,26 +96,23 @@ func eachExample(t *testing.T, picked func(string) bool, least int) {
 // judgeFailing fails t unless check alone failed, with least findings or more.
 func judgeFailing(t *testing.T, check string, least int, out string, report acceptance.Report) {
 	t.Helper()
-	ran := false
-	for _, c := range report.Checks {
-		if c.Name != check {
-			alsoFails(t, check, c.Name, c.OK, out)
-			continue
-		}
-		ran = true
-		if c.OK || c.ErrorLines < least {
-			t.Errorf("%s passed its example or found fewer than %d things, %d:\n%s", check, least, c.ErrorLines, out)
-		}
-	}
-	if !ran {
+	i := slices.IndexFunc(report.Checks, func(c acceptance.CheckRun) bool { return c.Name == check })
+	switch {
+	case i < 0:
 		t.Errorf("%s did not run on its example:\n%s", check, out)
+	case report.Checks[i].OK || report.Checks[i].ErrorLines < least:
+		c := report.Checks[i]
+		t.Errorf("%s passed its example or found fewer than %d things, %d:\n%s", check, least, c.ErrorLines, out)
+	}
+	for _, c := range report.Checks {
+		alsoFails(t, check, c.Name, c.OK, out)
 	}
 }
 
 // alsoFails fails t when other, a check besides the example's, failed too.
 func alsoFails(t *testing.T, check, other string, ok bool, out string) {
 	t.Helper()
-	if !ok {
+	if !ok && other != check {
 		t.Errorf("%s's example also fails %s:\n%s", check, other, out)
 	}
 }

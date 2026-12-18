@@ -19,9 +19,10 @@ import (
 // It is never written into the example repo.
 const ManifestName = ".fitness-example.json"
 
-// Failing is a check's failing example: a whole repo, and how to run the
-// suite on it. Go code sits under test/ beside a go.mod and one
-// requirement doc, so the repo needs no architecture views.
+// Failing is the repo a new check ships at cmd/<check>/testdata/failing.txtar,
+// which the suite fails on that check alone, twice or more. Its Go code
+// sits under test/ beside a go.mod and one requirement doc, so the
+// repo needs no architecture views.
 type Failing struct {
 	// Files are the repo's files, by repo-relative path.
 	Files map[string]string
@@ -78,11 +79,14 @@ func LoadFailing(path string) (Failing, error) {
 
 // Report is the part of a `fitness --json` report a failing example reads.
 type Report struct {
-	Checks []struct {
-		Name       string `json:"name"`
-		OK         bool   `json:"ok"`
-		ErrorLines int    `json:"errorLines"`
-	} `json:"checks"`
+	Checks []CheckRun `json:"checks"`
+}
+
+// CheckRun is one check's row in a report.
+type CheckRun struct {
+	Name       string `json:"name"`
+	OK         bool   `json:"ok"`
+	ErrorLines int    `json:"errorLines"`
 }
 
 // RunFailing builds the example repo and runs the suite on it, or check alone

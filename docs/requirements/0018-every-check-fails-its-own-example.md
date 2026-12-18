@@ -25,3 +25,4 @@ checks
          1. THEN one finding is enough
       4. WHEN a check cannot fail on a repo offline
          1. THEN the test names why it ships no example
+2. Removed in 2026.12.18.1930: requirement 0001 holds that releases ship the example
