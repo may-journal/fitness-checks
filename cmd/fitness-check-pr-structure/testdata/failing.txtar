@@ -1,0 +1,11 @@
+A PR body with no pitch, no Background and a Changelog with no bullet.
+-- .fitness-example.json --
+{"blob": "pr.md", "as": ".fitness/github/pull/body.md"}
+-- README.md --
+# Notes
+-- pr.md --
+Closes #12.
+
+## Changelog
+
+Adds the export.

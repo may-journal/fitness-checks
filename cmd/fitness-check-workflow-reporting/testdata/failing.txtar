@@ -1,0 +1,15 @@
+Two workflow jobs that never write a job summary when a step fails.
+-- README.md --
+# Notes
+-- .github/workflows/ci.yml --
+name: ci
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: make build
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: make test

@@ -1,0 +1,22 @@
+A workflow on a timer, and a Dependabot config that runs on a schedule.
+-- README.md --
+# Notes
+-- .github/workflows/nightly.yml --
+name: nightly
+on:
+  schedule:
+    - cron: "0 3 * * *"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: make build
+      - if: ${{ always() }}
+        run: echo "${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+-- .github/dependabot.yml --
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly

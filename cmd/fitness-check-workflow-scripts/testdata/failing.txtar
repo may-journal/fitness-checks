@@ -1,0 +1,14 @@
+A workflow with two run steps that hold a chain and a pipe, not one command.
+-- README.md --
+# Notes
+-- .github/workflows/ci.yml --
+name: ci
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: make clean && make build
+      - run: cat log.txt | grep error
+      - if: ${{ always() }}
+        run: echo "${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"

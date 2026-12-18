@@ -1,0 +1,7 @@
+An issue titled as a Plan but labeled Epic, so neither the prefix nor the label has its partner.
+-- .fitness-example.json --
+{"blob": "issue.json", "as": ".fitness/targets/issue.json"}
+-- README.md --
+# Notes
+-- issue.json --
+{"title": "[Plan] Faster runs", "labels": ["Epic"]}

@@ -1,0 +1,15 @@
+A PR body that closes nothing and says it implements an issue.
+-- .fitness-example.json --
+{"blob": "pr.md", "as": ".fitness/github/pull/body.md"}
+-- README.md --
+# Notes
+-- pr.md --
+> Adds the export.
+
+## Background
+
+Exports were slow. This PR implements #7.
+
+## Changelog
+
+- Adds the export.

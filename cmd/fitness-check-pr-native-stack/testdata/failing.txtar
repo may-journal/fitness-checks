@@ -1,0 +1,19 @@
+A PR that says it is stacked in its title and its body, while GitHub holds it in no stack.
+-- .fitness-example.json --
+{"blob": "pr.md", "as": ".fitness/github/pull/body.md",
+ "env": ["GITHUB_EVENT_PATH=event.json"],
+ "standIns": {"gh": [{"match": ["api", "--paginate", "repos/may-journal/app/stacks"], "stdout": ""}]}}
+-- README.md --
+# Notes
+-- event.json --
+{"pull_request": {"number": 41, "title": "feat: export (stacked)"}, "repository": {"full_name": "may-journal/app"}}
+-- pr.md --
+> Adds the export.
+
+## Background
+
+Exports were slow. This PR stacks on #299. Closes #12.
+
+## Changelog
+
+- Adds the export.

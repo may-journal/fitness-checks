@@ -1,0 +1,11 @@
+A comment that notes its own edit and names a model.
+-- .fitness-example.json --
+{"blob": "comment.md", "as": ".fitness/github/comment/body.md"}
+-- README.md --
+# Notes
+-- comment.md --
+The parser reads tabs now.
+
+Edit 2: it reads spaces too.
+
+Ran on claude-opus-4-1 today.

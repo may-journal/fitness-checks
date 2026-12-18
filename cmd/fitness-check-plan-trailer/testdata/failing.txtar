@@ -1,0 +1,5 @@
+A commit message with two Plan lines that do not read Plan #number.
+-- .fitness-example.json --
+{"message": "docs(readme): add readme\n\nPlan: 12\nPlan 7\n"}
+-- README.md --
+# Notes

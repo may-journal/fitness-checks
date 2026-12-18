@@ -1,0 +1,17 @@
+An epic that lists a checkbox and the same issue twice.
+-- .fitness-example.json --
+{"blob": "epic.md", "as": ".fitness/github/issue/epic.md"}
+-- README.md --
+# Notes
+-- epic.md --
+> Every run finishes in a fraction of the time.
+
+## Background
+
+Runs are slow today.
+
+## What needs to happen
+
+- #22
+- [ ] #23
+- #22

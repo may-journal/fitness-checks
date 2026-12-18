@@ -1,0 +1,9 @@
+A Plan with no pitch, no Background and a list that has no checkboxes.
+-- .fitness-example.json --
+{"blob": "plan.md", "as": ".fitness/github/issue/plan.md"}
+-- README.md --
+# Notes
+-- plan.md --
+## What needs to happen
+
+Make the runs faster.

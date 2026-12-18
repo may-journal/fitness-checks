@@ -1,0 +1,13 @@
+A staged change whose changelog entry shares no words with it.
+-- .fitness-example.json --
+{"staged": ["feature.json", "changelog/2026-10-12-0900-runner-feature.md"]}
+-- README.md --
+# Notes
+-- feature.json --
+{"note": "Added runner feature for validation."}
+-- changelog/2026-10-12-0900-runner-feature.md --
+### 2026.10.12.0900
+
+- Fix: minor tweak.
+- Test: cover it.
+- Docs: describe it.
