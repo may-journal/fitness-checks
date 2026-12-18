@@ -3,7 +3,6 @@
 package main
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"go/ast"
@@ -18,53 +17,97 @@ import (
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 )
 
-// base is the commit the pull request branches from, and the Go test files
-// the pull request adds or changes since.
+// base runs tests on the commits before a PR's fixes. Each is the commit a
+// bug was named on, else the merge base with the branch the PR targets.
 type base struct {
-	root, commit string
-	// tests are the changed `_test.go` files, relative to root.
-	tests []string
-	// tree is a worktree of commit, made the first time a test runs there.
-	tree string
+	root, merge string
+	// trees maps a commit to its worktree, made the first time a test runs there.
+	trees map[string]string
 }
 
-// newBase finds the merge base with the branch the PR targets, main unless
-// GitHub Actions names another, and the test files changed since.
-func newBase(root string) (*base, error) {
-	target := "origin/" + cmp.Or(os.Getenv("GITHUB_BASE_REF"), "main")
-	commit, err := git.Output(root, "merge-base", "HEAD", target)
+// newBase finds the merge base with target, the branch the PR merges into.
+func newBase(root, target string) (*base, error) {
+	merge, err := git.Output(root, "merge-base", "HEAD", "origin/"+target)
 	if err != nil {
 		return nil, err
 	}
-	b := &base{root: root, commit: strings.TrimSpace(commit)}
-	changed, err := git.Lines(root, "diff", "--name-only", "--diff-filter=AMR", b.commit, "HEAD", "--", "*_test.go")
-	b.tests = changed
-	return b, err
+	return &base{root: root, merge: strings.TrimSpace(merge), trees: map[string]string{}}, nil
+}
+
+// commitFor is the commit bug was named on, which still holds the bug in
+// code the PR adds. It is the merge base when that commit is gone.
+func (b *base) commitFor(bug thread) string {
+	if bug.Commit != "" {
+		if _, err := git.Output(b.root, "cat-file", "-e", bug.Commit+"^{commit}"); err == nil {
+			return bug.Commit
+		}
+	}
+	return b.merge
+}
+
+// rename is one test file the PR adds, changes or renames from old.
+type rename struct{ old, path string }
+
+// testChanges lists the Go test files the PR changes since commit.
+func (b *base) testChanges(commit string) ([]rename, error) {
+	lines, err := git.Lines(b.root, "diff", "--name-status", "-M", "--diff-filter=AMR", commit, "HEAD", "--", "*_test.go")
+	if err != nil {
+		return nil, err
+	}
+	changes := make([]rename, 0, len(lines))
+	for _, line := range lines {
+		fields := strings.Split(line, "\t")
+		changes = append(changes, rename{old: fields[1], path: fields[len(fields)-1]})
+	}
+	return changes, nil
 }
 
 // catches says why the named test does not prove the bug fixed. It says ""
-// when the PR adds or changes the test and it fails on the base commit.
-func (b *base) catches(name string) (string, error) {
-	file, body := b.declaring(name, b.headSource)
+// when the PR adds or changes the test, which passes here and fails on commit.
+func (b *base) catches(commit, name string) (string, error) {
+	changes, err := b.testChanges(commit)
+	if err != nil {
+		return "", err
+	}
+	file, body := declaring(changes, name, b.headSource)
 	if file == "" {
 		return fmt.Sprintf("names `%s`, which no test file this PR changes declares", name), nil
 	}
-	if _, was := b.declaringIn(file, name, b.baseSource); was == body {
+	if _, was := declaringIn(file, name, b.sourceAt(commit)); was == body {
 		return fmt.Sprintf("names `%s`, which this PR does not change", name), nil
 	}
-	passed, err := b.passesAtBase(file, name)
-	if err != nil || !passed {
-		return "", err
+	return b.proves(commit, name, file, changes)
+}
+
+// proves runs the test on this branch, where it must pass, then on commit,
+// where it must fail.
+func (b *base) proves(commit, name, file string, changes []rename) (string, error) {
+	here, err := runTest(filepath.Join(b.root, filepath.Dir(file)), name)
+	if err != nil || here != passed {
+		return fmt.Sprintf("names `%s`, which does not pass on this branch", name), err
 	}
-	return fmt.Sprintf("names `%s`, which passes on the base commit %.7s, so it does not catch the bug", name, b.commit), nil
+	there, err := b.atCommit(commit, filepath.Dir(file), name, changes)
+	return before(name, commit, there), err
+}
+
+// before says why a test that ended so on commit, before the fix, does not
+// show the bug, or "" when it failed there.
+func before(name, commit, ended string) string {
+	switch ended {
+	case failed:
+		return ""
+	case passed:
+		return fmt.Sprintf("names `%s`, which passes on commit %.7s, so it does not catch the bug", name, commit)
+	}
+	return fmt.Sprintf("names `%s`, which does not build or run on commit %.7s, so it cannot show the bug", name, commit)
 }
 
 // declaring finds the changed test file that declares the test name, and the
 // test's source there.
-func (b *base) declaring(name string, source func(file string) []byte) (string, string) {
-	for _, file := range b.tests {
-		if ok, body := b.declaringIn(file, name, source); ok {
-			return file, body
+func declaring(changes []rename, name string, source func(file string) []byte) (string, string) {
+	for _, c := range changes {
+		if ok, body := declaringIn(c.path, name, source); ok {
+			return c.path, body
 		}
 	}
 	return "", ""
@@ -72,7 +115,7 @@ func (b *base) declaring(name string, source func(file string) []byte) (string, 
 
 // declaringIn reports whether file's source declares the function name, and
 // its source text.
-func (b *base) declaringIn(file, name string, source func(file string) []byte) (bool, string) {
+func declaringIn(file, name string, source func(file string) []byte) (bool, string) {
 	src := source(file)
 	parsed, err := parser.ParseFile(token.NewFileSet(), file, src, parser.SkipObjectResolution)
 	if err != nil {
@@ -101,65 +144,89 @@ func (b *base) headSource(file string) []byte {
 	return src
 }
 
-// baseSource is file at the base commit, nil when it did not exist there.
-func (b *base) baseSource(file string) []byte {
-	src, err := git.Output(b.root, "show", b.commit+":"+file)
-	if err != nil {
-		return nil
+// sourceAt reads a file at commit, nil when it did not exist there.
+func (b *base) sourceAt(commit string) func(file string) []byte {
+	return func(file string) []byte {
+		src, err := git.Output(b.root, "show", commit+":"+file)
+		if err != nil {
+			return nil
+		}
+		return []byte(src)
 	}
-	return []byte(src)
 }
 
-// passesAtBase runs the PR's test name on the base commit, whose code lacks
-// the fix. A test that does not compile there does not pass.
-func (b *base) passesAtBase(file, name string) (bool, error) {
-	if err := b.checkout(); err != nil {
-		return false, err
-	}
-	at := filepath.Join(b.tree, file)
-	was := b.baseSource(file)
-	if err := errors.Join(os.MkdirAll(filepath.Dir(at), 0o755), os.WriteFile(at, b.headSource(file), 0o644)); err != nil {
-		return false, checkkit.Internal(err)
-	}
-	defer restore(at, was)
-	cmd := exec.Command("go", "test", "-count=1", "-run", "^"+name+"$", ".")
-	cmd.Dir = filepath.Dir(at)
+// The ends of one test run.
+const (
+	passed = "passed"
+	failed = "failed"
+	absent = "did not run"
+)
+
+// runTest runs the Go test name in dir and says how it ended.
+func runTest(dir, name string) (string, error) {
+	cmd := exec.Command("go", "test", "-count=1", "-v", "-run", "^"+name+"$", ".")
+	cmd.Dir = dir
 	out := checkkit.ExecCombined(cmd)
 	if err := out.EnvErr("go test"); err != nil {
-		return false, err
+		return "", err
 	}
-	return out.Code == 0, nil
+	switch {
+	case strings.Contains(out.Stdout, "--- PASS: "+name+" "):
+		return passed, nil
+	case strings.Contains(out.Stdout, "--- FAIL: "+name+" "):
+		return failed, nil
+	}
+	return absent, nil
 }
 
-// restore puts the base commit's file back, or removes the PR's file when
-// the base had none. The next test then runs on the base alone.
-func restore(at string, was []byte) {
-	if was == nil {
-		_ = os.Remove(at)
-		return
+// atCommit runs the test name in dir on commit, beside the PR's test files of
+// that folder. It then puts the worktree back.
+func (b *base) atCommit(commit, dir, name string, changes []rename) (string, error) {
+	tree, err := b.tree(commit)
+	if err != nil {
+		return "", err
 	}
-	_ = os.WriteFile(at, was, 0o644)
+	defer func() {
+		_, _ = git.Output(tree, "reset", "--hard", "--quiet")
+		_, _ = git.Output(tree, "clean", "-fdq")
+	}()
+	for _, c := range changes {
+		if filepath.Dir(c.path) == dir {
+			if err := b.overlay(tree, c); err != nil {
+				return "", checkkit.Internal(err)
+			}
+		}
+	}
+	return runTest(filepath.Join(tree, dir), name)
 }
 
-// checkout makes the worktree of the base commit once.
-func (b *base) checkout() error {
-	if b.tree != "" {
-		return nil
+// overlay puts the PR's copy of a changed test file into tree, dropping the
+// copy a rename left behind.
+func (b *base) overlay(tree string, c rename) error {
+	_ = os.Remove(filepath.Join(tree, c.old))
+	at := filepath.Join(tree, c.path)
+	return errors.Join(os.MkdirAll(filepath.Dir(at), 0o755), os.WriteFile(at, b.headSource(c.path), 0o644))
+}
+
+// tree is the worktree of commit, made once.
+func (b *base) tree(commit string) (string, error) {
+	if tree, ok := b.trees[commit]; ok {
+		return tree, nil
 	}
 	dir, err := os.MkdirTemp("", "review-bug-base-")
 	if err != nil {
-		return checkkit.Internal(err)
+		return "", checkkit.Internal(err)
 	}
-	b.tree = filepath.Join(dir, "tree")
-	_, err = git.Output(b.root, "worktree", "add", "--detach", "--quiet", b.tree, b.commit)
-	return err
+	tree := filepath.Join(dir, "tree")
+	b.trees[commit] = tree
+	_, err = git.Output(b.root, "worktree", "add", "--detach", "--quiet", tree, commit)
+	return tree, err
 }
 
-// close removes the worktree, if one was made.
+// close removes every worktree it made.
 func (b *base) close() {
-	if b.tree == "" {
-		return
+	for _, tree := range b.trees {
+		_, _ = git.Output(b.root, "worktree", "remove", "--force", tree)
+		_ = os.RemoveAll(filepath.Dir(tree))
 	}
-	_, _ = git.Output(b.root, "worktree", "remove", "--force", b.tree)
-	_ = os.RemoveAll(filepath.Dir(b.tree))
 }

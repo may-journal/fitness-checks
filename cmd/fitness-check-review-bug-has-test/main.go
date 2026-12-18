@@ -38,7 +38,7 @@ func run(root string, args []string) (checkkit.Result, error) {
 		return checkkit.Result{}, err
 	}
 	bugs := reviewBugs(comments)
-	errs, err := judgeAll(root, bugs)
+	errs, err := judgeAll(root, pr, bugs)
 	if err != nil {
 		return checkkit.Result{}, err
 	}
@@ -61,25 +61,29 @@ func prResult(err error) checkkit.Result {
 	return checkkit.Pass(0)
 }
 
-// judgeAll returns a failure for each bug no reply clears. It reads the base
-// commit only when there is a bug to judge.
-func judgeAll(root string, bugs []thread) ([]string, error) {
+// judgeAll returns a failure for each bug no reply clears. It reads the PR
+// and the base commit only when there is a bug to judge.
+func judgeAll(root string, pr pull, bugs []thread) ([]string, error) {
 	if len(bugs) == 0 {
 		return nil, nil
 	}
-	b, err := newBase(root)
+	d, err := prDetails(pr)
+	if err != nil {
+		return nil, err
+	}
+	b, err := newBase(root, d.Base)
 	if err != nil {
 		return nil, err
 	}
 	defer b.close()
-	return failures(b, bugs)
+	return failures(b, d.Author, bugs)
 }
 
 // failures judges each bug against the base b.
-func failures(b *base, bugs []thread) ([]string, error) {
+func failures(b *base, author string, bugs []thread) ([]string, error) {
 	var errs []string
 	for _, bug := range bugs {
-		why, err := judge(b, bug)
+		why, err := judge(b, author, bug)
 		if err != nil {
 			return nil, err
 		}
@@ -91,23 +95,23 @@ func failures(b *base, bugs []thread) ([]string, error) {
 }
 
 // judge says why bug blocks the PR, or "" when a reply clears it.
-func judge(b *base, bug thread) (string, error) {
+func judge(b *base, author string, bug thread) (string, error) {
 	switch names := testNames(bug.Replies); {
-	case notABug(bug.Replies):
+	case notABug(bug.Replies, author):
 		return "", nil
 	case len(names) == 0:
 		return "has no test", nil
 	default:
-		return anyCatches(b, names)
+		return anyCatches(b, b.commitFor(bug), names)
 	}
 }
 
-// anyCatches is "" when one of the named tests catches the bug, else why
-// each does not.
-func anyCatches(b *base, names []string) (string, error) {
+// anyCatches is "" when one of the named tests catches the bug on commit,
+// else why each does not.
+func anyCatches(b *base, commit string, names []string) (string, error) {
 	whys := make([]string, 0, len(names))
 	for _, name := range names {
-		why, err := b.catches(name)
+		why, err := b.catches(commit, name)
 		if err != nil || why == "" {
 			return "", err
 		}

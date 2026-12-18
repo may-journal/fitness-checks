@@ -25,10 +25,10 @@ type pull struct {
 var prFlag = regexp.MustCompile(`^([\w.-]+/[\w.-]+)#(\d+)$`)
 
 // prFrom takes the PR from `--pr owner/repo#N`, else from the GitHub Actions
-// event; a `--pr` in another form errs.
+// event; a `--pr` in another form, or with no value, errs.
 func prFrom(args []string) (pull, bool, error) {
-	if i := slices.Index(args, "--pr"); i >= 0 && i+1 < len(args) {
-		return flagPR(args[i+1])
+	if i := slices.Index(args, "--pr"); i >= 0 {
+		return flagPR(strings.Join(args[i+1:min(i+2, len(args))], ""))
 	}
 	pr := eventPR()
 	return pr, pr.Number > 0 && pr.Repo != "", nil
@@ -63,6 +63,21 @@ func eventPR() pull {
 	return pull{Repo: cmp.Or(ev.Repository.FullName, os.Getenv("GITHUB_REPOSITORY")), Number: cmp.Or(ev.PR.Number, ev.Number)}
 }
 
+// details are what GitHub says of the PR: who opened it, and the branch it
+// merges into.
+type details struct {
+	Author string `json:"author"`
+	Base   string `json:"base"`
+}
+
+// prDetails reads the PR's author and base branch.
+func prDetails(pr pull) (details, error) {
+	var d details
+	err := ghLines(pr, fmt.Sprintf("repos/%s/pulls/%d", pr.Repo, pr.Number), "{author: .user.login, base: .base.ref}",
+		func(line []byte) error { return json.Unmarshal(line, &d) })
+	return d, err
+}
+
 // comment is one inline review comment as GitHub lists it.
 type comment struct {
 	ID           int64  `json:"id"`
@@ -72,12 +87,16 @@ type comment struct {
 	Line         int    `json:"line"`
 	OriginalLine int    `json:"original_line"`
 	URL          string `json:"html_url"`
+	// Commit is the commit the comment was written on.
+	Commit string `json:"original_commit_id"`
+	// User is the login of the comment's author.
+	User string `json:"user"`
 }
 
 // thread is a review bug: the comment that names it and the replies to it.
 type thread struct {
 	comment
-	Replies []string
+	Replies []comment
 }
 
 // where is the file and line the bug was named on.
@@ -85,29 +104,38 @@ func (t thread) where() string {
 	return fmt.Sprintf("%s:%d", t.Path, cmp.Or(t.Line, t.OriginalLine))
 }
 
-// reviewComments lists every inline review comment on pr, one JSON object a
-// line as `gh api --paginate --jq` prints them.
+// reviewComments lists every inline review comment on pr.
 func reviewComments(pr pull) ([]comment, error) {
-	cmd := exec.Command("gh", "api", "--paginate", fmt.Sprintf("repos/%s/pulls/%d/comments", pr.Repo, pr.Number),
-		"--jq", ".[] | {id, in_reply_to_id, body, path, line, original_line, html_url}")
-	out := checkkit.Exec(cmd)
+	var comments []comment
+	err := ghLines(pr, fmt.Sprintf("repos/%s/pulls/%d/comments", pr.Repo, pr.Number),
+		".[] | {id, in_reply_to_id, body, path, line, original_line, html_url, original_commit_id, user: .user.login}",
+		func(line []byte) error {
+			var c comment
+			err := json.Unmarshal(line, &c)
+			comments = append(comments, c)
+			return err
+		})
+	return comments, err
+}
+
+// ghLines reads path from the GitHub API through gh, and hands each line
+// that the jq filter prints to each.
+func ghLines(pr pull, path, jq string, each func(line []byte) error) error {
+	out := checkkit.Exec(exec.Command("gh", "api", "--paginate", path, "--jq", jq))
 	if err := out.EnvErr("gh api"); err != nil {
-		return nil, err
+		return err
 	}
 	if out.Code != 0 {
-		return nil, checkkit.Internal(fmt.Errorf("gh could not list the review comments of %s#%d: %s", pr.Repo, pr.Number, strings.TrimSpace(out.Stderr)))
+		return checkkit.Internal(fmt.Errorf("gh could not read %s#%d from GitHub: %s", pr.Repo, pr.Number, strings.TrimSpace(out.Stderr)))
 	}
-	var comments []comment
 	scan := bufio.NewScanner(strings.NewReader(out.Stdout))
 	scan.Buffer(nil, 1<<24)
 	for scan.Scan() {
-		var c comment
-		if err := json.Unmarshal(scan.Bytes(), &c); err != nil {
-			return nil, checkkit.Internal(fmt.Errorf("gh listed a review comment that is not JSON: %w", err))
+		if err := each(scan.Bytes()); err != nil {
+			return checkkit.Internal(fmt.Errorf("gh printed a line of %s that is not JSON: %w", path, err))
 		}
-		comments = append(comments, c)
 	}
-	return comments, nil
+	return checkkit.Internal(scan.Err())
 }
 
 // reviewBugs gathers each comment that carries Marker with its replies, in
@@ -122,12 +150,12 @@ func reviewBugs(comments []comment) []thread {
 	return bugs
 }
 
-// repliesTo are the bodies of the comments that reply to comment id.
-func repliesTo(id int64, comments []comment) []string {
-	var replies []string
+// repliesTo are the comments that reply to comment id.
+func repliesTo(id int64, comments []comment) []comment {
+	var replies []comment
 	for _, c := range comments {
 		if c.InReplyTo == id {
-			replies = append(replies, c.Body)
+			replies = append(replies, c)
 		}
 	}
 	return replies
@@ -137,19 +165,22 @@ func repliesTo(id int64, comments []comment) []string {
 // of at least two words.
 var notABugLine = regexp.MustCompile(`(?im)^\s*not a bug:\s*\S+\s+\S+`)
 
-// notABug reports whether some reply marks the bug as not a bug, with a reason.
-func notABug(replies []string) bool {
-	return slices.ContainsFunc(replies, notABugLine.MatchString)
+// notABug reports whether a reviewer, anyone but the PR's author, replied
+// that the bug is not one and why.
+func notABug(replies []comment, author string) bool {
+	return slices.ContainsFunc(replies, func(c comment) bool {
+		return c.User != author && notABugLine.MatchString(c.Body)
+	})
 }
 
 // testName is a Go test function's name.
 var testName = regexp.MustCompile(`\bTest[A-Z0-9_]\w*`)
 
 // testNames are the distinct Go tests the replies name, in order.
-func testNames(replies []string) []string {
+func testNames(replies []comment) []string {
 	var names []string
 	for _, r := range replies {
-		for _, n := range testName.FindAllString(r, -1) {
+		for _, n := range testName.FindAllString(r.Body, -1) {
 			if !slices.Contains(names, n) {
 				names = append(names, n)
 			}
