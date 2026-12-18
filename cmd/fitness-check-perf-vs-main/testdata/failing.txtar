@@ -1,0 +1,7 @@
+Saved timing reports where two checks run twice as long on the pull request as on main.
+-- .fitness-example.json --
+{"args": ["--reports=perf"]}
+-- perf/main-1.json --
+{"start": "2026-12-07T00:00:00Z", "elapsedMs": 9, "checks": [{"name": "cspell", "ok": true, "ms": 1001, "cpuMs": 1000, "stage": "fast"}, {"name": "gofmt", "ok": true, "ms": 401, "cpuMs": 400, "stage": "fast"}]}
+-- perf/pr-1.json --
+{"start": "2026-12-07T00:00:00Z", "elapsedMs": 9, "checks": [{"name": "cspell", "ok": true, "ms": 2101, "cpuMs": 2100, "stage": "fast"}, {"name": "gofmt", "ok": true, "ms": 901, "cpuMs": 900, "stage": "fast"}]}

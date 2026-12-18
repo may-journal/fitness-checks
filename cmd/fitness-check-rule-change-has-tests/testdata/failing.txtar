@@ -1,10 +1,6 @@
 The commit adds a sync file with two rules, and no test calls either one.
 -- .fitness-example.json --
-{"message": "feat(sums): add sync rules", "env": ["FITNESS_INTERNAL_HOOK=pre-commit"], "staged": ["test/sync.go", "test/sync_test.go", "docs/requirements/0002-syncs-titles.md", "changelog/2026-12-18-1200-sync-rules.md"]}
--- .git/HEAD --
-ref: refs/heads/main
--- .git/refs/remotes/origin/main --
-ref: refs/heads/main
+{"origin": true, "message": "feat(sums): add sync rules", "env": ["FITNESS_INTERNAL_HOOK=pre-commit"], "staged": ["test/sync.go", "test/sync_test.go", "docs/requirements/0002-syncs-titles.md", "changelog/2026-12-18-1200-sync-rules.md"]}
 -- go.mod --
 module example.com/sums
 

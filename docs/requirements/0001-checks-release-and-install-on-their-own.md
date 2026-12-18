@@ -41,6 +41,7 @@ Checks
    1. GIVEN Developer has a release tag for one check
       1. WHEN the release workflow builds that check
          1. THEN it writes a stripped archive plus checksum per platform
+         2. THEN the check's failing example ships beside them
 5. Major tags follow releases
    1. GIVEN Developer has releases with moved or missing tags
       1. WHEN the release workflow moves the major tags

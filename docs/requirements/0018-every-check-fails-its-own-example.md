@@ -21,7 +21,7 @@ checks
          2. THEN no other check fails
       2. WHEN the folder holds no failing example
          1. THEN the test fails naming the folder
-2. Releases ship the example
-   1. GIVEN Developer releases a check
-      1. WHEN the release builds
-         1. THEN the check's failing example ships beside its programs
+      3. WHEN a check stops at its first finding
+         1. THEN one finding is enough
+      4. WHEN a check cannot fail on a repo offline
+         1. THEN the test names why it ships no example

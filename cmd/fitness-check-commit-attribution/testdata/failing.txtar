@@ -1,0 +1,9 @@
+The repo names its AI tools and models in commit trailers, and the last commit drops both.
+-- .fitness-example.json --
+{"commits": [{"message": "docs(readme): add readme\n\nAI-Tools: Claude Code\nAI-Models: Claude", "files": ["README.md"]}], "message": "feat(theme): add the colors"}
+-- README.md --
+# Theme
+
+The colors of the app.
+-- colors.json --
+{"accent": "blue"}

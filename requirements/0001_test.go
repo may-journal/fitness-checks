@@ -291,6 +291,14 @@ func Test0001_4(t *testing.T) {
 				}
 			}
 		}},
+		{"the failing example ships beside the programs", func(t *testing.T) {
+			t.Parallel()
+			got, err := os.ReadFile(filepath.Join(sampleReleased(t), "fitness-check-alpha-v1.2.3.failing.txtar"))
+			mustDo(t, err)
+			if string(got) != "-- README.md --\n# Alpha\n" {
+				t.Errorf("the release ships %q as alpha's failing example", got)
+			}
+		}},
 		{"stripped program is smaller in gzip", func(t *testing.T) {
 			t.Parallel()
 			out := sampleReleased(t)

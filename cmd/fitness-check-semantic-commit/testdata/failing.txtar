@@ -1,0 +1,11 @@
+A branch whose two commits skip the type(scope): description form.
+-- .fitness-example.json --
+{"commits": [{"message": "docs(readme): add readme", "files": ["README.md"]}, {"message": "update stuff", "files": ["colors.json"]}], "message": "Fixed the sizes.", "origin": true}
+-- README.md --
+# Theme
+
+The colors and sizes of the app.
+-- colors.json --
+{"accent": "blue"}
+-- sizes.json --
+{"gap": 8}

@@ -1,0 +1,5 @@
+The repo pins Node 999 in .nvmrc, which no machine runs.
+-- package.json --
+{"name": "app", "private": true}
+-- .nvmrc --
+999

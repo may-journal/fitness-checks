@@ -1,0 +1,5 @@
+A Bash command that runs Python code inline instead of a checked-in script.
+-- .fitness-example.json --
+{"blob": "command.json", "as": ".fitness/targets/bash-command.json"}
+-- command.json --
+{"command": "python3 -c 'print(1)'", "cwd": "."}

@@ -1,0 +1,5 @@
+Release Please moved to 1.2.0, but version.txt still says 1.1.0.
+-- .release-please-manifest.json --
+{".": "1.2.0"}
+-- version.txt --
+1.1.0

@@ -1,0 +1,15 @@
+A pull request whose three commits each link issue 4, so it gets two extra notices.
+-- .fitness-example.json --
+{"commits": [{"message": "docs(readme): add readme", "files": ["README.md", "event.json"]}, {"message": "fix(theme): darken the accent\n\nFor #4.", "files": ["colors.json"]}, {"message": "fix(theme): widen the gap\n\nFor #4.", "files": ["sizes.json"]}], "message": "fix(theme): round the corners\n\nFor #4.", "origin": true, "env": ["GITHUB_BASE_REF=main", "GITHUB_EVENT_PATH=event.json"]}
+-- README.md --
+# Theme
+
+The colors and sizes of the app.
+-- event.json --
+{"pull_request": {"number": 9, "head": {"sha": "HEAD"}}}
+-- colors.json --
+{"accent": "navy"}
+-- sizes.json --
+{"gap": 12}
+-- corners.json --
+{"radius": 6}
