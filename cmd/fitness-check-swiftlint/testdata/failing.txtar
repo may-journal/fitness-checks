@@ -1,0 +1,42 @@
+A Swift test with a force cast and a one letter name, as SwiftLint reports them.
+-- Tests/SumsTests/SumsTests.swift --
+import Testing
+import UITestingLibrary
+
+@Test func test0001_1() {
+    let t = (1 + 2) as! Int
+    #expect(t == 3)
+}
+-- docs/requirements/0001-adds-numbers.md --
+# 0001 Adds Numbers
+
+## Why
+
+I can add two numbers without doing it by hand.
+
+## Measurement
+
+sums that are right
+
+-
+
+sums asked for
+
+## Requirements
+
+1. Adds pair 1
+   1. GIVEN two numbers
+      1. WHEN I add them
+         1. THEN I get their sum
+-- .fitness-example.json --
+{
+  "standIns": {
+    "swiftlint": [
+      {
+        "match": ["lint --strict --reporter json --quiet"],
+        "stdout": "[\n  {\"character\": 21, \"file\": \"Tests/SumsTests/SumsTests.swift\", \"line\": 5, \"reason\": \"Force casts should be avoided\", \"rule_id\": \"force_cast\", \"severity\": \"Error\", \"type\": \"Force Cast\"},\n  {\"character\": 9, \"file\": \"Tests/SumsTests/SumsTests.swift\", \"line\": 5, \"reason\": \"Variable name 't' should be between 3 and 40 characters long\", \"rule_id\": \"identifier_name\", \"severity\": \"Error\", \"type\": \"Identifier Name\"}\n]\n",
+        "exit": 2
+      }
+    ]
+  }
+}

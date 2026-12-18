@@ -1,0 +1,33 @@
+An order test that types the same status and currency strings again and again instead of sharing a constant.
+-- test/orders.test.js --
+import { describe, expect, test } from "vitest";
+
+const isDone = (order) => order.status === "shipped" && order.currency === "dollars";
+
+describe("0001 Tells Done Orders", () => {
+  test("0001.1 tells a done order", () => {
+    expect(isDone({ status: "shipped", currency: "dollars" })).toBe(true);
+    expect(isDone({ status: "shipped", currency: "dollars" })).toBe(true);
+  });
+});
+-- docs/requirements/0001-tells-done-orders.md --
+# 0001 Tells Done Orders
+
+## Why
+
+I can tell which orders are done at a glance.
+
+## Measurement
+
+orders judged right
+
+-
+
+orders judged
+
+## Requirements
+
+1. Tells done 1
+   1. GIVEN an order
+      1. WHEN I ask if it is done
+         1. THEN I get the right answer

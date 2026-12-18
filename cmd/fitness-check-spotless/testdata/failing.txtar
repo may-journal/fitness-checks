@@ -1,0 +1,86 @@
+A Maven test and build file written by hand, off the Spotless format the build sets.
+-- pom.xml --
+<!-- cspell:ignore diffplug jacoco googleJavaFormat sortPom -->
+<project>
+  <modelVersion>4.0.0</modelVersion>
+      <artifactId>sums</artifactId>
+  <groupId>com.example</groupId>
+  <version>1</version>
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+  </properties>
+  <build>
+    <plugins>
+      <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-checkstyle-plugin</artifactId></plugin>
+      <plugin><groupId>com.diffplug.spotless</groupId><artifactId>spotless-maven-plugin</artifactId><configuration><java><googleJavaFormat/></java><pom><sortPom/></pom></configuration></plugin>
+      <plugin><groupId>org.jacoco</groupId><artifactId>jacoco-maven-plugin</artifactId></plugin>
+    </plugins>
+  </build>
+</project>
+-- config/checkstyle/checkstyle.xml --
+<?xml version="1.0"?>
+<module name="Checker">
+  <module name="TreeWalker">
+    <module name="CyclomaticComplexity"><property name="max" value="5"/></module>
+  </module>
+</module>
+-- src/test/java/example/SumsTest.java --
+package example;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
+
+class SumsTest {
+    @Test
+    void test0001_1()
+    {
+        assertEquals(3, 1+2);
+    }
+}
+-- docs/requirements/0001-adds-numbers.md --
+# 0001 Adds Numbers
+
+## Why
+
+I can add two numbers without doing it by hand.
+
+## Measurement
+
+sums that are right
+
+-
+
+sums asked for
+
+## Requirements
+
+1. Adds pair 1
+   1. GIVEN two numbers
+      1. WHEN I add them
+         1. THEN I get their sum
+-- .fitness-example.json --
+{
+  "env": ["JAVA_HOME="],
+  "standIns": {
+    "java": [
+      {"match": ["-version"], "stderr": "openjdk version \"21.0.2\" 2024-01-16\nOpenJDK Runtime Environment (build 21.0.2+13)\n"}
+    ],
+    "mvn": [
+      {"match": ["checkstyle:check"], "stdout": "[INFO] You have 0 Checkstyle violations.\n[INFO] BUILD SUCCESS\n"},
+      {
+        "match": ["spotless:check"],
+        "stdout": "[ERROR] Failed to execute goal com.diffplug.spotless:spotless-maven-plugin:3.10.4:check (default-cli) on project sums: The following files had format violations:\n[ERROR]     pom.xml\n[ERROR]         @@ -3,6 +3,6 @@\n[ERROR]     src/test/java/example/SumsTest.java\n[ERROR]         @@ -8,8 +8,7 @@\n[ERROR] Run 'mvn spotless:apply' to fix these violations.\n",
+        "exit": 1
+      },
+      {
+        "match": ["verify"],
+        "stdout": "[INFO] BUILD SUCCESS\n",
+        "files": {
+          "target/surefire-reports/TEST-example.SumsTest.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<testsuite name=\"SumsTest\" tests=\"1\" failures=\"0\" errors=\"0\" skipped=\"0\"><testcase name=\"test0001_1\" classname=\"example.SumsTest\" time=\"0.01\"/></testsuite>\n",
+          "target/site/jacoco/jacoco.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><report name=\"sums\"><counter type=\"LINE\" missed=\"0\" covered=\"5\"/><counter type=\"BRANCH\" missed=\"0\" covered=\"2\"/></report>\n"
+        }
+      }
+    ]
+  }
+}

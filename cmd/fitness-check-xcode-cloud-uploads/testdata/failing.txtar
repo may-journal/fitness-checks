@@ -1,0 +1,18 @@
+A fastlane lane and a release script that each upload a build to TestFlight from this Mac. cspell:ignore testflight altool xcarchive
+-- fastlane/Fastfile --
+# cspell:ignore testflight
+default_platform(:ios)
+
+platform :ios do
+  lane :beta do
+    build_app(scheme: "Sums")
+    upload_to_testflight
+  end
+end
+-- scripts/release.sh --
+#!/bin/sh
+# Builds the app and sends it to testers.
+# cspell:ignore xcarchive altool
+set -eu
+xcodebuild -scheme Sums -archivePath build/Sums.xcarchive archive
+xcrun altool --upload-app -f build/Sums.ipa -t ios

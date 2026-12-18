@@ -1,0 +1,90 @@
+A Maven test whose two tests expect the wrong sum and the wrong difference, so both fail.
+-- pom.xml --
+<!-- cspell:ignore diffplug jacoco -->
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.example</groupId>
+  <artifactId>sums</artifactId>
+  <version>1</version>
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+  </properties>
+  <build>
+    <plugins>
+      <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-checkstyle-plugin</artifactId></plugin>
+      <plugin><groupId>com.diffplug.spotless</groupId><artifactId>spotless-maven-plugin</artifactId></plugin>
+      <plugin><groupId>org.jacoco</groupId><artifactId>jacoco-maven-plugin</artifactId></plugin>
+    </plugins>
+  </build>
+</project>
+-- config/checkstyle/checkstyle.xml --
+<?xml version="1.0"?>
+<module name="Checker">
+  <module name="TreeWalker">
+    <module name="CyclomaticComplexity"><property name="max" value="5"/></module>
+  </module>
+</module>
+-- src/test/java/example/SumsTest.java --
+package example;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
+
+class SumsTest {
+  @Test
+  void test0001_1() {
+    assertEquals(4, 1 + 2);
+  }
+
+  @Test
+  void test0001_2() {
+    assertEquals(0, 2 - 1);
+  }
+}
+-- docs/requirements/0001-adds-and-subtracts-numbers.md --
+# 0001 Adds And Subtracts Numbers
+
+## Why
+
+I can add or subtract two numbers without doing it by hand.
+
+## Measurement
+
+answers that are right
+
+-
+
+answers asked for
+
+## Requirements
+
+1. Adds pair 1
+   1. GIVEN two numbers
+      1. WHEN I add them
+         1. THEN I get their sum
+2. Subtracts pair 2
+   1. GIVEN two numbers
+      1. WHEN I take one from the other
+         1. THEN I get their difference
+-- .fitness-example.json --
+{
+  "env": ["JAVA_HOME="],
+  "standIns": {
+    "java": [
+      {"match": ["-version"], "stderr": "openjdk version \"21.0.2\" 2024-01-16\nOpenJDK Runtime Environment (build 21.0.2+13)\n"}
+    ],
+    "mvn": [
+      {"match": ["checkstyle:check"], "stdout": "[INFO] You have 0 Checkstyle violations.\n[INFO] BUILD SUCCESS\n"},
+      {"match": ["spotless:check"], "stdout": "[INFO] Spotless.Java is keeping 1 files clean\n[INFO] BUILD SUCCESS\n"},
+      {
+        "match": ["verify"],
+        "stdout": "[INFO] BUILD SUCCESS\n",
+        "files": {
+          "target/surefire-reports/TEST-example.SumsTest.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<testsuite name=\"SumsTest\" tests=\"2\" failures=\"2\" errors=\"0\" skipped=\"0\"><testcase name=\"test0001_1\" classname=\"example.SumsTest\" time=\"0.01\"><failure message=\"expected: &lt;4&gt; but was: &lt;3&gt;\" type=\"org.opentest4j.AssertionFailedError\"/></testcase><testcase name=\"test0001_2\" classname=\"example.SumsTest\" time=\"0.01\"><failure message=\"expected: &lt;0&gt; but was: &lt;1&gt;\" type=\"org.opentest4j.AssertionFailedError\"/></testcase></testsuite>\n",
+          "target/site/jacoco/jacoco.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><report name=\"sums\"><counter type=\"LINE\" missed=\"0\" covered=\"5\"/><counter type=\"BRANCH\" missed=\"0\" covered=\"2\"/></report>\n"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+A requirement test that types two button labels the String Catalog already holds, instead of reading them through Words.
+-- .fitnessrc.json --
+{"localizedText": {"reference": "Words"}}
+-- App/Localizable.xcstrings --
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "verb.archive" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Archive" } } }
+    },
+    "verb.share" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Share" } } }
+    }
+  },
+  "version" : "1.0"
+}
+-- Tests/Requirements/ShareTests.swift --
+import Testing
+import UITestingLibrary
+
+@Test func test0001_1() async throws {
+    let user = try await User.launch()
+    try await user.taps(.button("Share"))
+    try await user.taps(.button("Archive"))
+}
+-- docs/requirements/0001-shares-and-archives-photos.md --
+# 0001 Shares And Archives Photos
+
+## Why
+
+I can share a photo and then put it away.
+
+## Measurement
+
+photos shared and put away
+
+-
+
+photos picked
+
+## Requirements
+
+1. Shares then archives 1
+   1. GIVEN a photo
+      1. WHEN I share it
+         1. THEN I can archive it
+         2. THEN it leaves my library
+-- .fitness-example.json --
+{
+  "standIns": {
+    "swiftlint": [
+      {"match": ["lint --strict --reporter json --quiet"], "stdout": "[\n\n]\n"}
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+A small JavaScript helper that silences ESLint twice instead of fixing an unused import and a loose equals test.
+-- package.json --
+{"name": "app", "private": true}
+-- .nvmrc --
+18
+-- test/empty.js --
+// eslint-disable-next-line no-unused-vars
+import { readFile } from "node:fs";
+
+export const isEmpty = (list) => list.length == 0; // eslint-disable-line eqeqeq
+-- test/empty.test.js --
+import { describe, expect, test } from "vitest";
+import { isEmpty } from "./empty.js";
+
+describe("0001 Tells Empty Lists", () => {
+  test("0001.1 tells an empty list", () => {
+    expect(isEmpty([])).toBe(true);
+  });
+});
+-- docs/requirements/0001-tells-empty-lists.md --
+# 0001 Tells Empty Lists
+
+## Why
+
+I can tell an empty list at a glance.
+
+## Measurement
+
+lists judged right
+
+-
+
+lists judged
+
+## Requirements
+
+1. Tells empty 1
+   1. GIVEN a list
+      1. WHEN I ask if it is empty
+         1. THEN I get the right answer

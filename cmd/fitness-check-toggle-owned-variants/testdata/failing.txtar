@@ -1,0 +1,53 @@
+Two badge previews that set dark mode and landscape, which the Storybook header toggles already show.
+-- Tests/Previews/BadgePreviews.swift --
+import SwiftUI
+import Testing
+import UITestingLibrary
+
+struct BadgeView: View {
+    var body: some View { Image(systemName: "star") }
+}
+
+#Preview("0001.1 badge") {
+    BadgeView()
+        .preferredColorScheme(.dark)
+}
+
+#Preview("0001.1 badge turned") {
+    BadgeView()
+        .previewInterfaceOrientation(.landscapeLeft)
+}
+
+@Test func test0001_1() async throws {
+    let user = try await User.launch()
+    try await user.sees(.image("star"))
+}
+-- docs/requirements/0001-shows-a-badge.md --
+# 0001 Shows A Badge
+
+## Why
+
+I can spot a starred photo at a glance.
+
+## Measurement
+
+starred photos with a badge
+
+-
+
+starred photos
+
+## Requirements
+
+1. Shows badge 1
+   1. GIVEN a starred photo
+      1. WHEN I open my library
+         1. THEN I see its badge
+-- .fitness-example.json --
+{
+  "standIns": {
+    "swiftlint": [
+      {"match": ["lint --strict --reporter json --quiet"], "stdout": "[\n\n]\n"}
+    ]
+  }
+}

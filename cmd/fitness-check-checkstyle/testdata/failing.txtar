@@ -1,0 +1,92 @@
+A Maven test with a method name and a local name that break the Checkstyle naming rules.
+-- pom.xml --
+<!-- cspell:ignore diffplug jacoco -->
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.example</groupId>
+  <artifactId>sums</artifactId>
+  <version>1</version>
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+  </properties>
+  <build>
+    <plugins>
+      <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-checkstyle-plugin</artifactId></plugin>
+      <plugin><groupId>com.diffplug.spotless</groupId><artifactId>spotless-maven-plugin</artifactId></plugin>
+      <plugin><groupId>org.jacoco</groupId><artifactId>jacoco-maven-plugin</artifactId></plugin>
+    </plugins>
+  </build>
+</project>
+-- config/checkstyle/checkstyle.xml --
+<?xml version="1.0"?>
+<module name="Checker">
+  <module name="TreeWalker">
+    <module name="CyclomaticComplexity"><property name="max" value="5"/></module>
+    <module name="MethodName"/>
+    <module name="LocalVariableName"/>
+  </module>
+</module>
+-- src/test/java/example/SumsTest.java --
+package example;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
+
+class SumsTest {
+  @Test
+  void test0001_1() {
+    int Total = Add_Two(1, 2);
+    assertEquals(3, Total);
+  }
+
+  private static int Add_Two(int a, int b) {
+    return a + b;
+  }
+}
+-- docs/requirements/0001-adds-numbers.md --
+# 0001 Adds Numbers
+
+## Why
+
+I can add two numbers without doing it by hand.
+
+## Measurement
+
+sums that are right
+
+-
+
+sums asked for
+
+## Requirements
+
+1. Adds pair 1
+   1. GIVEN two numbers
+      1. WHEN I add them
+         1. THEN I get their sum
+-- .fitness-example.json --
+{
+  "env": ["JAVA_HOME="],
+  "standIns": {
+    "java": [
+      {"match": ["-version"], "stderr": "openjdk version \"21.0.2\" 2024-01-16\nOpenJDK Runtime Environment (build 21.0.2+13)\n"}
+    ],
+    "mvn": [
+      {
+        "match": ["checkstyle:check", "checkstyle.violationSeverity=warning"],
+        "stdout": "[INFO] --- checkstyle:3.6.0:check (default-cli) @ sums ---\n[WARN] src/test/java/example/SumsTest.java:[10,9] (naming) LocalVariableName: Name 'Total' must match pattern '^[a-z][a-zA-Z0-9]*$'.\n[WARN] src/test/java/example/SumsTest.java:[14,22] (naming) MethodName: Name 'Add_Two' must match pattern '^[a-z][a-zA-Z0-9]*$'.\n[ERROR] Failed to execute goal org.apache.maven.plugins:maven-checkstyle-plugin:3.6.0:check (default-cli) on project sums: You have 2 Checkstyle violations. -> [Help 1]\n",
+        "exit": 1
+      },
+      {"match": ["spotless:check"], "stdout": "[INFO] Spotless.Java is keeping 1 files clean\n[INFO] BUILD SUCCESS\n"},
+      {
+        "match": ["verify"],
+        "stdout": "[INFO] BUILD SUCCESS\n",
+        "files": {
+          "target/surefire-reports/TEST-example.SumsTest.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<testsuite name=\"SumsTest\" tests=\"1\" failures=\"0\" errors=\"0\" skipped=\"0\"><testcase name=\"test0001_1\" classname=\"example.SumsTest\" time=\"0.01\"/></testsuite>\n",
+          "target/site/jacoco/jacoco.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><report name=\"sums\"><counter type=\"LINE\" missed=\"0\" covered=\"5\"/><counter type=\"BRANCH\" missed=\"0\" covered=\"2\"/></report>\n"
+        }
+      }
+    ]
+  }
+}

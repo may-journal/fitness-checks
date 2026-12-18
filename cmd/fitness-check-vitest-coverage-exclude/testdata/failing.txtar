@@ -1,0 +1,7 @@
+A Vitest config that hides the test helpers and the entry file from coverage.
+-- package.json --
+{"name": "app", "private": true}
+-- .nvmrc --
+18
+-- vitest.config.js --
+module.exports = { test: { coverage: { exclude: ["src/helpers/**", "src/main.js"] } } };
