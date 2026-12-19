@@ -76,11 +76,13 @@ func judge(root string, c compileConfig, commit bool) (verdict, error) {
 // fits it. The check never passes silently having built nothing.
 const noDebugBuild = "no Debug build ran: no default fits this repo; set compile.debug in .fitnessrc.json to the command that builds it"
 
-// runPlanned runs the builds a run calls for, noting when none is a Debug build.
+// runPlanned runs the builds a run calls for, the commit hook's within its
+// cap. It notes when the folders it builds hold no Debug build.
 func runPlanned(root string, c compileConfig, commit bool) (verdict, error) {
-	builds := planned(root, c, commit)
-	v, err := runBuilds(root, builds)
-	if !slices.ContainsFunc(builds, func(b build) bool { return b.label == debugLabel }) {
+	folders := buildFolders(root)
+	builds := planned(root, c, folders, commit)
+	v, err := runBuilds(root, builds, commitLimit(c, commit))
+	if len(folders) > 0 && !slices.ContainsFunc(builds, func(b build) bool { return b.label == debugLabel }) {
 		v.notes = append(v.notes, noDebugBuild)
 	}
 	return v, err
@@ -109,12 +111,12 @@ func unstagedNote(root string) []string {
 
 // planned are the builds a run calls for: Debug, and Release too outside the
 // commit hook.
-func planned(root string, c compileConfig, commit bool) []build {
-	builds := labeled(debugLabel, debugBuilds(root, c.Debug))
+func planned(root string, c compileConfig, folders []string, commit bool) []build {
+	builds := labeled(debugLabel, debugBuilds(root, c.Debug, folders, commit))
 	if commit {
 		return builds
 	}
-	return append(builds, labeled(releaseLabel, releaseBuilds(root, c.Release))...)
+	return append(builds, labeled(releaseLabel, releaseBuilds(root, c.Release, folders))...)
 }
 
 // verdict gathers what each step found.

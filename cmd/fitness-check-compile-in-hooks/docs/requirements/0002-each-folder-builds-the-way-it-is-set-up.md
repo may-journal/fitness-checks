@@ -29,7 +29,7 @@ repos the hooks build
       1. WHEN a folder holds a project.yml with no tracked Xcode project
          1. THEN the hook runs `xcodegen generate` once before the Xcode builds
       2. WHEN that folder's machine has no xcodegen
-         1. THEN the hook says xcodegen is not installed
+         1. THEN the push hook says xcodegen is not installed
       3. WHEN a folder holds a Gradle wrapper
          1. THEN the hook runs the wrapper's classes task
       4. WHEN a folder holds a pom.xml

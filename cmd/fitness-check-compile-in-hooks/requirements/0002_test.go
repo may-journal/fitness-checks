@@ -118,10 +118,10 @@ func Test0002_2(t *testing.T) {
 			t.Errorf("xcodegen generate ran %d times, want once before both builds:\n%s", n, out)
 		}
 	})
-	t.Run("0002.2.2 a missing xcodegen is named", func(t *testing.T) {
+	t.Run("0002.2.2 a missing xcodegen is named at push", func(t *testing.T) {
 		t.Parallel()
 		repo := folderRepo(t, map[string]string{"project.yml": "name: App\n"})
-		out, code := asHook(t, repo, "pre-commit", acceptance.PathWithout(t, "xcodegen"))
+		out, code := asHook(t, repo, "pre-push", acceptance.PathWithout(t, "xcodegen"))
 		acceptance.ShowsInfo(t, out, code, "compile-in-hooks", "Debug build did not run (xcodegen is not installed): xcodegen generate")
 	})
 	t.Run("0002.2.3 a Gradle wrapper builds the classes", func(t *testing.T) {

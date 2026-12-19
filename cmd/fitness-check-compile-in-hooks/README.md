@@ -13,5 +13,5 @@ fitness compile-in-hooks
 ```
 
 ```json
-{ "compile": { "debug": "cargo check", "release": "cargo build --release" } }
+{ "compile": { "debug": "cargo check", "release": "cargo build --release", "commitSeconds": 60 } }
 ```

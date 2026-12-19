@@ -20,10 +20,16 @@ type compileConfig struct {
 	// such as `true` for none. Empty takes the Swift default, even beside a set
 	// Debug: `xcodebuild build -configuration Release` or `swift build -c release`.
 	Release string `json:"release"`
+	// CommitSeconds caps each build in the commit hook, 30 when unset. A
+	// build past it stops with an info note, and the push hook builds it.
+	CommitSeconds int `json:"commitSeconds"`
 }
 
+// defaultCommitSeconds is the commit hook's cap when the repo sets none.
+const defaultCommitSeconds = 30
+
 // defaults sets no command, so each language takes its own.
-var defaults = fileConfig{}
+var defaults = fileConfig{Compile: compileConfig{CommitSeconds: defaultCommitSeconds}}
 
 // configSource is this file, whose doc comments describe each key.
 //

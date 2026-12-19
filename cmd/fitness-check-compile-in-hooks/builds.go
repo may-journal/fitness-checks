@@ -1,14 +1,15 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
-
-	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
+	"time"
 )
 
 // The labels that open each line a build prints.
@@ -69,16 +70,17 @@ func configured(shell string) []build {
 }
 
 // debugBuilds are the repo's Debug builds: its own command, else each
-// package root's own build, else each language's default there.
-func debugBuilds(root, shell string) []build {
+// folder's own build, else each language's default there. The commit hook
+// leaves Xcode projects to the push hook.
+func debugBuilds(root, shell string, folders []string, commit bool) []build {
 	if b := configured(shell); b != nil {
 		return b
 	}
-	return eachRoot(root, func(dir string) []build {
+	return eachFolder(folders, func(dir string) []build {
 		if own := folderBuild(root, dir); own != nil {
 			return own
 		}
-		return slices.Concat(goBuild(root, dir), tscBuild(root, dir), swiftBuild(root, dir, "Debug"), javaBuild(root, dir))
+		return slices.Concat(goBuild(root, dir), tscBuild(root, dir), swiftBuild(root, dir, "Debug", commit), javaBuild(root, dir))
 	})
 }
 
@@ -94,19 +96,19 @@ func folderBuild(root, dir string) []build {
 // releaseBuilds are the repo's Release builds: its own command, else each
 // Swift default in each package root. Go and Java build one way, and a
 // Node build script writes its output into the tree, so none has a default.
-func releaseBuilds(root, shell string) []build {
+func releaseBuilds(root, shell string, folders []string) []build {
 	if b := configured(shell); b != nil {
 		return b
 	}
-	return eachRoot(root, func(dir string) []build {
-		return swiftBuild(root, dir, "Release")
+	return eachFolder(folders, func(dir string) []build {
+		return swiftBuild(root, dir, "Release", false)
 	})
 }
 
-// eachRoot gathers the builds of each package root the run names.
-func eachRoot(root string, builds func(dir string) []build) []build {
+// eachFolder gathers the builds of each folder.
+func eachFolder(folders []string, builds func(dir string) []build) []build {
 	var out []build
-	for _, dir := range checkkit.PackageRoots() {
+	for _, dir := range folders {
 		out = append(out, builds(dir)...)
 	}
 	return out
@@ -170,11 +172,14 @@ type runner struct {
 	root string
 	// passed holds each once step that passed this run, by folder and command.
 	passed map[string]bool
+	// limit caps each build, or is 0 for none.
+	limit time.Duration
 }
 
-// runBuilds runs each build and fails on the first errors each prints.
-func runBuilds(root string, builds []build) (verdict, error) {
-	return (&runner{root: root, passed: map[string]bool{}}).runAll(builds)
+// runBuilds runs each build within limit and fails on the first errors each
+// prints.
+func runBuilds(root string, builds []build, limit time.Duration) (verdict, error) {
+	return (&runner{root: root, passed: map[string]bool{}, limit: limit}).runAll(builds)
 }
 
 // runAll runs each build in turn.
@@ -211,16 +216,19 @@ func (r *runner) runStep(b build) (verdict, error) {
 	if b.once && r.passed[key] {
 		return verdict{}, nil
 	}
-	errs, err := runBuild(r.root, b)
+	errs, err := runBuild(r.root, b, r.limit)
+	if errors.Is(err, errOverLimit) {
+		return verdict{notes: []string{overLimitNote(b, r.limit)}}, nil
+	}
 	r.passed[key] = err == nil && len(errs) == 0
 	return verdict{errs: errs, judged: 1}, err
 }
 
-// runBuild runs b and returns the lines that report its errors, running its
-// retry instead when its output calls for one.
-func runBuild(root string, b build) ([]string, error) {
-	out := checkkit.ExecCombined(b.cmd(root))
-	if err := out.EnvErr(b.command()); err != nil {
+// runBuild runs b within limit and returns the lines that report its errors,
+// running its retry instead when its output calls for one.
+func runBuild(root string, b build, limit time.Duration) ([]string, error) {
+	out, err := execute(root, b, limit)
+	if err != nil {
 		return nil, err
 	}
 	if out.Code == 0 {
@@ -229,17 +237,17 @@ func runBuild(root string, b build) ([]string, error) {
 	if b.retry != nil && strings.Contains(out.Stdout, b.retryOn) {
 		retry := *b.retry
 		retry.label = b.label
-		return runBuild(root, retry)
+		return runBuild(root, retry, limit)
 	}
 	return firstErrors(out.Stdout, b.prefix(), b.command()), nil
 }
 
 // cmd is the process that runs b in its folder. A relative program, such as
 // the tsc packages install, resolves there.
-func (b build) cmd(root string) *exec.Cmd {
-	cmd := exec.Command("sh", "-c", b.shell)
+func (b build) cmd(ctx context.Context, root string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, "sh", "-c", b.shell)
 	if b.argv != nil {
-		cmd = exec.Command(b.argv[0], b.argv[1:]...)
+		cmd = exec.CommandContext(ctx, b.argv[0], b.argv[1:]...)
 	}
 	cmd.Dir = filepath.Join(root, b.dir)
 	return cmd

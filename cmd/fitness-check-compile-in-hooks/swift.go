@@ -12,9 +12,13 @@ import (
 	"github.com/may-journal/fitness-checks/internal/git"
 )
 
-// swiftBuild builds an Xcode workspace or project in configuration, else a
-// Swift package. A project XcodeGen generates is generated first.
-func swiftBuild(root, dir, configuration string) []build {
+// swiftBuild builds an Xcode workspace or project, else a Swift package.
+// XcodeGen generates the project first, and the commit hook leaves the
+// Xcode build to the push hook.
+func swiftBuild(root, dir, configuration string, commit bool) []build {
+	if commit && xcodeFolder(root, dir) {
+		return []build{{dir: dir, argv: []string{"xcodebuild"}, missing: "the push hook builds the Xcode project"}}
+	}
 	if !generated(root, dir) {
 		return appleBuild(root, dir, configuration)
 	}
@@ -22,6 +26,13 @@ func swiftBuild(root, dir, configuration string) []build {
 	generate.once = true
 	generate.chained = func() []build { return appleBuild(root, dir, configuration) }
 	return []build{generate}
+}
+
+// xcodeFolder reports whether the folder builds with xcodebuild: it holds an
+// Xcode workspace or project, or XcodeGen generates one.
+func xcodeFolder(root, dir string) bool {
+	container, _ := xcodeContainer(root, dir)
+	return container != "" || generated(root, dir)
 }
 
 // generated reports whether XcodeGen makes the folder's Xcode project: it
