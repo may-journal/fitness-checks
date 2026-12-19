@@ -28,7 +28,7 @@ repos with checked files
       1. WHEN the repo's own list holds a word while an installed shared package holds another
          1. THEN the repo's list wins
          2. THEN the owner names pass
-         3. THEN the agent names pass
+         3. THEN the agent name Claude passes
       2. WHEN the resolved `cspell.json` sets `ignorePaths`
          1. THEN it fails before any scan
          2. THEN it tells Developer to remove it
