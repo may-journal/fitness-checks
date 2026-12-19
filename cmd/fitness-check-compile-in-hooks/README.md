@@ -4,7 +4,7 @@ Builds the repo in the git hooks, so a broken build, Release build or workflow f
 
 ## Behavior
 
-[Requirement 0001](docs/requirements/0001-hooks-build-the-code-before-it-leaves-the-machine.md)
+[Requirements](docs/requirements)
 
 ## Example
 
@@ -13,5 +13,5 @@ fitness compile-in-hooks
 ```
 
 ```json
-{ "compile": { "debug": "go build ./...", "release": "true" } }
+{ "compile": { "debug": "cargo check", "release": "cargo build --release" } }
 ```

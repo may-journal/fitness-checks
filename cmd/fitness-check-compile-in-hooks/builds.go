@@ -33,6 +33,12 @@ type build struct {
 	shell string
 	// missing says why the build cannot run here, or "" when it can.
 	missing string
+	// retry runs instead when the build fails printing retryOn.
+	retry   *build
+	retryOn string
+	// chained plans the builds that run once this one passes, such as the
+	// Xcode build of a project XcodeGen generates.
+	chained func() []build
 }
 
 // command is the build as a person types it.
@@ -60,19 +66,31 @@ func configured(shell string) []build {
 }
 
 // debugBuilds are the repo's Debug builds: its own command, else each
-// language's default in each package root.
+// package root's own build, else each language's default there.
 func debugBuilds(root, shell string) []build {
 	if b := configured(shell); b != nil {
 		return b
 	}
 	return eachRoot(root, func(dir string) []build {
-		return slices.Concat(goBuild(root, dir), tscBuild(root, dir), swiftBuild(root, dir, "Debug"))
+		if own := folderBuild(root, dir); own != nil {
+			return own
+		}
+		return slices.Concat(goBuild(root, dir), tscBuild(root, dir), swiftBuild(root, dir, "Debug"), javaBuild(root, dir))
 	})
 }
 
+// folderBuild is the build a folder names itself: its package.json's
+// typecheck or build script, else its makefile's build target.
+func folderBuild(root, dir string) []build {
+	if b := scriptBuild(root, dir); b != nil {
+		return b
+	}
+	return makeBuild(root, dir)
+}
+
 // releaseBuilds are the repo's Release builds: its own command, else each
-// Swift default in each package root. Go builds one way, and a Node build
-// script writes its output into the tree, so neither has a default.
+// Swift default in each package root. Go and Java build one way, and a
+// Node build script writes its output into the tree, so none has a default.
 func releaseBuilds(root, shell string) []build {
 	if b := configured(shell); b != nil {
 		return b
@@ -132,36 +150,61 @@ func tscBuild(root, dir string) []build {
 func runBuilds(root string, builds []build) (verdict, error) {
 	var v verdict
 	for _, b := range builds {
-		if b.missing != "" {
-			v.notes = append(v.notes, fmt.Sprintf("%s did not run (%s): %s", b.label, b.missing, b.command()))
-			continue
-		}
-		errs, err := runBuild(root, b)
+		one, err := runOne(root, b)
 		if err != nil {
 			return verdict{}, err
 		}
-		v.errs = append(v.errs, errs...)
-		v.judged++
+		v.add(one)
 	}
 	return v, nil
 }
 
-// runBuild runs b and returns the lines that report its errors. A relative
-// program, such as the tsc packages install, resolves in b's folder.
-func runBuild(root string, b build) ([]string, error) {
-	cmd := exec.Command("sh", "-c", b.shell)
-	if b.argv != nil {
-		cmd = exec.Command(b.argv[0], b.argv[1:]...)
+// runOne runs b, and the builds it chains once it passes, or notes why it
+// cannot run here.
+func runOne(root string, b build) (verdict, error) {
+	if b.missing != "" {
+		return verdict{notes: []string{fmt.Sprintf("%s did not run (%s): %s", b.label, b.missing, b.command())}}, nil
 	}
-	cmd.Dir = filepath.Join(root, b.dir)
-	out := checkkit.ExecCombined(cmd)
+	errs, err := runBuild(root, b)
+	if err != nil {
+		return verdict{}, err
+	}
+	v := verdict{errs: errs, judged: 1}
+	if len(errs) > 0 || b.chained == nil {
+		return v, nil
+	}
+	next, err := runBuilds(root, labeled(b.label, b.chained()))
+	v.add(next)
+	return v, err
+}
+
+// runBuild runs b and returns the lines that report its errors, running its
+// retry instead when its output calls for one.
+func runBuild(root string, b build) ([]string, error) {
+	out := checkkit.ExecCombined(b.cmd(root))
 	if err := out.EnvErr(b.command()); err != nil {
 		return nil, err
 	}
 	if out.Code == 0 {
 		return nil, nil
 	}
+	if b.retry != nil && strings.Contains(out.Stdout, b.retryOn) {
+		retry := *b.retry
+		retry.label = b.label
+		return runBuild(root, retry)
+	}
 	return firstErrors(out.Stdout, b.prefix(), b.command()), nil
+}
+
+// cmd is the process that runs b in its folder. A relative program, such as
+// the tsc packages install, resolves there.
+func (b build) cmd(root string) *exec.Cmd {
+	cmd := exec.Command("sh", "-c", b.shell)
+	if b.argv != nil {
+		cmd = exec.Command(b.argv[0], b.argv[1:]...)
+	}
+	cmd.Dir = filepath.Join(root, b.dir)
+	return cmd
 }
 
 // prefix opens each line b reports with its label, and its folder when that

@@ -1,0 +1,156 @@
+// cspell:ignore gradlew SDKROOT
+
+package requirements
+
+import (
+	"fmt"
+	"os/exec"
+	"strings"
+	"testing"
+
+	"github.com/may-journal/fitness-checks/internal/acceptance"
+)
+
+// init lets the test binary answer as the build tools these cases stand in
+// for, before TestMain runs.
+func init() {
+	acceptance.ServeStandIns([]string{"xcodegen", "xcodebuild", "gradlew", "mvn"})
+}
+
+// folderRepo is a repo holding files that runs only compile-in-hooks with no
+// compile key.
+func folderRepo(t *testing.T, files map[string]string) string {
+	t.Helper()
+	rc := `{"policy": "external", "checks": ["compile-in-hooks"]}` + "\n"
+	return acceptance.Example(t, "happyRepo", acceptance.With(files, map[string]string{".fitnessrc.json": rc}))
+}
+
+// committing runs compile-in-hooks as the commit hook runs it, with env added.
+func committing(t *testing.T, repo string, env ...string) (string, int) {
+	t.Helper()
+	return acceptance.Fitness(t, repo, append([]string{"FITNESS_INTERNAL_HOOK=pre-commit"}, env...), "compile-in-hooks")
+}
+
+// needs skips a case whose fixture runs a real tool the machine lacks.
+func needs(t *testing.T, program string) {
+	t.Helper()
+	if _, err := exec.LookPath(program); err != nil {
+		t.Skipf("%s is not installed", program)
+	}
+}
+
+// packageJSON is a package.json whose scripts each echo a compile error
+// naming themselves and fail.
+func packageJSON(scripts ...string) string {
+	entries := make([]string, len(scripts))
+	for i, s := range scripts {
+		entries[i] = fmt.Sprintf(`"%s": "echo 'app.ts(1,1): error TS2304: %s ran' && exit 1"`, s, s)
+	}
+	return `{"private": true, "scripts": {` + strings.Join(entries, ", ") + "}}\n"
+}
+
+func Test0002_1(t *testing.T) {
+	t.Parallel()
+	t.Run("0002.1.1 a typecheck script runs with npm before the build script", func(t *testing.T) {
+		t.Parallel()
+		needs(t, "npm")
+		repo := folderRepo(t, map[string]string{"package.json": packageJSON("build", "typecheck")})
+		out, code := committing(t, repo)
+		acceptance.Sees(t, out, code, 1, "Debug build: app.ts(1,1): error TS2304: typecheck ran")
+		if strings.Contains(out, "build ran") {
+			t.Errorf("the build script ran beside the typecheck script:\n%s", out)
+		}
+	})
+	t.Run("0002.1.2 a yarn lockfile names yarn, which the hook says is not installed", func(t *testing.T) {
+		t.Parallel()
+		repo := folderRepo(t, map[string]string{"package.json": packageJSON("build"), "yarn.lock": "\n"})
+		out, code := committing(t, repo, acceptance.PathWithout(t, "yarn"))
+		acceptance.ShowsInfo(t, out, code, "compile-in-hooks", "Debug build did not run (yarn is not installed): yarn run build")
+	})
+	t.Run("0002.1.3 a package.json with neither script falls back to tsc", func(t *testing.T) {
+		t.Parallel()
+		repo := folderRepo(t, map[string]string{"package.json": packageJSON("lint"), "tsconfig.json": "{}\n"})
+		out, code := committing(t, repo)
+		acceptance.ShowsInfo(t, out, code, "compile-in-hooks", "Debug build did not run (tsc is not installed; run npm install): node_modules/.bin/tsc --noEmit")
+	})
+	t.Run("0002.1.4 a Makefile build target runs instead of the language defaults", func(t *testing.T) {
+		t.Parallel()
+		needs(t, "make")
+		makefile := ".PHONY: build\nbuild:\n\t@echo 'main.c:1: error: make build ran'; exit 1\n"
+		repo := folderRepo(t, acceptance.With(acceptance.GoRepo(), map[string]string{"Makefile": makefile, "adder.go": broken}))
+		out, code := committing(t, repo)
+		acceptance.Sees(t, out, code, 1, "Debug build: main.c:1: error: make build ran")
+		if strings.Contains(out, "undefined: missing") {
+			t.Errorf("the default go build ran beside make build:\n%s", out)
+		}
+	})
+}
+
+// standInRun runs the commit hook on a repo holding files, with the named
+// build tools answering saved responses.
+func standInRun(t *testing.T, files map[string]string, saved map[string][]acceptance.Response) (acceptance.Replays, string, int) {
+	t.Helper()
+	repo := folderRepo(t, files)
+	rp := acceptance.StandIn(t, saved)
+	if _, ok := saved["gradlew"]; ok {
+		acceptance.JavaWrapper(t, repo, "gradlew")
+	}
+	out, code := committing(t, repo, rp.Env...)
+	return rp, out, code
+}
+
+// pom is a Maven build with no dependencies.
+var pom = map[string]string{"pom.xml": acceptance.JavaPom("")}
+
+func Test0002_2(t *testing.T) {
+	t.Parallel()
+	t.Run("0002.2.1 XcodeGen generates the project before the Xcode build", func(t *testing.T) {
+		t.Parallel()
+		rp, out, code := standInRun(t, map[string]string{"project.yml": "name: App\n"}, map[string][]acceptance.Response{
+			"xcodegen":   {{Match: []string{"generate"}, Files: map[string]string{"App.xcodeproj/project.pbxproj": "SDKROOT = macosx;\n"}}},
+			"xcodebuild": {{Match: []string{"-project App.xcodeproj", "-configuration Debug"}, Stdout: "App.swift:1:1: error: xcode build ran\n", Exit: 65}},
+		})
+		acceptance.Sees(t, out, code, 1, "Debug build: App.swift:1:1: error: xcode build ran")
+		if !rp.Called("xcodegen", "generate") {
+			t.Errorf("the hook built without generating the project:\n%s", out)
+		}
+	})
+	t.Run("0002.2.2 a missing xcodegen is named", func(t *testing.T) {
+		t.Parallel()
+		repo := folderRepo(t, map[string]string{"project.yml": "name: App\n"})
+		out, code := committing(t, repo, acceptance.PathWithout(t, "xcodegen"))
+		acceptance.ShowsInfo(t, out, code, "compile-in-hooks", "Debug build did not run (xcodegen is not installed): xcodegen generate")
+	})
+	t.Run("0002.2.3 a Gradle wrapper builds the classes", func(t *testing.T) {
+		t.Parallel()
+		_, out, code := standInRun(t, map[string]string{"build.gradle": "plugins { id 'java' }\n"}, map[string][]acceptance.Response{
+			"gradlew": {{Match: []string{"classes"}, Stdout: "App.java:1: error: gradle classes ran\n", Exit: 1}},
+		})
+		acceptance.Sees(t, out, code, 1, "Debug build: App.java:1: error: gradle classes ran")
+	})
+	t.Run("0002.2.4 a pom.xml compiles offline with Maven", func(t *testing.T) {
+		t.Parallel()
+		rp, out, code := standInRun(t, pom, map[string][]acceptance.Response{"mvn": {{Match: []string{"-q -o compile"}}}})
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+		if calls := rp.Calls("mvn"); len(calls) != 1 || calls[0] != "-q -o compile" {
+			t.Errorf("mvn calls = %q, want one offline compile", calls)
+		}
+	})
+	t.Run("0002.2.5 Maven compiles online when offline mode finds no cache", func(t *testing.T) {
+		t.Parallel()
+		offline := "[ERROR] Cannot access central in offline mode and the artifact has not been downloaded from it before.\n"
+		rp, out, code := standInRun(t, pom, map[string][]acceptance.Response{"mvn": {
+			{Match: []string{"-q -o compile"}, Stdout: offline, Exit: 1},
+			{Match: []string{"-q compile"}},
+		}})
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+		if !rp.Called("mvn", "-q compile") {
+			t.Errorf("mvn calls = %q, want an online compile after the offline one", rp.Calls("mvn"))
+		}
+	})
+	t.Run("0002.2.6 a repo no default fits shows info naming compile.debug", func(t *testing.T) {
+		t.Parallel()
+		out, code := committing(t, folderRepo(t, nil))
+		acceptance.ShowsInfo(t, out, code, "compile-in-hooks", "no Debug build ran", "set compile.debug in .fitnessrc.json")
+	})
+}

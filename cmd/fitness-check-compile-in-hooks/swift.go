@@ -4,14 +4,43 @@ package main
 
 import (
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/may-journal/fitness-checks/internal/git"
 )
 
 // swiftBuild builds an Xcode workspace or project in configuration, else a
-// Swift package. It builds for a generic device, so no simulator boots.
+// Swift package. A project XcodeGen generates is generated first.
 func swiftBuild(root, dir, configuration string) []build {
+	if !generated(root, dir) {
+		return appleBuild(root, dir, configuration)
+	}
+	generate := tool(dir, "xcodegen", "generate")
+	generate.chained = func() []build { return appleBuild(root, dir, configuration) }
+	return []build{generate}
+}
+
+// generated reports whether XcodeGen makes the folder's Xcode project: it
+// holds a project.yml and the repo tracks no project beside it. A project
+// the repo ignores is generated afresh, so it never lags its project.yml.
+func generated(root, dir string) bool {
+	if !exists(root, dir, "project.yml") {
+		return false
+	}
+	tracked, err := git.Lines(root, "ls-files", "--", ":(glob)"+path.Join(filepath.ToSlash(dir), "*.xcodeproj/**"))
+	if err != nil {
+		projects, _ := filepath.Glob(filepath.Join(root, dir, "*.xcodeproj"))
+		return len(projects) == 0
+	}
+	return len(tracked) == 0
+}
+
+// appleBuild builds the folder's Xcode workspace or project, for a generic
+// device so no simulator boots, else its Swift package.
+func appleBuild(root, dir, configuration string) []build {
 	if container, flag := xcodeContainer(root, dir); container != "" {
 		return []build{xcodeBuild(root, dir, container, flag, configuration)}
 	}

@@ -1,4 +1,4 @@
-// cspell:ignore xcconfig xcscheme xcdatamodel
+// cspell:ignore xcconfig xcscheme xcdatamodel gradlew GNUmakefile
 
 package main
 
@@ -30,8 +30,8 @@ func main() {
 // projects, the workflows, and the config.
 const sourceFiles = `\.(go|[cm]?[jt]sx?|swift|m|mm|h|hpp|c|cc|cpp|java|kt|kts|rs|pbxproj|xcconfig|xcscheme|` +
 	`xcdatamodel|storyboard|xib|plist|entitlements|gradle|ya?ml)$|` +
-	`(^|/)(go\.mod|go\.sum|package\.json|package-lock\.json|tsconfig[^/]*\.json|Package\.resolved|pom\.xml|` +
-	`Cargo\.toml|Cargo\.lock|\.fitnessrc\.json)$`
+	`(^|/)(go\.mod|go\.sum|package\.json|package-lock\.json|yarn\.lock|tsconfig[^/]*\.json|Package\.resolved|pom\.xml|` +
+	`gradlew|GNUmakefile|makefile|Makefile|Cargo\.toml|Cargo\.lock|\.fitnessrc\.json)$`
 
 // run builds Debug in the commit hook. Any other run, such as the push
 // hook's, adds the Release build and the workflow parse.
@@ -58,7 +58,7 @@ func judge(root string, c compileConfig, commit bool) (verdict, error) {
 	var v verdict
 	if os.Getenv("GITHUB_ACTIONS") == "true" {
 		v.notes = append(v.notes, "builds did not run (GitHub Actions builds in the repo's own workflows)")
-	} else if built, err := runBuilds(root, planned(root, c, commit)); err != nil {
+	} else if built, err := runPlanned(root, c, commit); err != nil {
 		return verdict{}, err
 	} else {
 		v.add(built)
@@ -69,6 +69,20 @@ func judge(root string, c compileConfig, commit bool) (verdict, error) {
 		v.add(parseWorkflows(root))
 	}
 	return v, nil
+}
+
+// noDebugBuild is the note when the repo set no Debug build and no default
+// fits it. The check never passes silently having built nothing.
+const noDebugBuild = "no Debug build ran: no default fits this repo; set compile.debug in .fitnessrc.json to the command that builds it"
+
+// runPlanned runs the builds a run calls for, noting when none is a Debug build.
+func runPlanned(root string, c compileConfig, commit bool) (verdict, error) {
+	builds := planned(root, c, commit)
+	v, err := runBuilds(root, builds)
+	if !slices.ContainsFunc(builds, func(b build) bool { return b.label == debugLabel }) {
+		v.notes = append(v.notes, noDebugBuild)
+	}
+	return v, err
 }
 
 // unstagedNote says when the commit hook built sources the commit leaves

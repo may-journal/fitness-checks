@@ -2,8 +2,8 @@
 
 > The hooks stop a change that breaks the build, a Release build or a workflow file before it leaves the machine.
 
-- Feat: the new `compile-in-hooks` check runs an incremental Debug build in the commit hook: `go build -o /dev/null ./...`, `tsc --noEmit`, `xcodebuild` or `swift build`.
-- Feat: the push hook adds a Release build, `xcodebuild` or `swift build -c release` by default, and parses every workflow YAML file.
-- Feat: `compile.debug` and `compile.release` in `.fitnessrc.json` replace the defaults, and the commit hook notes unstaged sources it built.
+- Feat: the new `compile-in-hooks` check builds Debug in the commit hook; the push hook adds Release and parses every workflow.
+- Feat: each folder builds with its package.json `typecheck` or `build` script, else `make build`, else its language default, such as `go build`.
+- Feat: XcodeGen projects generate before the Xcode build, Gradle runs `classes`, and Maven compiles offline, then online when its cache lacks a dependency.
+- Feat: `compile.debug` and `compile.release` in `.fitnessrc.json` replace every default, and a repo no default fits shows info naming `compile.debug`.
 - Feat: a failing build names its first ten errors, then how many more and the command that shows them.
-- Test: requirement 0001 of `compile-in-hooks` commits a Go change that does not compile through the installed hook and sees it blocked.

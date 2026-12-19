@@ -13,8 +13,8 @@ type fileConfig struct {
 // repo root; an empty one takes the default for each language the repo holds.
 type compileConfig struct {
 	// Debug is the shell command the commit hook runs for an incremental
-	// Debug build. Empty takes the language default: `go build ./...`,
-	// `tsc --noEmit`, `xcodebuild build -configuration Debug` or `swift build`.
+	// Debug build. Empty takes each folder's package.json script, else `make
+	// build`, else its language default, such as `go build ./...`.
 	Debug string `json:"debug"`
 	// Release is the shell command the push hook adds for a Release build,
 	// such as `true` for none. Empty takes the Swift default: `xcodebuild
