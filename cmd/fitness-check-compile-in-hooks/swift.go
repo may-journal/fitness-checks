@@ -19,6 +19,7 @@ func swiftBuild(root, dir, configuration string) []build {
 		return appleBuild(root, dir, configuration)
 	}
 	generate := tool(dir, "xcodegen", "generate")
+	generate.once = true
 	generate.chained = func() []build { return appleBuild(root, dir, configuration) }
 	return []build{generate}
 }
@@ -85,12 +86,14 @@ func xcodeContainer(root, dir string) (string, string) {
 }
 
 // sharedScheme is the shared scheme named after container, else the first
-// one it or its projects share, or "" when none is shared.
+// one it or a workspace's projects share, or "" when none is shared.
 func sharedScheme(root, dir, container string) string {
 	base := filepath.Join(root, dir)
 	found, _ := filepath.Glob(filepath.Join(base, container, "xcshareddata", "xcschemes", "*.xcscheme"))
-	nested, _ := filepath.Glob(filepath.Join(base, "*.xcodeproj", "xcshareddata", "xcschemes", "*.xcscheme"))
-	found = append(found, nested...)
+	if strings.HasSuffix(container, ".xcworkspace") {
+		nested, _ := filepath.Glob(filepath.Join(base, "*.xcodeproj", "xcshareddata", "xcschemes", "*.xcscheme"))
+		found = append(found, nested...)
+	}
 	if len(found) == 0 {
 		return ""
 	}

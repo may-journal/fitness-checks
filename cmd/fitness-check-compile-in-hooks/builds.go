@@ -39,6 +39,9 @@ type build struct {
 	// chained plans the builds that run once this one passes, such as the
 	// Xcode build of a project XcodeGen generates.
 	chained func() []build
+	// once runs the build at most once a run, such as a project generation
+	// the Debug and Release builds share.
+	once bool
 }
 
 // command is the build as a person types it.
@@ -133,24 +136,52 @@ func goBuild(root, dir string) []build {
 	return []build{tool(dir, "go", "build", "-o", os.DevNull, "./...")}
 }
 
-// tscBuild type-checks a TypeScript project with the tsc its packages install.
+// tscBuild type-checks a TypeScript project with the tsc its packages
+// install, in its folder or, hoisted by a workspace, in one above it.
 func tscBuild(root, dir string) []build {
 	if !exists(root, dir, "tsconfig.json") {
 		return nil
 	}
 	tsc := filepath.Join("node_modules", ".bin", "tsc")
 	b := build{dir: dir, argv: []string{tsc, "--noEmit"}}
-	if !exists(root, dir, tsc) {
+	if at := upward(root, dir, tsc); at == "" {
 		b.missing = "tsc is not installed; run npm install"
+	} else if up, err := filepath.Rel(dir, at); err == nil {
+		b.argv[0] = filepath.Join(up, tsc)
 	}
 	return []build{b}
 }
 
+// upward is dir or the nearest folder above it in the repo that holds rel,
+// or "" when none does.
+func upward(root, dir, rel string) string {
+	for ; ; dir = filepath.Dir(dir) {
+		if exists(root, dir, rel) {
+			return dir
+		}
+		if dir == "." {
+			return ""
+		}
+	}
+}
+
+// runner runs builds, each step that need run once a run only once.
+type runner struct {
+	root string
+	// passed holds each once step that passed this run, by folder and command.
+	passed map[string]bool
+}
+
 // runBuilds runs each build and fails on the first errors each prints.
 func runBuilds(root string, builds []build) (verdict, error) {
+	return (&runner{root: root, passed: map[string]bool{}}).runAll(builds)
+}
+
+// runAll runs each build in turn.
+func (r *runner) runAll(builds []build) (verdict, error) {
 	var v verdict
 	for _, b := range builds {
-		one, err := runOne(root, b)
+		one, err := r.runOne(b)
 		if err != nil {
 			return verdict{}, err
 		}
@@ -161,21 +192,28 @@ func runBuilds(root string, builds []build) (verdict, error) {
 
 // runOne runs b, and the builds it chains once it passes, or notes why it
 // cannot run here.
-func runOne(root string, b build) (verdict, error) {
+func (r *runner) runOne(b build) (verdict, error) {
 	if b.missing != "" {
 		return verdict{notes: []string{fmt.Sprintf("%s did not run (%s): %s", b.label, b.missing, b.command())}}, nil
 	}
-	errs, err := runBuild(root, b)
-	if err != nil {
-		return verdict{}, err
+	v, err := r.runStep(b)
+	if err != nil || len(v.errs) > 0 || b.chained == nil {
+		return v, err
 	}
-	v := verdict{errs: errs, judged: 1}
-	if len(errs) > 0 || b.chained == nil {
-		return v, nil
-	}
-	next, err := runBuilds(root, labeled(b.label, b.chained()))
+	next, err := r.runAll(labeled(b.label, b.chained()))
 	v.add(next)
 	return v, err
+}
+
+// runStep runs b itself, unless it need run once and passed already.
+func (r *runner) runStep(b build) (verdict, error) {
+	key := b.dir + "\x00" + b.command()
+	if b.once && r.passed[key] {
+		return verdict{}, nil
+	}
+	errs, err := runBuild(r.root, b)
+	r.passed[key] = err == nil && len(errs) == 0
+	return verdict{errs: errs, judged: 1}, err
 }
 
 // runBuild runs b and returns the lines that report its errors, running its

@@ -27,7 +27,7 @@ repos the hooks build
 2. Each language picks its default build
    1. GIVEN Developer sets no `compile.debug`
       1. WHEN a folder holds a project.yml with no tracked Xcode project
-         1. THEN the hook runs `xcodegen generate` before the Xcode build
+         1. THEN the hook runs `xcodegen generate` once before the Xcode builds
       2. WHEN that folder's machine has no xcodegen
          1. THEN the hook says xcodegen is not installed
       3. WHEN a folder holds a Gradle wrapper

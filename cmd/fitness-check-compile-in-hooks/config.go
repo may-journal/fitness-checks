@@ -17,8 +17,8 @@ type compileConfig struct {
 	// build`, else its language default, such as `go build ./...`.
 	Debug string `json:"debug"`
 	// Release is the shell command the push hook adds for a Release build,
-	// such as `true` for none. Empty takes the Swift default: `xcodebuild
-	// build -configuration Release` or `swift build -c release`.
+	// such as `true` for none. Empty takes the Swift default, even beside a set
+	// Debug: `xcodebuild build -configuration Release` or `swift build -c release`.
 	Release string `json:"release"`
 }
 

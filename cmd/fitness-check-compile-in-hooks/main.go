@@ -1,4 +1,4 @@
-// cspell:ignore xcconfig xcscheme xcdatamodel gradlew GNUmakefile
+// cspell:ignore xcconfig xcscheme xcdatamodel xcassets gradlew GNUmakefile
 
 package main
 
@@ -29,7 +29,8 @@ func main() {
 // the sources a default or a repo's own build compiles, their manifests and
 // projects, the workflows, and the config.
 const sourceFiles = `\.(go|[cm]?[jt]sx?|swift|m|mm|h|hpp|c|cc|cpp|java|kt|kts|rs|pbxproj|xcconfig|xcscheme|` +
-	`xcdatamodel|storyboard|xib|plist|entitlements|gradle|ya?ml)$|` +
+	`xcdatamodel|storyboard|xib|plist|entitlements|strings|xcstrings|gradle|ya?ml)$|` +
+	`\.xcdatamodel/contents$|\.xcassets/.*Contents\.json$|` +
 	`(^|/)(go\.mod|go\.sum|package\.json|package-lock\.json|yarn\.lock|tsconfig[^/]*\.json|Package\.resolved|pom\.xml|` +
 	`gradlew|GNUmakefile|makefile|Makefile|Cargo\.toml|Cargo\.lock|\.fitnessrc\.json)$`
 
@@ -86,10 +87,10 @@ func runPlanned(root string, c compileConfig, commit bool) (verdict, error) {
 }
 
 // unstagedNote says when the commit hook built sources the commit leaves
-// out. A build reads the working tree, where an unstaged change can hide or
-// cause an error the commit does not hold.
+// out, changed or untracked. A build reads the working tree, where such a
+// file can hide or cause an error the commit does not hold.
 func unstagedNote(root string) []string {
-	changed, err := git.Lines(root, "diff", "--name-only")
+	changed, err := git.Lines(root, "ls-files", "--modified", "--others", "--exclude-standard")
 	if err != nil {
 		return nil
 	}
@@ -98,8 +99,12 @@ func unstagedNote(root string) []string {
 	if len(changed) == 0 {
 		return nil
 	}
-	return []string{fmt.Sprintf("the Debug build read unstaged changes to %s; stage or stash them to build what the commit holds",
-		strings.Join(changed[:min(len(changed), 3)], ", "))}
+	more := ""
+	if len(changed) > 3 {
+		more = fmt.Sprintf(" and %d more", len(changed)-3)
+	}
+	return []string{fmt.Sprintf("the Debug build read unstaged changes to %s%s; stage or stash them to build what the commit holds",
+		strings.Join(changed[:min(len(changed), 3)], ", "), more)}
 }
 
 // planned are the builds a run calls for: Debug, and Release too outside the

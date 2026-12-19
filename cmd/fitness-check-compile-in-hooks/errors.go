@@ -9,9 +9,9 @@ import (
 	"strings"
 )
 
-// errorLine matches a line that reports a compile error: Go's file:line:col,
-// tsc's error TS code, and the error: of swiftc, clang and xcodebuild.
-var errorLine = regexp.MustCompile(`\.go:\d+(:\d+)?: |\berror TS\d+:|(^|[\s:])error: `)
+// errorLine matches a compile error: Go's file:line:col, a TS code, an
+// error:, a Maven [ERROR] on a source, or Kotlin's e:.
+var errorLine = regexp.MustCompile(`\.go:\d+(:\d+)?: |\berror TS\d+:|(^|[\s:])error: |^\[ERROR\] \S+\.(java|kt)\b|^e: `)
 
 // firstErrors returns the first maxErrors distinct error lines of output, each
 // after prefix, and one line naming how many more command prints.

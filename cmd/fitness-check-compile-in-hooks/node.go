@@ -6,9 +6,8 @@ import (
 	"path/filepath"
 )
 
-// scriptBuild runs a package.json's typecheck script, else its build
-// script, with the package manager its lockfile names. It is nil when the
-// folder holds no package.json or neither script.
+// scriptBuild runs a package.json's typecheck script, which writes nothing,
+// else its build script, which may write output, by its lockfile's manager.
 func scriptBuild(root, dir string) []build {
 	raw, err := os.ReadFile(filepath.Join(root, dir, "package.json"))
 	if err != nil {
