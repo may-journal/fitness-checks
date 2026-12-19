@@ -1,6 +1,6 @@
 # fix-has-failing-test
 
-Fails a `fix` pull request until a Go test it changes fails on the base commit but passes on its head ([#350](https://github.com/may-journal/fitness-checks/issues/350)).
+Fails a `fix` pull request until a test it changes, in a language [requirements](../fitness-check-requirements/README.md) reads, fails only on the base commit ([#350](https://github.com/may-journal/fitness-checks/issues/350)).
 
 ## Behavior
 

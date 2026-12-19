@@ -4,20 +4,13 @@ package main
 
 import (
 	"errors"
-	"fmt"
-	"go/ast"
-	"go/parser"
-	"go/token"
-	"maps"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"regexp"
-	"slices"
 	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/git"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
+	"github.com/may-journal/fitness-runner/go/pkg/lang/node"
 )
 
 // base runs a PR's tests on the merge base with the branch the PR targets,
@@ -40,30 +33,37 @@ func newBase(root, target string) (*base, error) {
 // rename is one test file the PR adds, changes or renames from old.
 type rename struct{ old, path string }
 
-// test is one Go test function the PR adds or changes, and its file.
+// test is one test the PR adds or changes, and its file.
 type test struct {
+	// label names the test in a message: a Go test's name, or the
+	// acceptance ID a test in another language carries.
+	label string
+	// name is the test as its runner names it in its output.
 	name string
-	file rename
+	// module names the language module that found a test outside Go.
+	module string
+	file   rename
 }
 
-// testFunc is a Go test function's name. TestMain sets a package's tests up
-// and is none.
-var testFunc = regexp.MustCompile(`^Test[A-Z0-9_]`)
-
-// changedTests lists the Go tests the PR adds or changes since the merge base.
-func (b *base) changedTests() ([]test, error) {
-	files, err := b.diff("*_test.go")
-	var tests []test
-	for _, c := range files {
-		tests = append(tests, b.changedIn(c)...)
-	}
-	return tests, err
+// key tells tests apart in a run's results: two packages may each hold a
+// test of one name.
+func (t test) key() string {
+	return t.file.path + "\x00" + t.name
 }
+
+// The ends of one test run.
+const (
+	passed  = "passed"
+	failed  = "failed"
+	skipped = "was skipped"
+	absent  = "did not build or run"
+)
 
 // diff lists the files under paths the PR adds, changes or renames since the
-// merge base, read NUL-separated so git quotes no path.
+// merge base, read NUL-separated so git quotes no path. The head is the
+// working tree, where the tests run.
 func (b *base) diff(paths ...string) ([]rename, error) {
-	out, err := git.Output(b.root, append([]string{"diff", "-z", "--name-status", "-M", "--diff-filter=AMR", b.merge, "HEAD", "--"}, paths...)...)
+	out, err := git.Output(b.root, append([]string{"diff", "-z", "--name-status", "-M", "--diff-filter=AMR", b.merge, "--"}, paths...)...)
 	fields := strings.Split(strings.TrimSuffix(out, "\x00"), "\x00")
 	var changes []rename
 	for i := 0; i+1 < len(fields); i += 2 {
@@ -75,45 +75,6 @@ func (b *base) diff(paths ...string) ([]rename, error) {
 		changes = append(changes, c)
 	}
 	return changes, err
-}
-
-// changedIn lists the tests in c whose source differs from the merge base's.
-func (b *base) changedIn(c rename) []test {
-	was, now := functions(c.old, b.sourceAt(c.old)), functions(c.path, b.headSource(c.path))
-	var tests []test
-	for _, name := range slices.Sorted(maps.Keys(now)) {
-		if testFunc.MatchString(name) && name != "TestMain" && was[name] != now[name] {
-			tests = append(tests, test{name: name, file: c})
-		}
-	}
-	return tests
-}
-
-// functions maps each top-level function in src to its source text.
-// A file that is gone or does not parse has none.
-func functions(file string, src []byte) map[string]string {
-	parsed, err := parser.ParseFile(token.NewFileSet(), file, src, parser.SkipObjectResolution)
-	funcs := map[string]string{}
-	if err != nil {
-		return funcs
-	}
-	for _, d := range parsed.Decls {
-		if fn, ok := d.(*ast.FuncDecl); ok && fn.Recv == nil {
-			funcs[fn.Name.Name] = string(src[fn.Pos()-parsed.FileStart : fn.End()-parsed.FileStart])
-		}
-	}
-	return funcs
-}
-
-// passHere is "" when every test passes on the PR's head, else which does not.
-func (b *base) passHere(tests []test) (string, error) {
-	for _, t := range tests {
-		ended, err := runTest(filepath.Join(b.root, filepath.Dir(t.file.path)), t.name)
-		if err != nil || ended != passed {
-			return fmt.Sprintf("changes `%s` in %s, which %s on this branch", t.name, t.file.path, ended), err
-		}
-	}
-	return "", nil
 }
 
 // headSource is file as the PR leaves it.
@@ -131,48 +92,24 @@ func (b *base) sourceAt(file string) []byte {
 	return []byte(src)
 }
 
-// The ends of one test run.
-const (
-	passed  = "passed"
-	failed  = "failed"
-	skipped = "was skipped"
-	absent  = "did not build or run"
-)
-
-// runTest runs the Go test name in dir and says how it ended.
-func runTest(dir, name string) (string, error) {
-	cmd := exec.Command("go", "test", "-count=1", "-v", "-run", "^"+name+"$", ".")
-	cmd.Dir = dir
-	out := checkkit.ExecCombined(cmd)
-	if err := out.EnvErr("go test"); err != nil {
-		return "", err
-	}
-	switch {
-	case strings.Contains(out.Stdout, "--- PASS: "+name+" "):
-		return passed, nil
-	case strings.Contains(out.Stdout, "--- FAIL: "+name+" "):
-		return failed, nil
-	case strings.Contains(out.Stdout, "--- SKIP: "+name+" "):
-		return skipped, nil
-	}
-	return absent, nil
-}
-
-// atBase runs t on the merge base with the PR's copy of its file and its
-// folder's testdata. It then puts the worktree back.
-func (b *base) atBase(t test) (string, error) {
+// inBase lays the PR's copy of each file over the merge base's worktree,
+// with the testdata the PR changes beside it. It calls run there, then puts
+// the worktree back.
+func (b *base) inBase(files []rename, run func(tree string) error) error {
 	tree, err := b.worktree()
 	if err != nil {
-		return "", err
+		return err
 	}
 	defer func() {
 		_, _ = git.Output(tree, "reset", "--hard", "--quiet")
-		_, _ = git.Output(tree, "clean", "-fdq")
+		_, _ = git.Output(tree, "clean", "-fdq", "-e", "node_modules")
 	}()
-	if err := b.layOver(tree, t.file); err != nil {
-		return "", err
+	for _, f := range files {
+		if err := b.layOver(tree, f); err != nil {
+			return err
+		}
 	}
-	return runTest(filepath.Join(tree, filepath.Dir(t.file.path)), t.name)
+	return run(tree)
 }
 
 // layOver puts the PR's copy of file, and of each testdata file the PR
@@ -197,7 +134,8 @@ func (b *base) overlay(tree string, c rename) error {
 	return errors.Join(os.MkdirAll(filepath.Dir(at), 0o755), os.WriteFile(at, b.headSource(c.path), 0o644))
 }
 
-// worktree is the merge base's worktree, made once.
+// worktree is the merge base's worktree, made once, with the packages the
+// repo installed.
 func (b *base) worktree() (string, error) {
 	if b.tree != "" {
 		return b.tree, nil
@@ -207,8 +145,23 @@ func (b *base) worktree() (string, error) {
 		return "", checkkit.Internal(err)
 	}
 	b.tree = filepath.Join(dir, "tree")
-	_, err = git.Output(b.root, "worktree", "add", "--detach", "--quiet", b.tree, b.merge)
-	return b.tree, err
+	if _, err = git.Output(b.root, "worktree", "add", "--detach", "--quiet", b.tree, b.merge); err != nil {
+		return "", err
+	}
+	b.linkInstalled()
+	return b.tree, nil
+}
+
+// linkInstalled links each node_modules folder beside a package.json into
+// the worktree. Git leaves them out, and a script test there loads the
+// packages it loads on the head.
+func (b *base) linkInstalled() {
+	for _, manifest := range node.Manifests(b.root) {
+		installed := filepath.Join(b.root, filepath.Dir(manifest), "node_modules")
+		if _, err := os.Stat(installed); err == nil {
+			_ = os.Symlink(installed, filepath.Join(b.tree, filepath.Dir(manifest), "node_modules"))
+		}
+	}
 }
 
 // close removes the worktree it made.

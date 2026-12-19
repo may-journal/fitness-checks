@@ -17,7 +17,7 @@ failed requirement tests
 1. Tests run before a push
    1. GIVEN Developer has a repo whose `.fitnessrc.json` sets `requirements.testCommand`
       1. WHEN `fitness requirement-tests` runs
-         1. THEN the check runs the command
+         1. THEN the check runs the command with `sh` from the repo root
       2. WHEN the command passes
          1. THEN it passes
       3. WHEN the command fails
