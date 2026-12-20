@@ -31,6 +31,7 @@ releases
       1. WHEN the release workflow proves it
          1. THEN every check answers with a result
          2. THEN a check that describes itself unlike its release fails it
+         3. THEN a check whose release has no describe line still runs
 4. The index lists the bundle
    1. GIVEN Developer has published bundles
       1. WHEN the release workflow builds the release index

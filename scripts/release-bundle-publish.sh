@@ -16,7 +16,7 @@ jq -r '.checks | to_entries[] | "- \(.key) \(.value)"' "$out/$tag.checks.json" >
 # The bundle never becomes the latest release, which stays a check's.
 if gh release view "$tag" > /dev/null 2>&1; then
   gh release upload "$tag" "$out"/* --clobber
-  gh release edit "$tag" --draft=false
+  gh release edit "$tag" --draft=false --latest=false --target "$(git rev-parse HEAD)" --notes-file "$notes"
 else
   gh release create "$tag" "$out"/* --target "$(git rev-parse HEAD)" --latest=false --title "$tag" --notes-file "$notes"
 fi

@@ -22,12 +22,20 @@ jq -r '.checks | to_entries[] | "\(.key) \(.value)"' "$out/$tag.checks.json" > "
 # A loop fed from a file, not a pipe, so a failed download stops the script.
 while read -r check version; do
   own="fitness-check-$check-v$version"
-  gh release download "$own" --pattern "$own.describe.json" --dir "$work/release" --clobber
-  want="$(jq -cS "$pick" "$work/release/$own.describe.json")"
-  got="$("$program" check "$check" --describe | jq -cS "$pick")" || got="no describe line"
-  if [ "$got" != "$want" ]; then
-    echo "release-bundle-smoke: $check describes $got in the bundle, but $want in $own" >&2
-    failed=1
+  # A release older than its describe line has none to compare, so the check only runs.
+  if gh release download "$own" --pattern "$own.describe.json" --dir "$work/release" --clobber < /dev/null; then
+    want="$(jq -cS "$pick" "$work/release/$own.describe.json")"
+    if line="$("$program" check "$check" --describe < /dev/null)"; then
+      got="$(printf '%s\n' "$line" | jq -cS "$pick")" || got="an unreadable line"
+    else
+      got="no describe line"
+    fi
+    if [ "$got" != "$want" ]; then
+      echo "release-bundle-smoke: $check describes $got in the bundle, but $want in $own" >&2
+      failed=1
+    fi
+  else
+    echo "release-bundle-smoke: $own has no describe line to compare"
   fi
   code=0
   "$program" check "$check" --root "$work/repo" > "$work/result.json" 2> "$work/stderr" < /dev/null || code=$?

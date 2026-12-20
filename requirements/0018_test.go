@@ -50,7 +50,7 @@ exec "$REAL_GO" "$@"
 
 // bundleGh logs each call, finds no earlier draft, and downloads each check
 // release's describe line like the sample's. FAKE_DRIFT names a check whose
-// release describes other files.
+// release describes other files, and FAKE_OLD one whose release has none.
 const bundleGh = `#!/bin/sh
 printf 'gh %s\n' "$*" >> "$CALLS"
 case "$1 $2" in
@@ -64,6 +64,7 @@ case "$1 $2" in
   done
   check="${tag#fitness-check-}"
   check="${check%-v*}"
+  [ "$check" = "${FAKE_OLD:-}" ] && exit 1
   files='\\.txt$'
   [ "$check" = "${FAKE_DRIFT:-}" ] && files='\\.md$'
   printf '{"name":"%s","scope":"files","files":"%s"}\n' "$check" "$files" > "$dir/$tag.describe.json"
@@ -238,6 +239,14 @@ func Test0018_3(t *testing.T) {
 				t.Errorf("smoke = %v with %q, want all 3 checks proved", err, printed)
 			}
 			holdsAll(t, "the smoke calls", calls, "gh release download fitness-check-alpha-v1.0.0 --pattern fitness-check-alpha-v1.0.0.describe.json")
+		}},
+		{"release without a describe line still runs", func(t *testing.T) {
+			t.Parallel()
+			clone, out := builtBundle(t, tag)
+			printed, _, err := bundleRun(t, clone, "release-bundle-smoke.sh", []string{"FAKE_OLD=alpha", "FAKE_SILENT=alpha"}, tag, out)
+			if err == nil || !strings.Contains(printed, "fitness-check-alpha-v1.0.0 has no describe line to compare") || !strings.Contains(printed, "alpha exited 2") {
+				t.Errorf("smoke = %v with %q, want alpha's missing describe line noted and its run still judged", err, printed)
+			}
 		}},
 		{"check without a result fails", func(t *testing.T) {
 			t.Parallel()
