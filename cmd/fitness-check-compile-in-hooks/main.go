@@ -84,13 +84,34 @@ func runPlanned(root string, c compileConfig, commit bool) (verdict, error) {
 	}
 	builds := planned(root, c, folders, commit)
 	v, err := runBuilds(root, builds, commitLimit(c, commit))
-	if !slices.ContainsFunc(builds, func(b build) bool { return b.label == debugLabel }) {
+	if missesDebug(root, folders, builds) {
 		v.notes = append(v.notes, noDebugBuild)
 	}
 	if commit && v.judged > 0 {
 		v.notes = append(v.notes, unstagedNote(root)...)
 	}
 	return v, err
+}
+
+// configOnly matches the source files no build compiles: the config and the
+// workflows, which a repo with no code holds too.
+var configOnly = regexp.MustCompile(`(^|/)\.fitnessrc\.json$|\.ya?ml$`)
+
+// missesDebug says whether folders hold code that no planned Debug build
+// compiles.
+func missesDebug(root string, folders []string, builds []build) bool {
+	return !slices.ContainsFunc(builds, func(b build) bool { return b.label == debugLabel }) && holdsCode(root, folders)
+}
+
+// holdsCode says whether folders track a file a build compiles. A repo of
+// docs and config has nothing to build.
+func holdsCode(root string, folders []string) bool {
+	files, err := git.Lines(root, append([]string{"ls-files", "--"}, folders...)...)
+	if err != nil {
+		return true
+	}
+	re := regexp.MustCompile(sourceFiles)
+	return slices.ContainsFunc(files, func(f string) bool { return re.MatchString(f) && !configOnly.MatchString(f) })
 }
 
 // unstagedNote says when the commit hook built sources the commit leaves

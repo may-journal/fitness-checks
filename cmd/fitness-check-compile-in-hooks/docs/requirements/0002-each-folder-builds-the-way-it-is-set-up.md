@@ -36,5 +36,7 @@ repos the hooks build
          1. THEN the hook runs `mvn -q -o compile`
       5. WHEN Maven's offline mode finds no cached dependency
          1. THEN the hook runs `mvn -q compile`
-      6. WHEN no default fits the repo
+      6. WHEN no default fits code the repo holds
          1. THEN the check shows info naming `compile.debug`
+      7. WHEN the repo holds docs with no code
+         1. THEN the check passes with no note
