@@ -64,9 +64,7 @@ func judge(root string, c compileConfig, commit bool) (verdict, error) {
 	} else {
 		v.add(built)
 	}
-	if commit {
-		v.notes = append(v.notes, unstagedNote(root)...)
-	} else {
+	if !commit {
 		v.add(parseWorkflows(root))
 	}
 	return v, nil
@@ -77,13 +75,20 @@ func judge(root string, c compileConfig, commit bool) (verdict, error) {
 const noDebugBuild = "no Debug build ran: no default fits this repo; set compile.debug in .fitnessrc.json to the command that builds it"
 
 // runPlanned runs the builds a run calls for, the commit hook's within its
-// cap. It notes when the folders it builds hold no Debug build.
+// cap, and none when a hook's change touches no build. It notes when the
+// folders it builds hold no Debug build.
 func runPlanned(root string, c compileConfig, commit bool) (verdict, error) {
 	folders := buildFolders(root)
+	if len(folders) == 0 {
+		return verdict{}, nil
+	}
 	builds := planned(root, c, folders, commit)
 	v, err := runBuilds(root, builds, commitLimit(c, commit))
-	if len(folders) > 0 && !slices.ContainsFunc(builds, func(b build) bool { return b.label == debugLabel }) {
+	if !slices.ContainsFunc(builds, func(b build) bool { return b.label == debugLabel }) {
 		v.notes = append(v.notes, noDebugBuild)
+	}
+	if commit && v.judged > 0 {
+		v.notes = append(v.notes, unstagedNote(root)...)
 	}
 	return v, err
 }

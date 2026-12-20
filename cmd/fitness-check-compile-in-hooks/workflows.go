@@ -1,7 +1,10 @@
 package main
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -28,10 +31,24 @@ func parseWorkflows(root string) verdict {
 			v.notes = append(v.notes, walkfs.Unreadable(rel, err))
 			continue
 		}
-		var doc yaml.Node
-		if err := yaml.Unmarshal(raw, &doc); err != nil {
+		if err := parseAll(raw); err != nil {
 			v.errs = append(v.errs, fmt.Sprintf("Workflow parse: %s: %v", rel, err))
 		}
 	}
 	return v
+}
+
+// parseAll parses every YAML document in raw, not just the first, and
+// returns the first error.
+func parseAll(raw []byte) error {
+	dec := yaml.NewDecoder(bytes.NewReader(raw))
+	for {
+		var doc yaml.Node
+		if err := dec.Decode(&doc); err != nil {
+			if errors.Is(err, io.EOF) {
+				return nil
+			}
+			return err
+		}
+	}
 }

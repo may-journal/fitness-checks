@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"os/signal"
 	"syscall"
 	"time"
 
@@ -27,38 +29,42 @@ func commitLimit(c compileConfig, commit bool) time.Duration {
 	return time.Duration(seconds) * time.Second
 }
 
-// execute runs b within limit. Its error is errOverLimit when the cap
-// stopped it, or the internal error of a build that could not run.
-func execute(root string, b build, limit time.Duration) (checkkit.Outcome, error) {
-	ctx, cancel := limitContext(limit)
-	defer cancel()
-	cmd := b.cmd(ctx, root)
-	if limit > 0 {
-		cmd = limited(cmd)
+// deadline is when a build started now must end under limit, or the zero
+// time for none. A retry shares its build's deadline.
+func deadline(limit time.Duration) time.Time {
+	if limit <= 0 {
+		return time.Time{}
 	}
-	out := checkkit.ExecCombined(cmd)
-	if ctx.Err() != nil {
+	return time.Now().Add(limit)
+}
+
+// execute runs b by end, when it is set. Its error is errOverLimit when the
+// cap stopped it, or the internal error of a build that could not run.
+func execute(root string, b build, end time.Time) (checkkit.Outcome, error) {
+	if end.IsZero() {
+		out := checkkit.ExecCombined(b.cmd(context.Background(), root))
+		return out, out.EnvErr(b.command())
+	}
+	capped, cancel := context.WithDeadline(context.Background(), end)
+	defer cancel()
+	// Its own process group keeps the build from the terminal's Ctrl-C, so
+	// the signal cancels it here instead.
+	ctx, stop := signal.NotifyContext(capped, os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	out := checkkit.ExecCombined(limited(b.cmd(ctx, root)))
+	if errors.Is(capped.Err(), context.DeadlineExceeded) {
 		return out, errOverLimit
 	}
 	return out, out.EnvErr(b.command())
 }
 
-// limited starts cmd in its own process group under ctx, so the cap stops
-// the build and every process it started.
+// limited starts cmd in its own process group, so cancelling its context
+// stops the build and every process it started.
 func limited(cmd *exec.Cmd) *exec.Cmd {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
 	cmd.WaitDelay = time.Second
 	return cmd
-}
-
-// limitContext is the context a build runs under: done at limit, or never
-// when limit is 0.
-func limitContext(limit time.Duration) (context.Context, context.CancelFunc) {
-	if limit <= 0 {
-		return context.WithCancel(context.Background())
-	}
-	return context.WithTimeout(context.Background(), limit)
 }
 
 // overLimitNote says a build ran past the cap and the push hook builds it.

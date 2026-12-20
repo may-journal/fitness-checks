@@ -147,7 +147,7 @@ func tscBuild(root, dir string) []build {
 	tsc := filepath.Join("node_modules", ".bin", "tsc")
 	b := build{dir: dir, argv: []string{tsc, "--noEmit"}}
 	if at := upward(root, dir, tsc); at == "" {
-		b.missing = "tsc is not installed; run npm install"
+		b.missing = "tsc is not installed; run " + packageManager(root, dir) + " install"
 	} else if up, err := filepath.Rel(dir, at); err == nil {
 		b.argv[0] = filepath.Join(up, tsc)
 	}
@@ -170,8 +170,9 @@ func upward(root, dir, rel string) string {
 // runner runs builds, each step that need run once a run only once.
 type runner struct {
 	root string
-	// passed holds each once step that passed this run, by folder and command.
-	passed map[string]bool
+	// ran holds whether each step that ran this run passed, by folder and
+	// command.
+	ran map[string]bool
 	// limit caps each build, or is 0 for none.
 	limit time.Duration
 }
@@ -179,7 +180,7 @@ type runner struct {
 // runBuilds runs each build within limit and fails on the first errors each
 // prints.
 func runBuilds(root string, builds []build, limit time.Duration) (verdict, error) {
-	return (&runner{root: root, passed: map[string]bool{}, limit: limit}).runAll(builds)
+	return (&runner{root: root, ran: map[string]bool{}, limit: limit}).runAll(builds)
 }
 
 // runAll runs each build in turn.
@@ -201,8 +202,8 @@ func (r *runner) runOne(b build) (verdict, error) {
 	if b.missing != "" {
 		return verdict{notes: []string{fmt.Sprintf("%s did not run (%s): %s", b.label, b.missing, b.command())}}, nil
 	}
-	v, err := r.runStep(b)
-	if err != nil || len(v.errs) > 0 || b.chained == nil {
+	v, passed, err := r.runStep(b)
+	if err != nil || !passed || b.chained == nil {
 		return v, err
 	}
 	next, err := r.runAll(labeled(b.label, b.chained()))
@@ -210,24 +211,25 @@ func (r *runner) runOne(b build) (verdict, error) {
 	return v, err
 }
 
-// runStep runs b itself, unless it need run once and passed already.
-func (r *runner) runStep(b build) (verdict, error) {
+// runStep runs b itself, unless it need run once and ran already, and
+// reports whether it passed.
+func (r *runner) runStep(b build) (verdict, bool, error) {
 	key := b.dir + "\x00" + b.command()
-	if b.once && r.passed[key] {
-		return verdict{}, nil
+	if passed, ran := r.ran[key]; b.once && ran {
+		return verdict{}, passed, nil
 	}
-	errs, err := runBuild(r.root, b, r.limit)
+	errs, err := runBuild(r.root, b, deadline(r.limit))
 	if errors.Is(err, errOverLimit) {
-		return verdict{notes: []string{overLimitNote(b, r.limit)}}, nil
+		return verdict{notes: []string{overLimitNote(b, r.limit)}}, false, nil
 	}
-	r.passed[key] = err == nil && len(errs) == 0
-	return verdict{errs: errs, judged: 1}, err
+	r.ran[key] = err == nil && len(errs) == 0
+	return verdict{errs: errs, judged: 1}, r.ran[key], err
 }
 
-// runBuild runs b within limit and returns the lines that report its errors,
-// running its retry instead when its output calls for one.
-func runBuild(root string, b build, limit time.Duration) ([]string, error) {
-	out, err := execute(root, b, limit)
+// runBuild runs b by end, when it is set, and returns the lines that report
+// its errors. Its retry runs instead when its output calls for one.
+func runBuild(root string, b build, end time.Time) ([]string, error) {
+	out, err := execute(root, b, end)
 	if err != nil {
 		return nil, err
 	}
@@ -237,7 +239,7 @@ func runBuild(root string, b build, limit time.Duration) ([]string, error) {
 	if b.retry != nil && strings.Contains(out.Stdout, b.retryOn) {
 		retry := *b.retry
 		retry.label = b.label
-		return runBuild(root, retry, limit)
+		return runBuild(root, retry, end)
 	}
 	return firstErrors(out.Stdout, b.prefix(), b.command()), nil
 }

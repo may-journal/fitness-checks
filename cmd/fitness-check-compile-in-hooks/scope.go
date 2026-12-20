@@ -3,6 +3,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path"
 	"regexp"
@@ -26,44 +27,94 @@ func buildFolders(root string) []string {
 	return changedFolders(root, changed)
 }
 
-// hookChanges are the files a hook run changes: the staged files the engine
-// lists, or the push's commits. It is nil outside a hook, or when the run
-// lists no change, so every package builds.
+// hookChanges are the files a hook run changes: at commit the staged files
+// the engine lists, at push the pushed commits. It is nil, so every package
+// builds, outside a hook or when the change is unknown.
 func hookChanges(root string) []string {
-	hook := os.Getenv("FITNESS_INTERNAL_HOOK")
-	if hook == "" {
-		return nil
+	switch os.Getenv("FITNESS_INTERNAL_HOOK") {
+	case "pre-commit":
+		return checkkit.ChangedFiles()
+	case "pre-push":
+		return pushChanges(root)
 	}
-	if changed := checkkit.ChangedFiles(); changed != nil || hook != "pre-push" {
-		return changed
-	}
-	return pushChanges(root)
+	return nil
 }
 
-// pushChanges are the files the commits a push sends change: those past the
-// branch's upstream, else past the remote's default branch. It is nil when
-// neither resolves.
+// pushed is one branch the push sends, as the engine lists it.
+type pushed struct {
+	Name string `json:"name"`
+	Tip  string `json:"tip"`
+}
+
+// pushChanges are the files the pushed commits change, read from each
+// branch the engine says the push sends, else from HEAD. It is nil when a
+// base does not resolve or a pushed tip is not HEAD, the tree the build reads.
 func pushChanges(root string) []string {
-	for _, base := range []string{"@{upstream}", "origin/HEAD"} {
-		if changed, err := git.Lines(root, "diff", "--name-only", base+"...HEAD"); err == nil {
-			return changed
+	changed := []string{}
+	for _, p := range pushedBranches() {
+		files := branchChanges(root, p)
+		if files == nil {
+			return nil
+		}
+		changed = append(changed, files...)
+	}
+	return changed
+}
+
+// pushedBranches are the branches the engine says the push sends, else
+// HEAD alone.
+func pushedBranches() []pushed {
+	var branches []pushed
+	if json.Unmarshal([]byte(os.Getenv("FITNESS_PUSH_BRANCHES")), &branches) != nil || len(branches) == 0 {
+		return []pushed{{Tip: "HEAD"}}
+	}
+	return branches
+}
+
+// branchChanges are the files p's commits change past its remote branch,
+// else past HEAD's upstream or the remote's default branch, or nil.
+func branchChanges(root string, p pushed) []string {
+	if !isHead(root, p.Tip) {
+		return nil
+	}
+	bases := []string{"@{upstream}", "origin/HEAD"}
+	if p.Name != "" {
+		bases = append([]string{"origin/" + p.Name}, bases...)
+	}
+	return diffFrom(root, p.Tip, bases)
+}
+
+// isHead reports whether tip names the commit HEAD does.
+func isHead(root, tip string) bool {
+	head, err := git.Output(root, "rev-parse", "HEAD")
+	sha, tipErr := git.Output(root, "rev-parse", tip)
+	return err == nil && tipErr == nil && head == sha
+}
+
+// diffFrom is the files tip changes past the first base that resolves, or
+// nil when none does.
+func diffFrom(root, tip string, bases []string) []string {
+	for _, base := range bases {
+		if changed, err := git.Lines(root, "diff", "--name-only", base+"..."+tip); err == nil {
+			return append([]string{}, changed...)
 		}
 	}
 	return nil
 }
 
 // changedFolders is the nearest package folder of each changed file a build
-// reads, sorted. A file at the repo root, such as .fitnessrc.json, builds
-// every package root.
+// reads, sorted. A root file, such as .fitnessrc.json, builds every package.
 func changedFolders(root string, changed []string) []string {
 	re := regexp.MustCompile(sourceFiles)
 	folders := []string{}
 	for _, f := range changed {
-		dir, everything := changedFolder(root, f, re)
-		if everything {
+		if !builtFrom(re, f) {
+			continue
+		}
+		if !strings.Contains(f, "/") {
 			return checkkit.PackageRoots()
 		}
-		if dir != "" && !slices.Contains(folders, dir) {
+		if dir := packageFolder(root, path.Dir(f)); !slices.Contains(folders, dir) {
 			folders = append(folders, dir)
 		}
 	}
@@ -71,29 +122,22 @@ func changedFolders(root string, changed []string) []string {
 	return folders
 }
 
-// changedFolder is the package folder changed file f builds, or "". It
-// also says whether f sits at the root and so builds everything.
-func changedFolder(root, f string, builds *regexp.Regexp) (string, bool) {
-	if !builds.MatchString(f) {
-		return "", false
-	}
-	if !strings.Contains(f, "/") {
-		return "", true
-	}
-	return packageFolder(root, path.Dir(f)), false
+// builtFrom reports whether a build reads changed file f. The push hook
+// parses workflows apart, and no build reads a root YAML file but project.yml.
+func builtFrom(sources *regexp.Regexp, f string) bool {
+	rootYAML := !strings.Contains(f, "/") && strings.HasPrefix(path.Ext(f), ".y") && f != "project.yml"
+	return sources.MatchString(f) && !strings.HasPrefix(f, ".github/") && !rootYAML
 }
 
 // packageFolder is dir or the nearest folder above it that holds a
-// manifest or an Xcode project, or "" when none does.
+// manifest or an Xcode project, else the repo root.
 func packageFolder(root, dir string) string {
-	for ; ; dir = path.Dir(dir) {
+	for ; dir != "."; dir = path.Dir(dir) {
 		if holdsManifest(root, dir) {
 			return dir
 		}
-		if dir == "." {
-			return ""
-		}
 	}
+	return "."
 }
 
 // holdsManifest reports whether dir holds a manifest, workspace or project.

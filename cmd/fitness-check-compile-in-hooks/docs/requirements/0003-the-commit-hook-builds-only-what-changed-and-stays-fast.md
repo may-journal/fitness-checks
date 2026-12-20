@@ -22,6 +22,8 @@ commits the commit hook judged
          1. THEN the commit hook builds every package
       3. WHEN a push sends a change to one package alone
          1. THEN the push hook builds only that package
+      4. WHEN only a file no build reads is staged
+         1. THEN the commit hook builds nothing
 2. A slow commit build waits for the push
    1. GIVEN Developer sets `compile.commitSeconds` to 1
       1. WHEN the commit hook's build runs past it

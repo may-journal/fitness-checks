@@ -72,6 +72,16 @@ func Test0003_1(t *testing.T) {
 		out, code := asHook(t, repo, "pre-push")
 		builtOnly(t, out, code)
 	})
+	t.Run("0003.1.4 a staged file no build reads builds nothing", func(t *testing.T) {
+		t.Parallel()
+		repo := twoPackages(t)
+		staging(t, repo, map[string]string{".pre-commit-config.yaml": "repos: []\n"})
+		out, code := asHook(t, repo, "pre-commit")
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+		if strings.Contains(out, " built") {
+			t.Errorf("the hook built a package the change leaves alone:\n%s", out)
+		}
+	})
 }
 
 // slowRepo has a one second commit cap. Its Debug build starts
