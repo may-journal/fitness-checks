@@ -1,4 +1,4 @@
-# Releases exactly the checks a push to main can alter, then moves each check's major tag and refreshes the index.
+# Releases exactly the checks a push to main can alter, then moves each check's major tag, publishes the bundle and refreshes the index.
 # Planning is scripts/release-plan.sh, and scripts/release-publish.sh builds and publishes one check per job.
 name: Release
 on:
@@ -71,13 +71,16 @@ jobs:
     needs: [plan, publish]
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 10
+    timeout-minutes: 25
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
       - name: Mint the automation App token
         id: app-token
         uses: may-journal/fitness-runner/.github/actions/app-token@v1
@@ -88,6 +91,17 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: scripts/release-major.sh
+      # The bundle holds a release of every check, so a failed check release holds it back until a rerun.
+      - name: Plan the bundle
+        id: bundle
+        if: ${{ needs.publish.result != 'failure' }}
+        run: scripts/step-output.sh tag scripts/release-bundle-plan.sh
+      - name: Build and publish the bundle
+        if: ${{ steps.bundle.outputs.tag != '' }}
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TAG: ${{ steps.bundle.outputs.tag }}
+        run: scripts/release-bundle-publish.sh "$TAG"
       - name: Publish the release index
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}

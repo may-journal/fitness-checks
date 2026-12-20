@@ -52,11 +52,27 @@ if [ -z "$describes" ]; then
   jq -s --slurpfile known "$work/known.json" '$known[0] + (add // {})' "$work/parts" > "$describes"
 fi
 
-jq --arg repository "$repository" --slurpfile described "$describes" "$kept$pick"'
+# The "bundle" key keeps fitness-bundle-vX.Y.Z releases by the same newest-per-major rule.
+# Each version lists its check versions, and its url, sha256 and size per platform.
+bundle='def bundles: [.[] | select((.draft | not) and (.prerelease | not)) | . as $release | .tag_name as $tag
+    | ($tag | capture("^fitness-bundle-v(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)$")?)
+    | select(. != null) | . + {tag: $tag, release: $release}];
+  def kept_bundles: bundles | group_by(.version | number | .[0]) | map(max_by(.version | number));'
+# Only the kept bundle versions download their <tag>.checks.json, one per major.
+jq -r "$kept$bundle"' kept_bundles[] | .tag as $tag
+  | .release.assets[]? | select(.name == $tag + ".checks.json") | "\($tag) \(.browser_download_url)"' "$releases" > "$work/bundle-assets"
+while read -r tag url; do
+  curl -fsSL --retry 3 -o "$work/checks.json" "$url"
+  jq -c --arg tag "$tag" '{($tag): .checks}' "$work/checks.json"
+done < "$work/bundle-assets" > "$work/bundle-parts"
+jq -s 'add // {}' "$work/bundle-parts" > "$work/bundled.json"
+
+jq --arg repository "$repository" --slurpfile described "$describes" --slurpfile bundled "$work/bundled.json" "$kept$pick$bundle"'
   def fields($tag): ($described[0][$tag] // {}) | pick;
   def assets($tag; $suffix): [.assets[] | select(.name | endswith($suffix))
     | {key: (.name | ltrimstr($tag + "-") | rtrimstr($suffix)),
        value: {url: .browser_download_url, sha256: (.digest | ltrimstr("sha256:"))}}] | from_entries;
+  . as $input |
   def artifacts($tag): assets($tag; ".tar") as $tar | assets($tag; ".tar.gz") as $gz
     | $tar | with_entries(.value += (if $gz[.key] then {gz: $gz[.key]} else {} end));
   [kept[] | . + {artifacts: (.tag as $tag | .release | artifacts($tag))}]
@@ -67,4 +83,13 @@ jq --arg repository "$repository" --slurpfile described "$describes" "$kept$pick
         latest: .[-1].version,
         majors: (map({key: (.version | split(".")[0]), value: .version}) | from_entries),
         versions: (map({key: .version, value: ({tag, artifacts} + fields(.tag))}) | from_entries)}})
-  | {format: 1, repository: $repository, checks: from_entries}' "$releases"
+  | {format: 1, repository: $repository, checks: from_entries}
+  | ($input | kept_bundles | sort_by(.version | number)) as $bundles
+  | if ($bundles | length) == 0 then . else . + {bundle: {
+      latest: $bundles[-1].version,
+      majors: ($bundles | map({key: (.version | split(".")[0]), value: .version}) | from_entries),
+      versions: ($bundles | map(.tag as $tag | {key: .version, value: {tag, checks: ($bundled[0][$tag] // {}),
+        artifacts: ([.release.assets[] | select(.name | endswith(".tar"))
+          | {key: (.name | ltrimstr($tag + "-") | rtrimstr(".tar")),
+             value: {url: .browser_download_url, sha256: (.digest | ltrimstr("sha256:")), size}}] | from_entries)}})
+        | from_entries)}} end' "$releases"
