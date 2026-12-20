@@ -40,7 +40,7 @@ flowchart TB
     dev((1 Developer or agent)):::persona
 
     subgraph get["Get the checks"]
-        %% journey-nodes:start 0001 0002 0009 0013 0014 0015 0016
+        %% journey-nodes:start 0001 0002 0009 0013 0014 0015 0016 0018
         req0001[(2 Checks Release And Install On Their Own<br/>Req 0001)]:::system
         req0002[(3 Checks Run Only Where They Apply<br/>Req 0002)]:::system
         req0009[(5 Releases Wake The Org Rerun<br/>Req 0009)]:::system
@@ -48,6 +48,7 @@ flowchart TB
         req0014[(9 Prose Checks Keep Verdicts Beside Other Checks<br/>Req 0014)]:::system
         req0015[(10 Checks Rerun Only For Files They Read<br/>Req 0015)]:::system
         req0016[(11 Engine Bumps Follow Its Release<br/>Req 0016)]:::system
+        req0018[(13 Releases Publish One Bundle<br/>Req 0018)]:::system
         %% journey-nodes:end
     end
 
@@ -60,7 +61,7 @@ flowchart TB
         %% journey-nodes:end
     end
 
-    red[13 Finding names the file, the line and the fix<br/>Req 0002, 0008]:::blocked
+    red[14 Finding names the file, the line and the fix<br/>Req 0002, 0008]:::blocked
 
     dev -->|A| req0001
     req0001 --> req0002
@@ -69,6 +70,7 @@ flowchart TB
     req0014 --> req0015
     req0015 --> req0009
     req0009 --> req0016
+    req0016 --> req0018
     req0009 -->|B| judge
     judge --> red
     red -->|C| req0002
@@ -100,7 +102,8 @@ Numbers match the callout table. System context: [01-system-context.md](01-syste
 | 10  | An edit starts only the checks that read it.       | System    | A doc edit waits only on the checks and tests that read it.           |
 | 11  | A fitness-runner release opens the `go.mod` bump.  | System    | The checks build on each engine release with no timer to find it.      |
 | 12  | Each monorepo package keeps its own architecture.  | System    | A package's views and docs move with its code, judged on their own.    |
-| 13  | A red row in the results table.                    | Finding   | Each finding says where it is and what to change.                      |
+| 13  | Each release publishes every check as one bundle.  | System    | Fitness downloads one file for every check, not one per check.         |
+| 14  | A red row in the results table.                    | Finding   | Each finding says where it is and what to change.                      |
 | A   | Run `fitness`, a hook or one check in any repo.    | Connector | The engine installs the latest release first.                          |
 | B   | Every check that fits the change runs.             | Connector | A check that does not fit passes with zero files.                      |
 | C   | Fix the code, not the check, and rerun.            | Connector | The check measures the real code, so the code changes.                 |
