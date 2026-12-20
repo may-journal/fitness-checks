@@ -2,4 +2,3 @@
 # Hand-kept; the other wordlists here are frozen generated data.
 # Lowercased, sorted, one per line.
 jasonvanderslice
-vanderbot
