@@ -154,7 +154,15 @@ func Test0002_2(t *testing.T) {
 	})
 	t.Run("0002.2.6 a repo no default fits shows info naming compile.debug", func(t *testing.T) {
 		t.Parallel()
-		out, code := asHook(t, folderRepo(t, nil), "pre-commit")
+		out, code := asHook(t, folderRepo(t, map[string]string{"main.rs": "fn main() {}\n"}), "pre-commit")
 		acceptance.ShowsInfo(t, out, code, "compile-in-hooks", "no Debug build ran", "set compile.debug in .fitnessrc.json")
+	})
+	t.Run("0002.2.7 a repo of docs with no code passes with no note", func(t *testing.T) {
+		t.Parallel()
+		out, code := asHook(t, folderRepo(t, nil), "pre-commit")
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+		if strings.Contains(out, "no Debug build ran") {
+			t.Errorf("a repo with no code got the no-build note:\n%s", out)
+		}
 	})
 }
