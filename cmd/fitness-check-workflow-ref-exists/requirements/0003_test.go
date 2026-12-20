@@ -16,7 +16,7 @@ func manyCalls() (string, *fakeGitHub) {
 		"may-journal/fitness-runner/.github/workflows/auto-merge.yml@main",
 		"may-journal/fitness-checks/.github/workflows/release.yml@v2",
 		"may-journal/fitness-checks/actions/setup@"+refSha,
-		"may-journal/vanderbot/.github/workflows/sync.yml@go/v0.3",
+		"may-journal/common-swift/.github/workflows/sync.yml@go/v0.3",
 	)
 	return workflow, &fakeGitHub{world: map[string]repo{
 		"may-journal/fitness-runner": {tags: []string{"v1"}, branches: []string{"main"}, commits: []string{refSha}, paths: map[string][]string{
@@ -25,7 +25,7 @@ func manyCalls() (string, *fakeGitHub) {
 		"may-journal/fitness-checks": {tags: []string{"v2"}, commits: []string{refSha}, paths: map[string][]string{
 			"v2:.github/workflows/release.yml": nil, refSha + ":actions/setup": {"action.yaml"},
 		}},
-		"may-journal/vanderbot": {tags: []string{"go/v0.3"}, paths: map[string][]string{"go/v0.3:.github/workflows/sync.yml": nil}},
+		"may-journal/common-swift": {tags: []string{"go/v0.3"}, paths: map[string][]string{"go/v0.3:.github/workflows/sync.yml": nil}},
 	}}
 }
 

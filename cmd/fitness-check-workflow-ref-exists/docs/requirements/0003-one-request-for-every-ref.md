@@ -15,7 +15,7 @@ runs with pinned calls
 ## Requirements
 
 1. All refs in one request
-   1. GIVEN Developer has workflow files calling many repos at many refs
+   1. GIVEN Developer has workflow files calling many public repos at many refs
       1. WHEN a token variable is set
          1. THEN GitHub gets one request
          2. THEN no `gh` process starts
