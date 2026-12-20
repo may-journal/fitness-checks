@@ -53,8 +53,8 @@ C4Component
     Rel(check_programs, internal_sharedconf, "P")
     Rel(check_programs, internal_spell, "Q")
     Rel(check_programs, internal_clonedetect, "R")
-    Rel(check_programs, internal_owned, "S")
-    Rel(check_programs, internal_requirement, "T")
+    Rel(check_programs, internal_requirement, "S")
+    Rel(check_programs, internal_owned, "T")
     Rel(check_programs, internal_mdfilename, "U")
     Rel(check_programs, internal_diagrams, "V")
     Rel(check_programs, internal_textfile, "W")
@@ -165,8 +165,8 @@ Numbers on nodes and letters on arrows match the callout table. Fitness writes e
 | P | `Check programs` imports `internal/sharedconf`. | [cmd/fitness-check-cspell/main.go](../../cmd/fitness-check-cspell/main.go#L15) proves it. |
 | Q | `Check programs` imports `internal/spell`. | [cmd/fitness-check-cspell/main.go](../../cmd/fitness-check-cspell/main.go#L16) proves it. |
 | R | `Check programs` imports `internal/clonedetect`. | [cmd/fitness-check-duplicate-code/main.go](../../cmd/fitness-check-duplicate-code/main.go#L9) proves it. |
-| S | `Check programs` imports `internal/owned`. | [cmd/fitness-check-markdown-allowlist/main.go](../../cmd/fitness-check-markdown-allowlist/main.go#L14) proves it. |
-| T | `Check programs` imports `internal/requirement`. | [cmd/fitness-check-markdown-allowlist/main.go](../../cmd/fitness-check-markdown-allowlist/main.go#L17) proves it. |
+| S | `Check programs` imports `internal/requirement`. | [cmd/fitness-check-fix-has-failing-test/main.go](../../cmd/fitness-check-fix-has-failing-test/main.go#L13) proves it. |
+| T | `Check programs` imports `internal/owned`. | [cmd/fitness-check-markdown-allowlist/main.go](../../cmd/fitness-check-markdown-allowlist/main.go#L14) proves it. |
 | U | `Check programs` imports `internal/mdfilename`. | [cmd/fitness-check-markdown-filename-camel-case/main.go](../../cmd/fitness-check-markdown-filename-camel-case/main.go#L5) proves it. |
 | V | `Check programs` imports `internal/diagrams`. | [cmd/fitness-check-mermaid-callout-why/main.go](../../cmd/fitness-check-mermaid-callout-why/main.go#L7) proves it. |
 | W | `Check programs` imports `internal/textfile`. | [cmd/fitness-check-no-certain-characters/code.go](../../cmd/fitness-check-no-certain-characters/code.go#L8) proves it. |

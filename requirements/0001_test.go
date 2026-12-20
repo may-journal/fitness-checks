@@ -29,7 +29,7 @@ import (
 func Test0001_1(t *testing.T) {
 	t.Parallel()
 	runCases(t, []edgeCase{
-		{"engine-free go dependencies for every check", func(t *testing.T) {
+		{"engine-free go dependencies for every check, sharing code only under internal", func(t *testing.T) {
 			t.Parallel()
 			for _, folder := range checkFolders(t, "..") {
 				for _, dep := range strayDeps(t, folder) {

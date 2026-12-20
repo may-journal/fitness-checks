@@ -17,9 +17,9 @@ func commandRepo(t *testing.T, command string) string {
 
 func Test0001_1(t *testing.T) {
 	t.Parallel()
-	t.Run("0001.1.1 the check runs the test command", func(t *testing.T) {
+	t.Run("0001.1.1 the check runs the test command with sh from the repo root", func(t *testing.T) {
 		t.Parallel()
-		repo := commandRepo(t, "touch ran")
+		repo := commandRepo(t, "test -f go.mod && touch ran")
 		out, code := acceptance.Fitness(t, repo, nil, "requirement-tests")
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 		if _, err := os.Stat(filepath.Join(repo, "ran")); err != nil {
