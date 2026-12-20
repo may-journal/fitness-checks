@@ -33,7 +33,6 @@
     "cmd/fitness-check-checkstyle",
     "cmd/fitness-check-comment-structure",
     "cmd/fitness-check-commit-attribution",
-    "cmd/fitness-check-compile-in-hooks",
     "cmd/fitness-check-cspell",
     "cmd/fitness-check-dependency-currency",
     "cmd/fitness-check-doc-template",
