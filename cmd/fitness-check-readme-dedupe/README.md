@@ -2,7 +2,7 @@
 
 Keeps each fact in the Go doc comments on its code, so a README holds only what no nearer file holds.
 
-- [`fitness explain readme-dedupe`](https://github.com/may-journal/fitness-runner/blob/main/llms.txt) lists its keys
+- [`fitness explain readme-dedupe`](https://github.com/may-journal/fitness-runner/blob/main/go/docs/runner/fitness.md) lists its keys
 
 ## Behavior
 
