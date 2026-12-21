@@ -282,10 +282,14 @@ func Test0002_6(t *testing.T) {
 		{"long branch needs one git log call", func(t *testing.T) {
 			t.Parallel()
 			repo, pr := longBranch(t)
-			rp := standIn(t, map[string][]response{"gh": {pr}})
+			base := response{Match: []string{"repos/" + exampleRepo + "/pulls/1 "}, Stdout: `{"base":"main","default":"main"}` + "\n"}
+			rp := standIn(t, map[string][]response{"gh": {pr, base}})
 			defer func() {
 				if rp.called("gh", "repo view") {
 					t.Errorf("local-branch asked gh for the repo, which the PR answer names: %q", rp.calls("gh"))
+				}
+				if n := len(rp.calls("gh")); n != 2 {
+					t.Errorf("the branch checks called gh %d times, want one for the PR and one for its base: %q", n, rp.calls("gh"))
 				}
 				if rp.called("gh", "issues/11") {
 					t.Errorf("local-branch read Plan 11 again, which the PR answer brings: %q", rp.calls("gh"))

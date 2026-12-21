@@ -46,7 +46,7 @@ Checks
       1. WHEN the repo checks judge it
          1. THEN each gives its verdict with only a few git calls in all
          2. THEN the journey check starts git as often for many packages as for one
-         3. THEN the branch checks read the open PR with its closing Plans in one gh call
+         3. THEN the branch checks read the open PR with its base plus closing Plans in two gh calls
 7. Removed in 2026.11.26.0400: moved to the requirements and requirements-changed checks' own requirements
 8. Bullet docs fail once
    1. GIVEN Developer has a requirement doc in the retired bullet form
