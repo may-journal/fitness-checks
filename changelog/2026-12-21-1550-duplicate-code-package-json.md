@@ -1,7 +1,8 @@
 ### 2026.12.21.1550
 
-> A monorepo of npm packages passes duplicate-code without cutting fields its packages need
+> An npm monorepo names the package.json properties its packages must repeat, and duplicate-code stops counting them
 
-- Feat: `duplicate-code` leaves out npm `package.json` files, in any folder
-- Docs: requirement 0001.2.5 says so, and that every other JSON file still counts
-- Test: copies in `package.json` files pass, and the same copies in another JSON file fail
+- Feat: `duplicateCode.packageJsonProperties` in `.fitnessrc.json` lists the top-level `package.json` properties whose repeated lines never count
+- Feat: the list works only where the root `package.json` declares `workspaces`, and it has no default
+- Test: a monorepo passes with the list and fails without it, and a repo that is no monorepo fails despite it
+- Test: a repeated property off the list still counts

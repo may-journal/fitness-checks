@@ -11,3 +11,11 @@ Fails a repo whose duplicated lines pass 1% of its scanned lines.
 ```
 fitness duplicate-code
 ```
+
+```json
+{
+  "duplicateCode": {
+    "packageJsonProperties": ["exports", "publishConfig"]
+  }
+}
+```

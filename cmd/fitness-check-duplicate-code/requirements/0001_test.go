@@ -123,42 +123,62 @@ func Test0001_2(t *testing.T) {
 		dupNames(t, out, []string{"ERROR: duplicate code is 5.6% of scanned lines", "docs/notes.md: 6 duplicated lines", "docs/flow-b.md: 11 duplicated lines"},
 			[]string{"docs/architecture/02-containers.md:", "docs/architecture/03-components.md:", "docs/flow-a.md:", "docs/guide.md:", "docs/templates/guide.md:"})
 	})
-	// The case copies one package's fields into a second package.json, then
-	// copies the same text into two files of another name.
-	t.Run("0001.2.5 skips npm package.json files and no other JSON", func(t *testing.T) {
-		t.Parallel()
-		out, code := dupRun(t, dupPackages("package.json"))
-		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
-		out, code = dupRun(t, dupPackages("settings.json"))
-		acceptance.Sees(t, out, code, 1, "ERROR: duplicate code is ", "packages/two/settings.json: ")
-	})
 }
 
-// dupPackages puts the fields npm makes each package repeat in two packages'
-// files called name.
-func dupPackages(name string) map[string]string {
-	files := map[string]string{}
+// Each case puts the same two packages in one repo and changes only the
+// root package.json or the list.
+func Test0001_3(t *testing.T) {
+	t.Parallel()
+	const monorepo = `{"name": "root", "workspaces": ["packages/*"]}`
+	const all = `["main", "exports", "scripts", "publishConfig"]`
+	failed := "ERROR: duplicate code is "
+	for _, c := range []struct {
+		name, root, list string
+		code             int
+		wants            []string
+	}{
+		{"0001.3.1 passes a monorepo that lists the repeated properties", monorepo, all, 0, []string{"All 1 checks passed"}},
+		{"0001.3.2 fails a monorepo with no list", monorepo, "", 1, []string{failed, "packages/two/package.json: 19 duplicated lines"}},
+		{"0001.3.3 fails a repo that is no monorepo despite the list", `{"name": "root"}`, all, 1, []string{failed, "packages/two/package.json: 19 duplicated lines"}},
+		{"0001.3.4 fails a repeated property off the list", monorepo, `["main", "exports", "publishConfig"]`, 1, []string{failed, "packages/two/package.json: 6 duplicated lines"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			out, code := dupRun(t, dupPackages(c.root, c.list))
+			acceptance.Sees(t, out, code, c.code, c.wants...)
+		})
+	}
+}
+
+// dupPackages is root's package.json over two packages that repeat every
+// property but their name. A list becomes the repo's config key.
+func dupPackages(root, list string) map[string]string {
+	files := map[string]string{"package.json": root + "\n"}
+	if list != "" {
+		files[".fitnessrc.json"] = `{"duplicateCode": {"packageJsonProperties": ` + list + "}}\n"
+	}
 	for _, pkg := range []string{"one", "two"} {
-		files["packages/"+pkg+"/"+name] = "{\n  \"name\": \"" + pkg + "\",\n" + dupPackageFields
+		files["packages/"+pkg+"/package.json"] = "{\n  \"name\": \"" + pkg + "\",\n" + dupPackageProperties
 	}
 	return files
 }
 
-// dupPackageFields is the rest of a package.json, past both clone minimums.
-const dupPackageFields = `  "version": "1.0.0",
-  "license": "MIT",
-  "type": "module",
-  "main": "dist/index.cjs",
-  "module": "dist/index.js",
-  "types": "dist/index.d.ts",
-  "sideEffects": false,
-  "files": ["dist"],
+// dupPackageProperties is the rest of a package.json, past both clone
+// minimums. Its scripts take five lines, and a block that holds them also
+// takes the line before main, whose last comma repeats.
+const dupPackageProperties = `  "main": "dist/index.cjs",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.js"
     }
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "clean": "rm -r dist",
+    "prepublishOnly": "npm run build"
   },
   "publishConfig": {
     "access": "public"

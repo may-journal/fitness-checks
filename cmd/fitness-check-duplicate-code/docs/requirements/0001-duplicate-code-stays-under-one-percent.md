@@ -40,5 +40,13 @@ repos with tracked text files
          1. THEN the template is left out
          2. THEN those lines are left out
          3. THEN the other docs are still compared
-      5. WHEN npm `package.json` files share a block
-         1. THEN only the other JSON files sharing it count
+3. A monorepo lists the `package.json` properties its packages repeat
+   1. GIVEN Developer has npm packages that repeat `package.json` properties
+      1. WHEN a monorepo lists them in `duplicateCode.packageJsonProperties` in `.fitnessrc.json`
+         1. THEN their lines never count
+      2. WHEN a monorepo sets no list
+         1. THEN their lines count
+      3. WHEN the root `package.json` declares no `workspaces`
+         1. THEN the list changes nothing
+      4. WHEN a repeated property is off the list
+         1. THEN its lines still count
