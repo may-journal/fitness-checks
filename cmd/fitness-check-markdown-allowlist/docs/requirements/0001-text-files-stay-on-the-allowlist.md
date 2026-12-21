@@ -33,7 +33,7 @@ Markdown and text files
          1. THEN they add to the default
          2. THEN each kind of file a check owns still passes
          3. THEN agent instructions pass as owned files even through a symlink
-         4. THEN a runbook or other extra page in a skill folder fails until the config allows it
+         4. THEN a skill's extra page such as a runbook fails unless `markdownAllowlist.allow` in `.fitnessrc.json` lists it
       2. WHEN a glob does not parse
          1. THEN it fails naming the glob
       3. WHEN globs repeat a default
