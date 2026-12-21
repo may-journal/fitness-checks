@@ -38,6 +38,7 @@ var checkKeys = map[string]map[string]any{
 	},
 	"xcode-cloud-uploads": {"xcodeCloudUploads.uploadCommands": []any{"upload_to_testflight", "testflight", "pilot",
 		"altool --upload-app", "altool --upload-package"}},
+	"duplicate-code":       {"duplicateCode.packageJsonProperties": nil},
 	"agent-rules-enforced": {"agentRulesEnforced.files": nil},
 	"issue-kind-label":     {"issueKindLabel.prefixes": map[string]any{"[ADR]": "ADR", "[Epic]": "Epic", "[Plan]": "Plan"}},
 	"readme-dedupe": {"readmeDedupe.sections": []any{

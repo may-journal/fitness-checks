@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/may-journal/fitness-checks/internal/clonedetect"
+	"github.com/may-journal/fitness-checks/internal/config"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 	"github.com/may-journal/fitness-runner/go/pkg/comments"
@@ -27,7 +28,7 @@ const (
 )
 
 func main() {
-	program.Main(docSource, checkkit.Check{
+	program.Configured(docSource, config.Keys(fileConfig{}, configSource), checkkit.Check{
 		Describe: checkkit.Describe{
 			Name:     "duplicate-code",
 			Scope:    checkkit.ScopeFiles,
@@ -38,7 +39,11 @@ func main() {
 }
 
 func run(root string, _ []string) (checkkit.Result, error) {
-	files := lexTargets(root, scanTargets(root))
+	excused, err := excusedProperties(root)
+	if err != nil {
+		return checkkit.Result{}, err
+	}
+	files := lexTargets(root, scanTargets(root), excused)
 	stats := clonedetect.Detect(files, clonedetect.Options{MinLines: minLines, MinTokens: minTokens})
 	if pct := stats.Percentage(); pct > threshold {
 		errs := []string{fmt.Sprintf(
@@ -91,10 +96,11 @@ func ending(file string) string {
 }
 
 // lexTargets reads and lexes each path, skipping binary and vanished files,
-// so its length is the check's filesChecked.
-func lexTargets(root string, paths []string) []clonedetect.File {
+// so its length is the check's filesChecked. Excused lists the package.json
+// properties that never count.
+func lexTargets(root string, paths, excused []string) []clonedetect.File {
 	lexed := par.Map(len(paths), 0, func(i int) *clonedetect.File {
-		return lexOne(root, paths[i])
+		return lexOne(root, paths[i], excused)
 	})
 	var files []clonedetect.File
 	for _, f := range lexed {
@@ -107,7 +113,7 @@ func lexTargets(root string, paths []string) []clonedetect.File {
 
 // lexOne reads and lexes one path's code view for the parallel pool; nil marks a
 // binary or vanished file (skipped, not scanned).
-func lexOne(root, rel string) *clonedetect.File {
+func lexOne(root, rel string, excused []string) *clonedetect.File {
 	raw, err := comments.CodeFile(root, rel)
 	if err != nil || isBinary(raw) {
 		return nil
@@ -118,7 +124,7 @@ func lexOne(root, rel string) *clonedetect.File {
 	}
 	return &clonedetect.File{
 		Path:   rel,
-		Tokens: clonedetect.Lex(content),
+		Tokens: withoutLines(clonedetect.Lex(content), excusedLines(rel, content, excused)),
 		Lines:  clonedetect.CountLines(content),
 	}
 }
