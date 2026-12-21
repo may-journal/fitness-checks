@@ -1,9 +1,10 @@
 // Package requirements proves the pr-native-stack check's docs/requirements
 // as a user meets them. Each test runs the installer at FITNESS_INSTALL in a
-// copied example repo, with gh replayed from GitHub's saved stacks list.
+// copied example repo, with gh replayed from GitHub's saved answers.
 package requirements
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -12,7 +13,7 @@ import (
 )
 
 // TestMain lets this test binary stand in for gh, which answers the stacks
-// list.
+// list and each PR's base.
 func TestMain(m *testing.M) {
 	acceptance.Main(m, "gh")
 }
@@ -77,12 +78,14 @@ func Test0001_3(t *testing.T) {
 
 func Test0001_4(t *testing.T) {
 	t.Parallel()
-	repo := acceptance.Example(t, "happyRepo", map[string]string{"body.md": "> Adds the export.\n\nPart of a stack.\n"})
-	rp := acceptance.StandIn(t, map[string][]acceptance.Response{"gh": {
-		{Match: []string{"repos/may-journal/app/stacks"}, Stderr: "HTTP 502: Bad Gateway\n", Exit: 1},
-	}})
-	out, code := acceptance.Fitness(t, repo, rp.Env, "pr-native-stack", "--body-file", "body.md", "--pr", "may-journal/app#300")
+	out, code, _ := answered(t, []acceptance.Response{down("repos/may-journal/app/stacks"), based(300, "feat/store", "main")},
+		"> Adds the export.\n\nPart of a stack.\n", "--pr", "may-journal/app#300")
 	acceptance.Sees(t, out, code, 1, "could not read the native stacks of may-journal/app from GitHub", "HTTP 502")
+}
+
+// down is a GitHub error on path.
+func down(path string) acceptance.Response {
+	return acceptance.Response{Match: []string{path}, Stderr: "HTTP 502: Bad Gateway\n", Exit: 1}
 }
 
 func Test0001_5(t *testing.T) {
@@ -93,8 +96,8 @@ func Test0001_5(t *testing.T) {
 		"This PR is not stacked, and the fix isn't stacked on others.\n\nThe `a\nb` span leaves line numbers whole.\n"
 	out, code, rp := stacked(t, body, "--title", "fix: tech stack trace", "--pr", "may-journal/app#41")
 	acceptance.Sees(t, out, code, 0, "All 1 checks passed")
-	if calls := rp.Calls("gh"); len(calls) != 0 {
-		t.Errorf("want no GitHub call for a body that says no stacking words, got %q", calls)
+	if rp.Called("gh", "repos/may-journal/app/stacks") {
+		t.Errorf("want no stacks list read for a body that says no stacking words, got %q", rp.Calls("gh"))
 	}
 }
 
@@ -114,14 +117,34 @@ func Test0001_7(t *testing.T) {
 	}
 }
 
+// event is the Actions event of PR n into base in a repo whose default branch
+// is standard.
+func event(n int, base, standard string) string {
+	return fmt.Sprintf(`{"number":%d,"pull_request":{"number":%d,"base":{"ref":%q}},"repository":{"full_name":"may-journal/app","default_branch":%q}}`, n, n, base, standard)
+}
+
+// based is what GitHub says of PR n's base and its repo's default branch.
+func based(n int, base, standard string) acceptance.Response {
+	return acceptance.Response{
+		Match:  []string{"api", fmt.Sprintf("repos/may-journal/app/pulls/%d ", n)},
+		Stdout: fmt.Sprintf(`{"base":%q,"default":%q}`+"\n", base, standard),
+	}
+}
+
+// answers are GitHub's stacks list and the base of each PR the tests name.
+var answers = []acceptance.Response{
+	stacksAnswer, based(41, "main", "main"), based(299, "main", "main"), based(300, "feat/store", "main"),
+	based(60, "feat/store", "main"), based(61, "trunk", "trunk"), based(62, "main", "trunk"),
+}
+
 // fromEvent runs the check on body for the PR that the Actions event
-// event names, with gh answering stacksAnswer.
+// event names, with gh answering answers.
 func fromEvent(t *testing.T, body, event string) (string, int) {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "event.json")
 	acceptance.MustDo(t, os.WriteFile(path, []byte(event), 0o644))
 	repo := acceptance.Example(t, "happyRepo", map[string]string{"body.md": body})
-	rp := acceptance.StandIn(t, map[string][]acceptance.Response{"gh": {stacksAnswer}})
+	rp := acceptance.StandIn(t, map[string][]acceptance.Response{"gh": answers})
 	return acceptance.Fitness(t, repo, append(rp.Env, "GITHUB_EVENT_PATH="+path), "pr-native-stack", "--body-file", "body.md")
 }
 
@@ -135,11 +158,17 @@ var stacksAnswer = acceptance.Response{
 }
 
 // stacked runs `fitness-install -- pr-native-stack --body-file body.md
-// <args>` on happyRepo, with gh answering stacksAnswer.
+// <args>` on happyRepo, with gh answering answers.
 func stacked(t *testing.T, body string, args ...string) (string, int, acceptance.Replays) {
 	t.Helper()
+	return answered(t, answers, body, args...)
+}
+
+// answered is stacked with gh answering saved.
+func answered(t *testing.T, saved []acceptance.Response, body string, args ...string) (string, int, acceptance.Replays) {
+	t.Helper()
 	repo := acceptance.Example(t, "happyRepo", map[string]string{"body.md": body})
-	rp := acceptance.StandIn(t, map[string][]acceptance.Response{"gh": {stacksAnswer}})
+	rp := acceptance.StandIn(t, map[string][]acceptance.Response{"gh": saved})
 	out, code := acceptance.Fitness(t, repo, rp.Env, append([]string{"pr-native-stack", "--body-file", "body.md"}, args...)...)
 	return out, code, rp
 }

@@ -36,9 +36,9 @@ PRs that say they are stacked
       1. WHEN GitHub errors on the stacks list
          1. THEN it fails saying it could not read the stacks
 5. Other uses of the word stack pass
-   1. GIVEN Developer has a plain PR
+   1. GIVEN Developer has a plain PR into the default branch
       1. WHEN its body says stack only in code or links or everyday phrases or denials
-         1. THEN it passes without asking GitHub
+         1. THEN it passes without reading the stacks list
 6. A body with no PR to look up passes
    1. GIVEN Developer runs the check without `--pr` or a GitHub event
       1. WHEN `pr-native-stack` runs

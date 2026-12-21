@@ -33,6 +33,7 @@ Markdown and text files
          1. THEN they add to the default
          2. THEN each kind of file a check owns still passes
          3. THEN agent instructions pass as owned files even through a symlink
+         4. THEN a page beside `SKILL.md` still needs a glob
       2. WHEN a glob does not parse
          1. THEN it fails naming the glob
       3. WHEN globs repeat a default

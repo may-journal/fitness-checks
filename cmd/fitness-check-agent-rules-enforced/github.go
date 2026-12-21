@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
@@ -17,35 +16,20 @@ import (
 // indexRepo publishes the release index that names every registered check.
 const indexRepo = "may-journal/fitness-checks"
 
-// planURL is a GitHub issue URL; groups 1 to 3 are owner, repo and number.
-var planURL = regexp.MustCompile(`^https://github\.com/([\w.-]+)/([\w.-]+)/issues/(\d+)$`)
-
-// planState is what GitHub says about a linked Plan.
-type planState int
-
-const (
-	planOpen planState = iota
-	planClosed
-	planMissing
-)
-
-// github answers which checks are registered and which Plans are open,
-// asking `gh` once per question however many lines share it. It runs as
-// `gh`'s login or GH_TOKEN.
+// github answers which checks are registered, asking `gh` once however many
+// tags a run judges. It runs as `gh`'s login or GH_TOKEN.
 type github struct {
 	ctx  context.Context
 	root string
 	// names holds the registered checks once the index is read.
 	names map[string]bool
-	// plans holds each Plan URL's state once read.
-	plans map[string]planState
 	// stop is the first failure to reach GitHub, after which nothing is
 	// asked and tags are left unverified.
 	stop error
 }
 
 func newGitHub(ctx context.Context, root string) *github {
-	return &github{ctx: ctx, root: root, plans: map[string]planState{}}
+	return &github{ctx: ctx, root: root}
 }
 
 // registered reports whether name is a check: one in the release index, or
@@ -155,49 +139,6 @@ func (g *github) readIndex() error {
 	return nil
 }
 
-// plan reads whether the issue at url is open, closed or missing.
-func (g *github) plan(url string) (planState, error) {
-	if s, ok := g.plans[url]; ok {
-		return s, nil
-	}
-	state, err := g.askPlan(url)
-	if err == nil {
-		g.plans[url] = state
-	}
-	return state, err
-}
-
-// askPlan asks GitHub for the state of the issue at url, with `gh api`. A 404 means a
-// missing Plan only when its repo reads, as missing judges.
-func (g *github) askPlan(url string) (planState, error) {
-	m := planURL.FindStringSubmatch(url)
-	out, err := g.gh("api", fmt.Sprintf("repos/%s/%s/issues/%s", m[1], m[2], m[3]), "--jq", ".state")
-	if err != nil && notFound(err) {
-		return g.missing(m[1] + "/" + m[2])
-	}
-	if err != nil {
-		return 0, err
-	}
-	if strings.TrimSpace(out) == "open" {
-		return planOpen, nil
-	}
-	return planClosed, nil
-}
-
-// missing is the state of a Plan that answered 404. GitHub also answers 404
-// for a private repo the token cannot see, so an unreadable repo is unverified.
-func (g *github) missing(repo string) (planState, error) {
-	if _, err := g.gh("api", "repos/"+repo, "--jq", ".full_name"); err != nil {
-		return 0, fmt.Errorf("cannot read %s, so its Plans were not verified: %w", repo, err)
-	}
-	return planMissing, nil
-}
-
-// notFound reports whether err is GitHub's 404.
-func notFound(err error) bool {
-	return strings.Contains(err.Error(), "HTTP 404")
-}
-
 // gh runs gh with args. Any failure to reach GitHub stops every later
 // question.
 func (g *github) gh(args ...string) (string, error) {
@@ -209,26 +150,17 @@ func (g *github) gh(args ...string) (string, error) {
 	if err == nil {
 		return o.Stdout, nil
 	}
-	return "", g.failed(args[0], o.Stderr, err)
+	first, _, _ := strings.Cut(strings.TrimSpace(o.Stderr), "\n")
+	return "", g.halt(fmt.Errorf("gh %s: %s", args[0], firstOf(first, err)))
 }
 
 // ready is the reason nothing is asked: an earlier failure, or the
 // runner finding GitHub unreachable.
 func (g *github) ready() error {
-	if note := checkkit.Offline("the check and Plan lookups"); g.stop == nil && note != "" {
+	if note := checkkit.Offline("the check lookup"); g.stop == nil && note != "" {
 		g.stop = errors.New(note)
 	}
 	return g.stop
-}
-
-// failed is the error for a gh run that failed. A 404 from the API names
-// that one question; anything else stops every later one.
-func (g *github) failed(sub, stderr string, err error) error {
-	first, _, _ := strings.Cut(strings.TrimSpace(stderr), "\n")
-	if sub == "api" && strings.Contains(first, "HTTP 404") {
-		return errors.New(first)
-	}
-	return g.halt(fmt.Errorf("gh %s: %s", sub, firstOf(first, err)))
 }
 
 // halt keeps err as the reason nothing more is asked, and returns it.

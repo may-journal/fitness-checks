@@ -1,6 +1,6 @@
 # agent-rules-enforced
 
-Fails a change to agent instructions that adds a rule no fitness check enforces.
+Fails a change to agent instructions that adds or edits a rule and names no fitness check that enforces it.
 
 ## Behavior
 

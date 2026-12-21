@@ -77,7 +77,7 @@ var Owners = []Owner{
 	{
 		Check: "agent-rules-enforced",
 		Page:  "the agent instructions, such as AGENTS.md or a skill, each rule tagged with its check",
-		owns:  func(_ []string, file string) bool { return agents.Is(file) },
+		owns:  func(_ []string, file string) bool { return agents.Owned(file) },
 	},
 	{
 		Check: "requirements",
