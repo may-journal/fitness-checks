@@ -75,7 +75,7 @@ func Test0015_3(t *testing.T) {
 }
 
 // agentOwners maps agent instruction files, in any case, to their owner. A
-// copy in a test folder is a fixture, and a page beside SKILL.md has none.
+// copy in a test folder is a fixture, and an extra skill page, such as a runbook, has none.
 var agentOwners = map[string]string{
 	"AGENTS.md":                     "agent-rules-enforced",
 	"pkg/AGENTS.md":                 "agent-rules-enforced",
