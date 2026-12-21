@@ -15,8 +15,9 @@
     ".github/workflows/comment-check.yml": "1770a2519b7184a2d248f7d8f92df41b6cf53b7d",
     ".github/workflows/dependabot-pr.yml": "03e6d2517155d3cd99276c6f0682ab5936f19c04",
     ".github/workflows/engine-bump-approve.yml": "f76018eb004433e78d8a29747291629aca33d5eb",
-    ".github/workflows/fitness-suite-stacked.yml": "7924b16cc255dde22ff8899b21200dbc890b45b7",
-    ".github/workflows/issue-check.yml": "16f1df688714a4341185bef7f0bd3bd9f88ffbde"
+    ".github/workflows/fitness-suite-stacked.yml": "fb1463f0acf50f26d5ec6e499fb477640fabb266",
+    ".github/workflows/issue-check.yml": "16f1df688714a4341185bef7f0bd3bd9f88ffbde",
+    "scripts/sync-green.sh": "e5c2fd6c558fdb23b9182b474db8aad91f02a1c7"
   },
   "source": "may-journal/.github"
 }
