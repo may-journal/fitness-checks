@@ -77,23 +77,31 @@ func excusedLines(rel, content string, listed []string) map[int]bool {
 	return excused
 }
 
-// withoutLines renumbers tokens so an excused line shares the number of the
-// counted line above it. The detector counts line numbers, so an excused
-// line adds none to a block.
+// withoutLines drops the tokens on excused lines and closes the gap in the
+// line numbers. The detector then judges the rest as if those lines were
+// not there.
 func withoutLines(tokens []clonedetect.Token, excused map[int]bool) []clonedetect.Token {
 	if len(excused) == 0 {
 		return tokens
 	}
-	line, number := 0, 0
-	for i, t := range tokens {
-		for ; line < t.Line; line++ {
-			if !excused[line+1] {
-				number++
-			}
+	var kept []clonedetect.Token
+	for _, t := range tokens {
+		if !excused[t.Line] {
+			kept = append(kept, clonedetect.Token{Val: t.Val, Line: t.Line - linesAbove(t.Line, excused)})
 		}
-		tokens[i].Line = number
 	}
-	return tokens
+	return kept
+}
+
+// linesAbove counts the excused lines above line.
+func linesAbove(line int, excused map[int]bool) int {
+	above := 0
+	for l := range excused {
+		if l < line {
+			above++
+		}
+	}
+	return above
 }
 
 // property is one top-level JSON property and the 1-based lines it spans.

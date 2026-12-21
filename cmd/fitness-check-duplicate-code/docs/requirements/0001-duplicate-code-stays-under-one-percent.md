@@ -43,7 +43,8 @@ repos with tracked text files
 3. A monorepo lists the `package.json` properties its packages repeat
    1. GIVEN Developer has npm packages that repeat `package.json` properties
       1. WHEN a monorepo lists them in `duplicateCode.packageJsonProperties` in `.fitnessrc.json`
-         1. THEN their lines never count
+         1. THEN their lines never count as duplicated in any `package.json`
+         2. THEN their lines stay in the scanned total
       2. WHEN a monorepo sets no list
          1. THEN their lines count
       3. WHEN the root `package.json` declares no `workspaces`

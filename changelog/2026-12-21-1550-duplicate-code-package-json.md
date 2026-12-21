@@ -6,3 +6,4 @@
 - Feat: the list works only where the root `package.json` declares `workspaces`, and it has no default
 - Test: a monorepo passes with the list and fails without it, and a repo that is no monorepo fails despite it
 - Test: a repeated property off the list still counts
+- Feat: listed lines stay in the scanned total, and the list covers every `package.json` in the repo

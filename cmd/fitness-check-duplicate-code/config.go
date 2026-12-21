@@ -11,8 +11,8 @@ type fileConfig struct {
 // options holds what a repo sets under duplicateCode.
 type options struct {
 	// PackageJSONProperties lists the top-level package.json properties whose
-	// repeated lines never count. It works only in an npm monorepo, whose
-	// root package.json declares workspaces.
+	// repeated lines never count, in every package.json of the repo. It works
+	// only in an npm monorepo, whose root package.json declares workspaces.
 	PackageJSONProperties []string `json:"packageJsonProperties"`
 }
 

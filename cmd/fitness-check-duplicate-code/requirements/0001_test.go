@@ -126,10 +126,11 @@ func Test0001_2(t *testing.T) {
 }
 
 // Each case puts the same two packages in one repo and changes only the
-// root package.json or the list.
+// root package.json or the list. The workspaces name one package, so the
+// list must reach the other too.
 func Test0001_3(t *testing.T) {
 	t.Parallel()
-	const monorepo = `{"name": "root", "workspaces": ["packages/*"]}`
+	const monorepo = `{"name": "root", "workspaces": ["packages/one"]}`
 	const all = `["main", "exports", "scripts", "publishConfig"]`
 	failed := "ERROR: duplicate code is "
 	for _, c := range []struct {
@@ -138,9 +139,9 @@ func Test0001_3(t *testing.T) {
 		wants            []string
 	}{
 		{"0001.3.1 passes a monorepo that lists the repeated properties", monorepo, all, 0, []string{"All 1 checks passed"}},
-		{"0001.3.2 fails a monorepo with no list", monorepo, "", 1, []string{failed, "packages/two/package.json: 19 duplicated lines"}},
-		{"0001.3.3 fails a repo that is no monorepo despite the list", `{"name": "root"}`, all, 1, []string{failed, "packages/two/package.json: 19 duplicated lines"}},
-		{"0001.3.4 fails a repeated property off the list", monorepo, `["main", "exports", "publishConfig"]`, 1, []string{failed, "packages/two/package.json: 6 duplicated lines"}},
+		{"0001.3.2 fails a monorepo with no list", monorepo, "", 1, []string{failed, "packages/two/package.json: 28 duplicated lines"}},
+		{"0001.3.3 fails a repo that is no monorepo despite the list", `{"name": "root"}`, all, 1, []string{failed, "packages/two/package.json: 28 duplicated lines"}},
+		{"0001.3.4 fails a repeated property off the list", monorepo, `["main", "exports", "publishConfig"]`, 1, []string{"ERROR: duplicate code is 18.8%", "packages/two/package.json: 15 duplicated lines"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -164,8 +165,8 @@ func dupPackages(root, list string) map[string]string {
 }
 
 // dupPackageProperties is the rest of a package.json, past both clone
-// minimums. Its scripts take five lines, and a block that holds them also
-// takes the line before main, whose last comma repeats.
+// minimums. Its scripts pass both alone, and their block also takes the
+// name line, whose last comma repeats.
 const dupPackageProperties = `  "main": "dist/index.cjs",
   "exports": {
     ".": {
@@ -178,6 +179,15 @@ const dupPackageProperties = `  "main": "dist/index.cjs",
   "scripts": {
     "build": "tsc -p .",
     "clean": "rm -r dist",
+    "coverage": "vitest run --coverage",
+    "dev": "tsc -p . --watch",
+    "docs": "typedoc",
+    "format": "biome format",
+    "lint": "biome check",
+    "pack": "npm pack",
+    "release": "npm publish",
+    "size": "size-limit",
+    "test": "vitest run",
     "prepublishOnly": "npm run build"
   },
   "publishConfig": {
