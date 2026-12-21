@@ -123,7 +123,48 @@ func Test0001_2(t *testing.T) {
 		dupNames(t, out, []string{"ERROR: duplicate code is 5.6% of scanned lines", "docs/notes.md: 6 duplicated lines", "docs/flow-b.md: 11 duplicated lines"},
 			[]string{"docs/architecture/02-containers.md:", "docs/architecture/03-components.md:", "docs/flow-a.md:", "docs/guide.md:", "docs/templates/guide.md:"})
 	})
+	// The case copies one package's fields into a second package.json, then
+	// copies the same text into two files of another name.
+	t.Run("0001.2.5 skips npm package.json files and no other JSON", func(t *testing.T) {
+		t.Parallel()
+		out, code := dupRun(t, dupPackages("package.json"))
+		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+		out, code = dupRun(t, dupPackages("settings.json"))
+		acceptance.Sees(t, out, code, 1, "ERROR: duplicate code is ", "packages/two/settings.json: ")
+	})
 }
+
+// dupPackages puts the fields npm makes each package repeat in two packages'
+// files called name.
+func dupPackages(name string) map[string]string {
+	files := map[string]string{}
+	for _, pkg := range []string{"one", "two"} {
+		files["packages/"+pkg+"/"+name] = "{\n  \"name\": \"" + pkg + "\",\n" + dupPackageFields
+	}
+	return files
+}
+
+// dupPackageFields is the rest of a package.json, past both clone minimums.
+const dupPackageFields = `  "version": "1.0.0",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.cjs",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "sideEffects": false,
+  "files": ["dist"],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
+`
 
 // dupBlock builds lines of distinct words, so a shared prefix yields an
 // exact copy and different prefixes never match. Six lines of ten words

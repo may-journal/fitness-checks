@@ -53,12 +53,13 @@ func run(root string, _ []string) (checkkit.Result, error) {
 }
 
 // scanTargets lists the candidates under root, minus linguist-generated files,
-// lockfiles, build wrappers, and the templates docs must repeat.
+// lockfiles, build wrappers, and the templates docs must repeat. It drops
+// package.json too, since npm makes each package repeat its fields.
 func scanTargets(root string) []string {
 	var out []string
 	toolWritten := lang.IsToolWritten(langs.All)
 	for _, p := range walkfs.WithoutGenerated(root, candidates(root)) {
-		if !mdtemplate.IsTemplate(p) && !toolWritten(p) {
+		if !mdtemplate.IsTemplate(p) && !toolWritten(p) && path.Base(p) != "package.json" {
 			out = append(out, p)
 		}
 	}

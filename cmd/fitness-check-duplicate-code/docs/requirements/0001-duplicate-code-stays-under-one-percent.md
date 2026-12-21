@@ -40,3 +40,5 @@ repos with tracked text files
          1. THEN the template is left out
          2. THEN those lines are left out
          3. THEN the other docs are still compared
+      5. WHEN npm `package.json` files share a block
+         1. THEN only the other JSON files sharing it count
