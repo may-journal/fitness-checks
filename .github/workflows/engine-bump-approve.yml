@@ -1,0 +1,31 @@
+# may-journal/.github holds the source copy, and org-settings opens a PR
+# wherever a repo's copy differs, so edit it there.
+
+# The automation App opens a build(deps) PR that bumps fitness-runner in
+# go.mod and go.sum. Once it is green, the approver approves it and the
+# auto-merge caller turns on auto-merge, as for a Dependabot PR.
+
+# It runs on pull_request, since the org's default policy blocks
+# pull_request_target in public repos.
+name: Engine bump approve
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+permissions:
+  contents: read
+jobs:
+  approve:
+    # Only the App's PRs from a bump branch start a run. The called check
+    # reads the author, branch, files and commits again from GitHub.
+    if: ${{ github.event.pull_request.user.login == 'may-journal-automation[bot]' && startsWith(github.head_ref, 'deps/fitness-runner-') }}
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      statuses: read
+    uses: may-journal/fitness-runner/.github/workflows/release-approve.yml@v1
+    with:
+      pr: ${{ github.event.pull_request.number }}
+      kind: engine
+    secrets:
+      APPROVER_TOKEN: ${{ secrets.APPROVER_TOKEN }}
