@@ -156,7 +156,7 @@ Numbers on nodes and letters on arrows match the callout table. Fitness writes e
 | G | `Check programs` imports `internal/match`. | [cmd/fitness-check-adr-as-issue/main.go](../../cmd/fitness-check-adr-as-issue/main.go#L9) proves it. |
 | H | `Check programs` imports `internal/program`. | [cmd/fitness-check-adr-as-issue/main.go](../../cmd/fitness-check-adr-as-issue/main.go#L10) proves it. |
 | I | `Check programs` imports `internal/waiting`. | [cmd/fitness-check-adr-as-issue/main.go](../../cmd/fitness-check-adr-as-issue/main.go#L11) proves it. |
-| J | `Check programs` imports `internal/agents`. | [cmd/fitness-check-agent-rules-enforced/main.go](../../cmd/fitness-check-agent-rules-enforced/main.go#L14) proves it. |
+| J | `Check programs` imports `internal/agents`. | [cmd/fitness-check-agent-rules-enforced/edits.go](../../cmd/fitness-check-agent-rules-enforced/edits.go#L8) proves it. |
 | K | `Check programs` imports `internal/architecture`. | [cmd/fitness-check-architecture-actors/main.go](../../cmd/fitness-check-architecture-actors/main.go#L4) proves it. |
 | L | `Check programs` imports `internal/describe`. | [cmd/fitness-check-architecture-actors/main.go](../../cmd/fitness-check-architecture-actors/main.go#L5) proves it. |
 | M | `Check programs` imports `internal/packages`. | [cmd/fitness-check-architecture-actors/main.go](../../cmd/fitness-check-architecture-actors/main.go#L6) proves it. |

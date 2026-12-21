@@ -146,18 +146,20 @@ func Test0001_2(t *testing.T) {
 			"skills/ship/SKILL.md":                   "# Ship\n",
 		}
 		files := map[string]string{
-			".fitnessrc.json":  `{"markdownAllowlist": {"allow": ["data/**/*.txt"]}}`,
-			"data/a/words.txt": "word\n",
-			"web/robots.txt":   "User-agent: *\n",
-			"HISTORY.md":       "# History\n",
-			"notes/todo.md":    "# Todo\n",
+			".fitnessrc.json":                `{"markdownAllowlist": {"allow": ["data/**/*.txt", "skills/ship/guides/*.md"]}}`,
+			"data/a/words.txt":               "word\n",
+			"web/robots.txt":                 "User-agent: *\n",
+			"HISTORY.md":                     "# History\n",
+			"notes/todo.md":                  "# Todo\n",
+			"skills/ship/runbooks/device.md": "# Device\n",
+			"skills/ship/guides/setup.md":    "# Setup\n",
 		}
 		for f, body := range owned {
 			files[f] = body
 		}
 		out, code := allowlist(t, files)
-		acceptance.Sees(t, out, code, 1, "HISTORY.md: "+why, "notes/todo.md: "+why)
-		for _, kept := range append(slices.Collect(maps.Keys(owned)), "data/a/words.txt", "web/robots.txt") {
+		acceptance.Sees(t, out, code, 1, "HISTORY.md: "+why, "notes/todo.md: "+why, "skills/ship/runbooks/device.md: "+why)
+		for _, kept := range append(slices.Collect(maps.Keys(owned)), "data/a/words.txt", "web/robots.txt", "skills/ship/guides/setup.md") {
 			if strings.Contains(out, kept+":") {
 				t.Errorf("%s is owned by a check or matches a default or configured glob, yet it was reported:\n%s", kept, out)
 			}

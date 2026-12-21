@@ -27,7 +27,7 @@ func main() {
 const fixes = "join a native stack with `gh stack link`, or remove the words"
 
 // run passes inert without a PR to look up. Otherwise it judges the PR's
-// title and body against the native stacks GitHub lists for its repo.
+// base, title and body against the native stacks GitHub lists for its repo.
 func run(_ string, args []string) (checkkit.Result, error) {
 	pr, ok, err := prFrom(args)
 	if err != nil {
@@ -37,31 +37,49 @@ func run(_ string, args []string) (checkkit.Result, error) {
 		return checkkit.Pass(0), nil
 	}
 	return bodycheck.RunIf(args, bodycheck.PRBody, func(body string) []string {
-		return validate(pr, body, listStacks)
+		return validate(pr, body)
 	})
 }
 
-// validate reports each stacking phrase in title or body that GitHub's
-// stacks do not bear out. It asks list for the stacks only once a phrase
-// appears, so a PR that says nothing of stacks costs no API call.
-func validate(pr prRef, body string, list func(repo string) ([]stack, error)) []string {
+// validate reports each stacking phrase, and a base other than the default
+// branch, that GitHub's stacks do not bear out. Any other PR reads no stacks.
+func validate(pr prRef, body string) []string {
+	target, err := branchesOf(pr)
+	if err != nil {
+		return []string{fmt.Sprintf("could not read the base branch of %s#%d from GitHub, so it fails: %v", pr.Repo, pr.Number, err)}
+	}
 	claims := append(titleClaims(pr.Title), bodyClaims(body)...)
-	if len(claims) == 0 {
+	if len(claims) == 0 && target.Base == target.Default {
 		return nil
 	}
-	stacks, err := list(pr.Repo)
+	stacks, err := listStacks(pr.Repo)
 	if err != nil {
-		return []string{fmt.Sprintf("could not read the native stacks of %s from GitHub, so a PR that says it is stacked fails: %v", pr.Repo, err)}
+		return []string{fmt.Sprintf("could not read the native stacks of %s from GitHub, so a stacked PR fails: %v", pr.Repo, err)}
 	}
+	return judge(pr, target, claims, stacks)
+}
+
+// judge holds pr, which merges into target and makes claims, to stacks.
+func judge(pr prRef, target branches, claims []claim, stacks []stack) []string {
 	own, at := holding(stacks, pr.Number)
 	if own == nil {
-		return unstacked(claims)
+		return append(offDefault(target), unstacked(claims)...)
 	}
 	var errs []string
 	for _, c := range claims {
 		errs = append(errs, linkErrors(pr, c, stacks, own, at)...)
 	}
 	return errs
+}
+
+// offDefault fails the base of a PR that no open native stack holds, unless
+// it is the default branch.
+func offDefault(target branches) []string {
+	if target.Base == target.Default {
+		return nil
+	}
+	return []string{fmt.Sprintf("this PR merges into `%s`, not the default branch `%s`, but GitHub holds it in no native stack; "+
+		"join a native stack with `gh stack link`, or change its base to `%s`", target.Base, target.Default, target.Default)}
 }
 
 // unstacked fails each claim of a PR that no open native stack holds.

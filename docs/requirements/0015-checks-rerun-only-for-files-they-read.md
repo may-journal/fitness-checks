@@ -28,3 +28,4 @@ checks started again by an edit
       2. WHEN an agent instruction file such as a nested `AGENTS.md` or a skill is looked up
          1. THEN a catalog check owns it
          2. THEN a copy in a test folder is owned as a fixture
+         3. THEN no check owns a runbook or other extra page in a skill folder
