@@ -1,2 +1,3 @@
 # Word lists the spell check embeds, data rather than code to review.
 internal/spell/dict/*.txt linguist-generated
+.github/synced-files.json linguist-generated
