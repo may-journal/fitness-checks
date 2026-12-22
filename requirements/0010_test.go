@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/may-journal/fitness-checks/internal/requirement"
+	"github.com/may-journal/fitness-checks/internal/sources"
 )
 
 // requirementDocs are the repo's requirement docs, the root's and each
@@ -76,7 +77,7 @@ func template(t *testing.T, path string) string {
 
 func Test0010_2(t *testing.T) {
 	t.Parallel()
-	_, rel, ok := strings.Cut(strings.TrimPrefix(requirement.NumberedForm(), "https://github.com/"), "/blob/main/")
+	repo, rel, ok := strings.Cut(strings.TrimPrefix(requirement.NumberedForm(), "https://github.com/"), "/blob/main/")
 	if !ok {
 		t.Fatalf("NumberedForm %s does not link a file of the checks repo", requirement.NumberedForm())
 	}
@@ -91,6 +92,12 @@ func Test0010_2(t *testing.T) {
 		t.Parallel()
 		if _, errs := requirement.Parse("docs/requirements/0001-offline-sync.md", doc); len(errs) > 0 {
 			t.Errorf("the template in %s fails to parse: %v", rel, errs)
+		}
+	})
+	t.Run("0010.2 the link names today's checks repo with no setting", func(t *testing.T) {
+		t.Parallel()
+		if os.Getenv(sources.ChecksEnv) == "" && repo != sources.DefaultChecks {
+			t.Errorf("NumberedForm links %s with no setting, want %s", repo, sources.DefaultChecks)
 		}
 	})
 }

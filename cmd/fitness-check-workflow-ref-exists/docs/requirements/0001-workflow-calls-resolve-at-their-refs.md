@@ -29,7 +29,7 @@ pinned workflow calls read
          1. THEN it fails naming the file with the bad ref
          2. THEN it fails naming the line with the bad ref
          3. THEN it fails naming the unknown ref
-      4. WHEN a call is local or another owner's or built from an expression or in a script block
+      4. WHEN a call is local or into an org it does not read or built from an expression or in a script block
          1. THEN it is not read
          2. THEN it passes with no finding
       5. WHEN the repo has no workflow files

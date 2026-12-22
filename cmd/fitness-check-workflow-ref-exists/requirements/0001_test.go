@@ -50,7 +50,7 @@ func Test0001_1(t *testing.T) {
 			t.Errorf("want the file and line named for each bad ref, got %d findings:\n%s", n, out)
 		}
 	})
-	t.Run("0001.1.4 local and other owner calls are not read", func(t *testing.T) {
+	t.Run("0001.1.4 local calls and calls into an org it does not read are not read", func(t *testing.T) {
 		t.Parallel()
 		gh := &fakeGitHub{world: map[string]repo{"may-journal/fitness-runner": {branches: []string{"main"}}}}
 		out, code, _ := refCheck(t, refWorkflow(
