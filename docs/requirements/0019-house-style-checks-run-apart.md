@@ -25,3 +25,5 @@ house style checks
          1. THEN `--describe` names the house profile
       2. WHEN it has no Profile section
          1. THEN `--describe` names no profile
+      3. WHEN its Profile link names no profile
+         1. THEN `--describe` fails naming the link

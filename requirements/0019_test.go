@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 )
 
@@ -33,6 +34,16 @@ func Test0019_2(t *testing.T) {
 		{"0019.2.2 no Profile section leaves --describe naming no profile", func(t *testing.T) {
 			t.Parallel()
 			readmesMatch(t, describedAs(t, false), "")
+		}},
+		{"0019.2.3 a Profile link that names no profile fails", func(t *testing.T) {
+			t.Parallel()
+			_, err := program.Profile("# demo\n\nFails a file.\n\n## Profile\n\n[House style](x.md)\n")
+			if err == nil || !strings.Contains(err.Error(), "[House style](x.md)") {
+				t.Errorf("a Profile link to no profile must fail naming it, got %v", err)
+			}
+			if got, err := program.Profile("# demo\n\nFails a file.\n\n## Example\n\n```\n## Profile\n\n[House](x.md)\n```\n"); got != "" || err != nil {
+				t.Errorf("a Profile heading inside a code fence names no profile, got %q, %v", got, err)
+			}
 		}},
 	})
 }
@@ -92,7 +103,7 @@ func readmesMatch(t *testing.T, checks []string, want string) {
 // profileSection is the first line under a README's Profile heading, or ""
 // when it has none.
 func profileSection(readme string) string {
-	_, after, found := strings.Cut(readme, "\n## Profile\n")
+	_, after, found := strings.Cut(strings.ReplaceAll(readme, "\r\n", "\n"), "\n## Profile\n")
 	if !found {
 		return ""
 	}

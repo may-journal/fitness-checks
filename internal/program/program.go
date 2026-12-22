@@ -59,7 +59,12 @@ func collectLess() {
 // the exit code.
 func describe(out io.Writer, source string, keys func() ([]checkkit.ConfigKey, error), d checkkit.Describe) int {
 	d.Summary = cmp.Or(d.Summary, Summary(source))
-	d.Profile = cmp.Or(d.Profile, Profile(source))
+	profile, err := Profile(source)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "--describe:", err)
+		return checkkit.ExitInternal
+	}
+	d.Profile = cmp.Or(d.Profile, profile)
 	if keys != nil {
 		config, err := keys()
 		if err != nil {
@@ -87,20 +92,24 @@ func Summary(source string) string {
 	return new(doc.Package).Synopsis(markdownLink.ReplaceAllString(paragraph, "$1"))
 }
 
-// Profile is the profile a check's README.md names: the text of the link
-// under its Profile heading, in lower case. A README with no Profile section
-// names none, which the engine reads as universal.
-func Profile(source string) string {
-	_, section, found := strings.Cut(strings.ReplaceAll(source, "\r\n", "\n"), "\n## Profile\n")
+// Profile is the lower-case link text under README.md's Profile heading, before
+// any code fence, and "" for universal. Text naming no profile is an error.
+func Profile(source string) (string, error) {
+	prose, _, _ := strings.Cut(strings.ReplaceAll(source, "\r\n", "\n"), "\n```")
+	_, section, found := strings.Cut(prose, "\n## Profile\n")
 	if !found {
-		return ""
+		return "", nil
 	}
 	line, _, _ := strings.Cut(strings.TrimSpace(section), "\n")
-	if m := markdownLink.FindStringSubmatch(line); m != nil {
-		return strings.ToLower(m[1])
+	m := markdownLink.FindStringSubmatch(line)
+	if m == nil || !slices.Contains(knownProfiles, strings.ToLower(m[1])) {
+		return "", fmt.Errorf("the Profile section must hold one link whose text is %s or %s, not %q", checkkit.ProfileHouse, checkkit.ProfileUniversal, line)
 	}
-	return ""
+	return strings.ToLower(m[1]), nil
 }
+
+// knownProfiles are the profiles a README may name.
+var knownProfiles = []string{checkkit.ProfileUniversal, checkkit.ProfileHouse}
 
 // markdownProse matches a block that starts as plain prose: not a heading,
 // list item, code fence, quote, table, HTML or indented code.
