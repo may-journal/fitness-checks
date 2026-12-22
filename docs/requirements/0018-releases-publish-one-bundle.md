@@ -41,3 +41,9 @@ releases
       1. WHEN a push releases checks
          1. THEN each check still publishes its own release
          2. THEN the bundle follows only once every check release succeeded
+6. Proves who published each archive
+   1. GIVEN Developer has a push that released checks or a bundle
+      1. WHEN the attest job runs
+         1. THEN it attests every archive the run built
+         2. THEN no other job may sign
+         3. THEN a published archive GitHub cannot prove fails the run
