@@ -155,4 +155,4 @@ The next run downloads the archive for its platform, checks its SHA-256, and run
 
 ## What stays stable
 
-The engine's [stability promise](https://github.com/may-journal/fitness-runner/blob/main/go/docs/stability.md) says which parts of the protocol and of `checkkit` an upgrade inside `v1` never breaks.
+The Stability section of the [`fitness` command's doc comment](https://github.com/may-journal/fitness-runner/blob/main/go/cmd/fitness/main.go) is the engine's stability promise. It says which parts of the protocol and of `checkkit` an upgrade inside `v1` never breaks.
