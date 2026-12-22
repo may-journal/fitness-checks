@@ -6,6 +6,10 @@ Flags the "not X, it's Y" reframing and other writing tics of generated text in 
 
 [Requirements](docs/requirements)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```

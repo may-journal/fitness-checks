@@ -6,6 +6,10 @@ Keeps the user journey diagram and the requirement docs covering each other, and
 
 [Requirement 0001](docs/requirements/0001-journey-and-requirement-docs-cover-each-other.md)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```

@@ -6,6 +6,10 @@ Caps how much prose a text file holds.
 
 [Requirements](docs/requirements)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```

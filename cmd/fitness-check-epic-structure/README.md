@@ -6,6 +6,10 @@ Validates that an epic follows the [Epic issue template](https://github.com/may-
 
 [Requirement 0001](docs/requirements/0001-epics-follow-the-epic-template.md)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```

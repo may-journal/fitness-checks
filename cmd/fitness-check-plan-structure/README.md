@@ -6,6 +6,10 @@ Validates that a plan, a GitHub Issue body under the `Plan` label, follows the [
 
 [Requirement 0001](docs/requirements/0001-plans-follow-the-template.md)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```

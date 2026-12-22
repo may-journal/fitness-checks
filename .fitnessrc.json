@@ -107,5 +107,21 @@
     "allow": [
       "docs/write-a-check.md"
     ]
+  },
+  "readmeDedupe": {
+    "sections": [
+      {
+        "heading": "Behavior",
+        "reason": "readme-behavior reads the one link to the requirements here"
+      },
+      {
+        "heading": "Profile",
+        "reason": "requirement 0019 reads the house profile link of each house style check here"
+      },
+      {
+        "heading": "Example",
+        "reason": "readme-behavior v1 reads the command, flags and keys from its code blocks"
+      }
+    ]
   }
 }

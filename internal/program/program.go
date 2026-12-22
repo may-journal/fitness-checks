@@ -59,6 +59,7 @@ func collectLess() {
 // the exit code.
 func describe(out io.Writer, source string, keys func() ([]checkkit.ConfigKey, error), d checkkit.Describe) int {
 	d.Summary = cmp.Or(d.Summary, Summary(source))
+	d.Profile = cmp.Or(d.Profile, Profile(source))
 	if keys != nil {
 		config, err := keys()
 		if err != nil {
@@ -84,6 +85,21 @@ func Summary(source string) string {
 		return ""
 	}
 	return new(doc.Package).Synopsis(markdownLink.ReplaceAllString(paragraph, "$1"))
+}
+
+// Profile is the profile a check's README.md names: the text of the link
+// under its Profile heading, in lower case. A README with no Profile section
+// names none, which the engine reads as universal.
+func Profile(source string) string {
+	_, section, found := strings.Cut(strings.ReplaceAll(source, "\r\n", "\n"), "\n## Profile\n")
+	if !found {
+		return ""
+	}
+	line, _, _ := strings.Cut(strings.TrimSpace(section), "\n")
+	if m := markdownLink.FindStringSubmatch(line); m != nil {
+		return strings.ToLower(m[1])
+	}
+	return ""
 }
 
 // markdownProse matches a block that starts as plain prose: not a heading,

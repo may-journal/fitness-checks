@@ -6,6 +6,10 @@ Resolves each class of the code view to a declaration a language module's reader
 
 [Requirement 0001](docs/requirements/0001-code-view-matches-the-source.md)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```

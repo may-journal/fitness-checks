@@ -6,6 +6,10 @@ Requires every mermaid diagram but a legend to carry callouts, and a callout tab
 
 [Requirement 0001](docs/requirements/0001-mermaid-diagrams-carry-matching-callouts.md)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```

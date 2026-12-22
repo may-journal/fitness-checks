@@ -6,6 +6,10 @@ Fails a `fix` pull request until a test it changes, in a language [requirements]
 
 [Requirement 0001](docs/requirements/0001-a-fix-has-a-failing-test.md)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```

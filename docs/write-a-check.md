@@ -99,6 +99,10 @@ The older `Scope` field still works, and the engine maps it onto these fields. N
 
 A check is in the `fast` stage unless it sets `Stage: checkkit.StageTests`. Test runners get far more time than fast checks, so only a check that runs a test suite belongs there.
 
+### Profile
+
+A check that judges one org's own conventions sets `Profile: checkkit.ProfileHouse`. Every other check leaves `Profile` empty and stays universal. A repo whose `profiles` key lists only `universal` skips the house style checks.
+
 ### Findings and the result
 
 The program prints one JSON result on stdout: `ok`, `errors`, `filesChecked` and `findings`. Anything for people goes to stderr.

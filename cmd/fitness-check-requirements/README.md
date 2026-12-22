@@ -6,6 +6,10 @@ Enforces docs/requirements in every repo a language module covers.
 
 [Requirements](docs/requirements)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```

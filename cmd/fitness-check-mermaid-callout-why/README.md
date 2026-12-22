@@ -6,6 +6,10 @@ Requires each numbered callout table to carry a "Why" column, and flags numbered
 
 [Requirement 0001](docs/requirements/0001-callout-rows-say-why.md)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```

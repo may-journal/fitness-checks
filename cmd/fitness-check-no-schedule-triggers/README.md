@@ -6,6 +6,10 @@ Fails a tracked GitHub config that runs on a timer, such as a workflow's `on: sc
 
 [Requirement 0001](docs/requirements/0001-nothing-runs-on-a-timer.md)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```

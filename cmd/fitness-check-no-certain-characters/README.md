@@ -6,6 +6,10 @@ Fails the characters a repo chooses in copy, and the em dash alone by default.
 
 [Requirement 0001](docs/requirements/0001-copy-holds-no-chosen-character.md)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```

@@ -6,6 +6,10 @@ Fails each Swift Storybook page not named by a requirement acceptance, and each 
 
 [Requirement 0001](docs/requirements/0001-each-acceptance-has-one-storybook-page.md)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```

@@ -6,6 +6,10 @@ Fails a workflow job that can fail without a report on its run page ([#181](http
 
 [Requirements](docs/requirements)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```

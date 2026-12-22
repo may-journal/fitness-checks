@@ -6,6 +6,10 @@ Fails a stacked pull request unless GitHub holds it in a native stack ([#296](ht
 
 [Requirements](docs/requirements)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```

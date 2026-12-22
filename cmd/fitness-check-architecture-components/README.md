@@ -6,6 +6,10 @@ Gives every product source one owner among the components the components view dr
 
 [Requirements](docs/requirements)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```

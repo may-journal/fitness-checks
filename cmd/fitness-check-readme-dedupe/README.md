@@ -8,6 +8,10 @@ Keeps each fact in the Go doc comments on its code, so a README holds only what 
 
 [Requirement 0001](docs/requirements/0001-readmes-hold-no-copy-of-nearer-docs.md)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```

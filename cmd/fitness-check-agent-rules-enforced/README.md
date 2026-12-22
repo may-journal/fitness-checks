@@ -6,6 +6,10 @@ Fails a change to agent instructions that adds or edits a rule and names no fitn
 
 [Requirements](docs/requirements)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```

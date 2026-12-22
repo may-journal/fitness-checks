@@ -6,6 +6,10 @@ Fails edge labels that carry prose beyond a callout, number or letter, in any me
 
 [Requirement 0001](docs/requirements/0001-diagram-labels-hold-callouts-only.md)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```

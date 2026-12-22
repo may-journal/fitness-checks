@@ -6,6 +6,10 @@ Fails a SwiftUI `#Preview` that sets what a Storybook header toggle already show
 
 [Requirement 0001](docs/requirements/0001-previews-leave-toggled-variants-to-the-toggles.md)
 
+## Profile
+
+[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+
 ## Example
 
 ```
