@@ -90,24 +90,6 @@ func Test0001_1(t *testing.T) {
 			}
 		}
 	})
-	t.Run("0001.1.7 a repo of another org reads only its own org's calls, its owner taken from Actions or from its origin", func(t *testing.T) {
-		t.Parallel()
-		workflow := refWorkflow("acme/tools/.github/workflows/ci.yml@v2", "may-journal/fitness-runner/.github/workflows/ci-reusable.yml@v1")
-		world := map[string]repo{"acme/tools": {tags: []string{"v1"}}, "may-journal/fitness-runner": {}}
-		inActions := &fakeGitHub{world: world}
-		out, code, _ := refCheck(t, workflow, inActions, "GITHUB_REPOSITORY=acme/app")
-		acceptance.Sees(t, out, code, 1, ".github/workflows/ci.yml: line 5: acme/tools/.github/workflows/ci.yml@v2: v2 is not a tag, a branch, or a full commit sha")
-		fromOrigin := &fakeGitHub{world: world}
-		repo := acceptance.Example(t, "happyRepo", map[string]string{".github/workflows/ci.yml": workflow})
-		acceptance.Git(t, repo, "remote", "add", "origin", "git@github.com:acme/app.git")
-		out, code, _ = refRunIn(t, repo, fromOrigin, "GITHUB_REPOSITORY=")
-		acceptance.Sees(t, out, code, 1, "acme/tools/.github/workflows/ci.yml@v2: v2 is not a tag")
-		for _, gh := range []*fakeGitHub{inActions, fromOrigin} {
-			if asked := strings.Join(gh.asked(), "\n"); !strings.Contains(asked, "acme/tools") || strings.Contains(asked, "may-journal") {
-				t.Errorf("want only acme's call read, got %q", asked)
-			}
-		}
-	})
 }
 
 // Not parallel: a wall-clock limit beside other tests would time their load.

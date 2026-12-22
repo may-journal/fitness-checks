@@ -7,11 +7,13 @@ import (
 	"os"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
+	"github.com/may-journal/fitness-checks/internal/sources"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 	"github.com/may-journal/fitness-runner/go/pkg/comments"
 	"github.com/may-journal/fitness-runner/go/pkg/gitx"
@@ -70,11 +72,12 @@ type verdict struct {
 
 func run(root string, _ []string) (checkkit.Result, error) {
 	files := workflowFiles(root)
-	org := ownerOf(root)
+	own := ownerOf(root)
+	orgs := readOrgs(own)
 	var calls []call
 	var unread []string
 	for _, f := range files {
-		found, err := readCalls(root, f, org)
+		found, err := readCalls(root, f, orgs)
 		if err != nil {
 			unread = append(unread, walkfs.Unreadable(f, err))
 		}
@@ -87,7 +90,7 @@ func run(root string, _ []string) (checkkit.Result, error) {
 		defer cancel()
 		result = judge(read, calls, newGitHub(ctx))
 	}
-	result.Info = append(unread, result.Info...)
+	result.Info = append(append(unread, result.Info...), ownerNote(own, len(files))...)
 	return result, nil
 }
 
@@ -96,6 +99,29 @@ func run(root string, _ []string) (checkkit.Result, error) {
 func ownerOf(root string) string {
 	owner, _, _ := strings.Cut(cmp.Or(os.Getenv("GITHUB_REPOSITORY"), gitx.OriginSlug(root)), "/")
 	return owner
+}
+
+// ownerNote says calls into the repo's own org went unread when files hold
+// calls but no owner, own, is known.
+func ownerNote(own string, files int) []string {
+	if own != "" || files == 0 {
+		return nil
+	}
+	return []string{"this repo's owner is unknown, so calls into its own org were not read; set GITHUB_REPOSITORY or a GitHub origin"}
+}
+
+// readOrgs is the orgs whose calls are read, each once: own, when known,
+// and the owners of the engine and checks repos. Calls into other orgs go
+// unread.
+func readOrgs(own string) []string {
+	var orgs []string
+	for _, repo := range []string{own + "/", sources.ReleaseRepo(), sources.ChecksRepo()} {
+		owner, _, _ := strings.Cut(repo, "/")
+		if owner != "" && !slices.ContainsFunc(orgs, func(o string) bool { return strings.EqualFold(o, owner) }) {
+			orgs = append(orgs, owner)
+		}
+	}
+	return orgs
 }
 
 // workflowFiles is the in-scope workflow files directly under
@@ -183,8 +209,8 @@ func skipNote(calls []call, i int, err error) string {
 }
 
 // readCalls returns the `uses:` lines of one workflow's code view that pin
-// org's repos to a literal ref. It skips the text of block scalars.
-func readCalls(root, file, org string) ([]call, error) {
+// orgs' repos to a literal ref. It skips the text of block scalars.
+func readCalls(root, file string, orgs []string) ([]call, error) {
 	content, err := comments.CodeFile(root, file)
 	if err != nil {
 		return nil, err
@@ -195,7 +221,7 @@ func readCalls(root, file, org string) ([]call, error) {
 		if inBlock(line, &block) {
 			continue
 		}
-		if c, ok := parseLine(line, org); ok {
+		if c, ok := parseLine(line, orgs); ok {
 			c.file, c.line = file, i+1
 			out = append(out, c)
 		}
@@ -217,24 +243,24 @@ func inBlock(line string, block *int) bool {
 	return false
 }
 
-// parseLine reads one workflow line as a call of org's, if it is one.
-func parseLine(line, org string) (call, bool) {
+// parseLine reads one workflow line as a call into orgs, if it is one.
+func parseLine(line string, orgs []string) (call, bool) {
 	m := usesRe.FindStringSubmatch(line)
 	if m == nil {
 		return call{}, false
 	}
-	return parseUses(m[1], org)
+	return parseUses(m[1], orgs)
 }
 
 // parseUses splits `owner/repo[/path]@ref` into a call, keeping only
-// org's repos at a literal ref. An empty org keeps none.
-func parseUses(value, org string) (call, bool) {
+// orgs' repos at a literal ref.
+func parseUses(value string, orgs []string) (call, bool) {
 	target, ref, ok := literalRef(value)
 	parts := strings.SplitN(target, "/", 3)
-	if !ok || !ownedBy(parts, org) {
+	if !ok || !ownedBy(parts, orgs) {
 		return call{}, false
 	}
-	c := call{value: value, repo: org + "/" + parts[1], ref: ref}
+	c := call{value: value, repo: parts[0] + "/" + parts[1], ref: ref}
 	if len(parts) == 3 {
 		c.dir = strings.Trim(parts[2], "/")
 	}
@@ -242,9 +268,9 @@ func parseUses(value, org string) (call, bool) {
 }
 
 // ownedBy reports whether parts, a `uses:` target split at its slashes,
-// names a repo of org. An empty org owns none.
-func ownedBy(parts []string, org string) bool {
-	return org != "" && len(parts) >= 2 && strings.EqualFold(parts[0], org)
+// names a repo of one of orgs.
+func ownedBy(parts []string, orgs []string) bool {
+	return len(parts) >= 2 && slices.ContainsFunc(orgs, func(o string) bool { return strings.EqualFold(parts[0], o) })
 }
 
 // literalRef splits value at its `@`; ok is false without a ref or when an
