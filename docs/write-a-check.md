@@ -119,12 +119,11 @@ The engine passes every argument after the check's name to the check, so `fitnes
 
 ## 4. Run it in a repo
 
-A repo can run checks it holds itself. Build the program into a folder in that repo, and name the folder under `localChecks` in its `.fitnessrc.json`.
+A repo can run checks it holds itself. Build the program into a folder in that repo. Then add `"localChecks": "checks"` to its `.fitnessrc.json`, keeping any keys already there.
 
 ```sh
 cd ../my-repo
 GOBIN="$PWD/checks" go -C ../my-checks install ./cmd/fitness-check-readme-title
-echo '{"localChecks": "checks"}' > .fitnessrc.json
 "${FITNESS_INSTALL_DIR:-$HOME/.local/share/fitness}/fitness-install" --version latest -- readme-title
 ```
 
