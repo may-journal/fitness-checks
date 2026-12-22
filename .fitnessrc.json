@@ -102,5 +102,10 @@
     "cmd/fitness-check-workflow-reporting",
     "cmd/fitness-check-workflow-scripts",
     "cmd/fitness-check-xcode-cloud-uploads"
-  ]
+  ],
+  "markdownAllowlist": {
+    "allow": [
+      "docs/write-a-check.md"
+    ]
+  }
 }
