@@ -17,10 +17,9 @@ staged commits
 1. Staged changes carry their entry
    1. GIVEN Developer has staged a change in a repo
       1. WHEN the run has no staged change to judge
-         1. THEN a mid-merge run skips
-         2. THEN a mid-cherry-pick run skips
-         3. THEN a mid-revert run skips
-         4. THEN a run with nothing staged skips
+         1. THEN a mid-merge or mid-cherry-pick or mid-revert run skips
+         2. THEN a run with nothing staged skips
+         3. THEN one git call finds the replay states
       2. WHEN no entry file is staged
          1. THEN it fails asking for a `changelog/<yyyy-mm-dd-HHMM>-<change>.md` entry file
       3. WHEN the entry shares 3 added words with the rest or each word of a smaller rest
