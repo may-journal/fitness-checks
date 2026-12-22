@@ -14,4 +14,4 @@ Fixes ship in a new release of the current major version, `v1`. A repo that pins
 
 ## What a check may do
 
-Every check runs with the rights of the person or job that runs fitness, with no sandbox. The engine's [threat model](https://github.com/may-journal/fitness-runner/blob/main/go/docs/threat-model.md) says which code runs with which rights and secrets.
+Every check runs with the rights of the person or job that runs fitness, with no sandbox. The [threat model](https://github.com/may-journal/fitness-runner/blob/main/.github/SECURITY.md#threat-model) in the engine's security policy says which code runs with which rights and secrets.
