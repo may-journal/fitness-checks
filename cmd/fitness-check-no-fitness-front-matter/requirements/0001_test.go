@@ -28,10 +28,10 @@ func front(t *testing.T, files map[string]string) (string, int) {
 	return acceptance.Fitness(t, acceptance.Example(t, "happyRepo", files), nil, "no-fitness-front-matter")
 }
 
-// flagged asserts out names each file once with the fix.
-func flagged(t *testing.T, out string, files ...string) {
+// flagged asserts out names each place, a file with its line, once with the fix.
+func flagged(t *testing.T, out string, places ...string) {
 	t.Helper()
-	for _, f := range files {
+	for _, f := range places {
 		if n := strings.Count(acceptance.Read(out), acceptance.Read(f+fix)); n != 1 {
 			t.Errorf("%s is named %d times, want once:\n%s", f, n, out)
 		}
@@ -48,7 +48,7 @@ func Test0001_1(t *testing.T) {
 			".github/PULL_REQUEST_TEMPLATE.md": "<!--\n---\nfitnessFunctions: ['pr-structure']\n---\n-->\n<!-- One sentence. -->\n> REPLACE-ME\n",
 		})
 		acceptance.Sees(t, out, code, 1)
-		flagged(t, out, "docs/guide.md", "changelog/2026-10-11-0900-one.md", ".github/PULL_REQUEST_TEMPLATE.md")
+		flagged(t, out, "docs/guide.md:2", "changelog/2026-10-11-0900-one.md:2", ".github/PULL_REQUEST_TEMPLATE.md:3")
 	})
 	t.Run("0001.1.2 CRLF and a byte order mark and other keys still fail", func(t *testing.T) {
 		t.Parallel()
@@ -58,7 +58,7 @@ func Test0001_1(t *testing.T) {
 			".github/ISSUE_TEMPLATE/bug.md": "---\nname: Bug\nrelatedConfigurations: ['../../.fitnessrc.json']\nlabels: Bug\n---\n\n## Steps\n",
 		})
 		acceptance.Sees(t, out, code, 1)
-		flagged(t, out, "docs/crlf.md", "docs/bom.md", ".github/ISSUE_TEMPLATE/bug.md")
+		flagged(t, out, "docs/crlf.md:2", "docs/bom.md:2", ".github/ISSUE_TEMPLATE/bug.md:3")
 	})
 	t.Run("0001.1.3 other front matter passes", func(t *testing.T) {
 		t.Parallel()

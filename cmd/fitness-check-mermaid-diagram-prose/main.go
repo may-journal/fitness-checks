@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/diagrams"
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/mdx"
 	"github.com/may-journal/fitness-runner/go/pkg/mermaid"
@@ -113,9 +114,8 @@ func validateDoc(file, content string) []string {
 	errors := []string{}
 	for _, diagram := range mermaid.Judged(mermaid.ParseDoc(content)) {
 		for _, label := range proseLabels(diagram) {
-			errors = append(errors, fmt.Sprintf(
-				`%s: diagram at line %d has a relationship label with prose ("%s"); put descriptions in the callout table`,
-				file, diagram.Line, label))
+			errors = append(errors, findings.Place(file, diagram.Line)+fmt.Sprintf(
+				`diagram has a relationship label with prose ("%s"); put descriptions in the callout table`, label))
 		}
 	}
 	return errors

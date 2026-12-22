@@ -29,6 +29,7 @@ Tracked workflow, Dependabot and bot config files
          1. THEN it fails naming the line of the key in its file
          2. THEN it says what to use instead
          3. THEN Renovate config in JSON5 or in `package.json` fails too
+         4. THEN GitHub gets the annotation at its line
 3. Passes event triggers
    1. GIVEN Developer has workflows on events or on `workflow_dispatch` alone
       1. WHEN the check runs

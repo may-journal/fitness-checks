@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-runner/go/pkg/mdx"
 	"github.com/may-journal/fitness-runner/go/pkg/mermaid"
 	"github.com/may-journal/fitness-runner/go/pkg/walkfs"
@@ -87,8 +88,8 @@ func convertDoc(file, content string) (string, []conversion, []string) {
 		edits = append(edits, pairEdits...)
 		conversions = append(conversions, pairConversions...)
 		if skipped != "" {
-			notes = append(notes, fmt.Sprintf("%s: %s left the mermaid diagram at line %d unchanged: %s",
-				file, fixFlag, pair.Diagram.Line, skipped))
+			notes = append(notes, fmt.Sprintf("%s%s left the mermaid diagram unchanged: %s",
+				findings.Place(file, pair.Diagram.Line), fixFlag, skipped))
 		}
 	}
 	return applyEdits(content, edits), conversions, notes

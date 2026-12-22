@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
@@ -121,9 +122,9 @@ func judgeFile(root, file string) ([]checkkit.Finding, error) {
 
 // finding is the finding for a heavy run step at line.
 func finding(file string, line int, why string) checkkit.Finding {
-	return checkkit.Finding{File: file, Line: line, Rule: ruleScript,
+	return findings.At(file, line, findings.Problem{Rule: ruleScript,
 		Message: "this run step holds " + why,
-		Fix:     "move it into a checked-in script such as scripts/<name>.sh, and call that script"}
+		Fix:     "move it into a checked-in script such as scripts/<name>.sh, and call that script"})
 }
 
 // whyHeavy says why the run step on lines[i] is no trivial command, or "".

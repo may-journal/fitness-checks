@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/config"
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 )
@@ -197,31 +198,34 @@ func judge(s sides, m margins) checkkit.Result {
 	return res
 }
 
+// noFile says why no finding names a place: a slow check has no one line.
+const noFile = "a run time sits in no file"
+
 // finding fails a check main's reports miss or one over its limit; a check
 // within its limit gives false.
 func (r row) finding(mt metric) (checkkit.Finding, bool) {
 	if r.isNew {
-		return checkkit.Finding{
+		return findings.OnFile("", noFile, findings.Problem{
 			Rule: newRule,
 			Message: fmt.Sprintf("%s: this new check's median %s is %s ms on this PR, over the %s ms cap on new checks. %s",
 				r.name, mt.name, ms(r.pr), ms(r.limit), whyNew),
 			Fix: fmt.Sprintf(nextNew, r.name),
-		}, r.overLimit
+		}), r.overLimit
 	}
 	if !r.hasMain {
-		return checkkit.Finding{
+		return findings.OnFile("", noFile, findings.Problem{
 			Rule: missingRule,
 			Message: fmt.Sprintf("%s: main's reports hold no %s for this check, so its %s ms on this PR has nothing to compare with. %s",
 				r.name, mt.name, ms(r.pr), whyMain),
 			Fix: fmt.Sprintf(nextMain, r.name),
-		}, true
+		}), true
 	}
-	return checkkit.Finding{
+	return findings.OnFile("", noFile, findings.Problem{
 		Rule: rule,
 		Message: fmt.Sprintf("%s: its median %s is %s ms on this PR against %s ms on main, over its limit of %s ms. %s",
 			r.name, mt.name, ms(r.pr), ms(r.main), ms(r.limit), why),
 		Fix: fmt.Sprintf(nextFix, r.name),
-	}, r.overLimit
+	}), r.overLimit
 }
 
 // line renders a finding as what is wrong, why, and the next step.

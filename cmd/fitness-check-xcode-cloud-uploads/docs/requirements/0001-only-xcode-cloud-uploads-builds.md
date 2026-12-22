@@ -21,6 +21,8 @@ Tracked lanes and scripts
          2. THEN it says why Xcode Cloud is the only uploader
          3. THEN it says to ship by merging to main
          4. THEN a call through `other_action` or a line split with a backslash fails
+      2. WHEN GitHub Actions runs the check
+         1. THEN GitHub gets the annotation at the upload's line
 2. Passes a lane that uploads nothing
    1. GIVEN Developer has a tracked lane or script that builds or notarizes
       1. WHEN the check runs

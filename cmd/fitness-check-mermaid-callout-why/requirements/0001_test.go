@@ -37,16 +37,16 @@ func Test0001_1(t *testing.T) {
 	t.Run("0001.1.1 a table without a Why column fails", func(t *testing.T) {
 		t.Parallel()
 		out, code := why(t, map[string]string{"docs/design.md": doc(noWhy)})
-		acceptance.Sees(t, out, code, 1, `docs/design.md: callout table at line 10 is missing a "Why" column`)
+		acceptance.Sees(t, out, code, 1, `docs/design.md:10: callout table is missing a "Why" column`)
 		out, code = why(t, map[string]string{"docs/design.md": "# Design\n\n" + noWhy + "\n"})
-		acceptance.Sees(t, out, code, 1, `docs/design.md: callout table at line 3 is missing a "Why" column`)
+		acceptance.Sees(t, out, code, 1, `docs/design.md:3: callout table is missing a "Why" column`)
 	})
 	t.Run("0001.1.2 a numbered row with an empty or missing Why fails", func(t *testing.T) {
 		t.Parallel()
 		out, code := why(t, map[string]string{"docs/design.md": doc(head, "| [2] | an edge |  |")})
-		acceptance.Sees(t, out, code, 1, `docs/design.md: callout table row [2] has an empty "Why" cell (line 10)`)
+		acceptance.Sees(t, out, code, 1, `docs/design.md:12: callout table row [2] has an empty "Why" cell`)
 		out, code = why(t, map[string]string{"docs/design.md": doc(head, "| 3 | an edge |")})
-		acceptance.Sees(t, out, code, 1, `docs/design.md: callout table row 3 has an empty "Why" cell (line 10)`)
+		acceptance.Sees(t, out, code, 1, `docs/design.md:12: callout table row 3 has an empty "Why" cell`)
 	})
 	t.Run("0001.1.3 a filled Why in any header case passes", func(t *testing.T) {
 		t.Parallel()
@@ -62,7 +62,7 @@ func Test0001_1(t *testing.T) {
 	t.Run("0001.1.5 a PR body table without Why fails naming the description", func(t *testing.T) {
 		t.Parallel()
 		out, code := why(t, map[string]string{"body.md": "## Design\n\n" + noWhy + "\n"}, "--body-file", "body.md")
-		acceptance.Sees(t, out, code, 1, `(description): callout table at line 3 is missing a "Why" column`)
+		acceptance.Sees(t, out, code, 1, `(description):3: callout table is missing a "Why" column`)
 	})
 	t.Run("0001.1.6 a file with neither a diagram nor a callout table is skipped", func(t *testing.T) {
 		t.Parallel()

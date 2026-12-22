@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/may-journal/fitness-checks/internal/diagrams"
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 	"github.com/may-journal/fitness-runner/go/pkg/mdx"
@@ -131,19 +132,19 @@ func missingErrors(from, other counts, format func(label string) string) []strin
 func formErrors(file string, diagram *mermaid.DiagramBlock, table *mermaid.CalloutTableBlock) []string {
 	var errors []string
 	for _, n := range diagram.EdgeNumbers {
-		errors = append(errors, fmt.Sprintf(
-			"%s: connector callout %d must be a letter; numbers are for nodes; %s (line %d)", file, n, fixHint, diagram.Line))
+		errors = append(errors, findings.Place(file, diagram.Line)+fmt.Sprintf(
+			"connector callout %d must be a letter; numbers are for nodes; %s", n, fixHint))
 	}
 	for _, label := range brokenLetters(diagram, table) {
-		errors = append(errors, fmt.Sprintf(
-			"%s: connector callout %s breaks the letter doubling; %s (line %d)", file, label, doublingRule, diagram.Line))
+		errors = append(errors, findings.Place(file, diagram.Line)+fmt.Sprintf(
+			"connector callout %s breaks the letter doubling; %s", label, doublingRule))
 	}
 	if table == nil {
 		return errors
 	}
 	for _, label := range table.BadLetters {
-		errors = append(errors, fmt.Sprintf(
-			"%s: callout table row %s breaks the letter doubling; %s (line %d)", file, label, doublingRule, table.Line))
+		errors = append(errors, findings.Place(file, table.Line)+fmt.Sprintf(
+			"callout table row %s breaks the letter doubling; %s", label, doublingRule))
 	}
 	return errors
 }
@@ -155,16 +156,16 @@ func compareCallouts(file string, diagram *mermaid.DiagramBlock, table *mermaid.
 	inTable := countLabels(tableLabels(table))
 	var errors []string
 	errors = append(errors, duplicateErrors(inDiagram, func(label string, count int) string {
-		return fmt.Sprintf("%s: diagram callout %s appears %d times (line %d)", file, label, count, diagram.Line)
+		return findings.Place(file, diagram.Line) + fmt.Sprintf("diagram callout %s appears %d times", label, count)
 	})...)
 	errors = append(errors, duplicateErrors(inTable, func(label string, count int) string {
-		return fmt.Sprintf("%s: callout table row %s appears %d times (line %d)", file, label, count, table.Line)
+		return findings.Place(file, table.Line) + fmt.Sprintf("callout table row %s appears %d times", label, count)
 	})...)
 	errors = append(errors, missingErrors(inDiagram, inTable, func(label string) string {
-		return fmt.Sprintf("%s: diagram callout %s has no matching table row (line %d)", file, label, diagram.Line)
+		return findings.Place(file, diagram.Line) + fmt.Sprintf("diagram callout %s has no matching table row", label)
 	})...)
 	errors = append(errors, missingErrors(inTable, inDiagram, func(label string) string {
-		return fmt.Sprintf("%s: callout table row %s has no matching diagram callout (line %d)", file, label, table.Line)
+		return findings.Place(file, table.Line) + fmt.Sprintf("callout table row %s has no matching diagram callout", label)
 	})...)
 	return errors
 }
@@ -179,18 +180,15 @@ func validateBlocks(file string, blocks []mermaid.DocBlock) []string {
 	result := mermaid.PairDiagramsWithTables(blocks)
 	var errors []string
 	for _, d := range mermaid.Unnumbered(blocks) {
-		errors = append(errors, fmt.Sprintf("%s: line %d: %s", file, d.Line, mermaid.UnnumberedHint))
+		errors = append(errors, findings.Place(file, d.Line)+mermaid.UnnumberedHint)
 	}
 	for _, table := range result.OrphanTables {
-		errors = append(errors, fmt.Sprintf(
-			"%s: callout table at line %d has no preceding mermaid diagram", file, table.Line))
+		errors = append(errors, findings.Place(file, table.Line)+"callout table has no preceding mermaid diagram")
 	}
 	for _, pair := range result.Pairs {
 		errors = append(errors, formErrors(file, pair.Diagram, pair.Table)...)
 		if pair.Table == nil {
-			errors = append(errors, fmt.Sprintf(
-				"%s: mermaid diagram at line %d has callouts but no associated callout table",
-				file, pair.Diagram.Line))
+			errors = append(errors, findings.Place(file, pair.Diagram.Line)+"mermaid diagram has callouts but no associated callout table")
 			continue
 		}
 		errors = append(errors, compareCallouts(file, pair.Diagram, pair.Table)...)

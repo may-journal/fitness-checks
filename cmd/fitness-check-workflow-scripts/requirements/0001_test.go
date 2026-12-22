@@ -30,6 +30,8 @@ func Test0001_1(t *testing.T) {
 		out, code := scriptsCheck(t, map[string]string{".github/workflows/ci.yml": stepsWorkflow(steps)})
 		acceptance.Sees(t, out, code, 1, ".github/workflows/ci.yml:8: this run step holds 2 lines of shell",
 			"move it into a checked-in script such as scripts/<name>.sh, and call that script")
+		acceptance.AnnotatedAt(t, "workflow-scripts", map[string]string{".github/workflows/ci.yml": stepsWorkflow(steps)},
+			"file=.github/workflows/ci.yml,line=8")
 	})
 	t.Run("0001.1.3 a pipe or a chain or control flow fails naming file then line then what it holds", func(t *testing.T) {
 		t.Parallel()

@@ -3,11 +3,11 @@
 package main
 
 import (
-	"fmt"
 	"regexp"
 	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/diagrams"
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/mdx"
 	"github.com/may-journal/fitness-runner/go/pkg/mermaid"
@@ -71,9 +71,8 @@ func gapErrors(file string, lines []string, prev *mermaid.DiagramBlock, table *m
 		if text == "" || captionLine.MatchString(text) {
 			continue
 		}
-		errors = append(errors, fmt.Sprintf(
-			"%s: prose between the diagram and its callout table (line %d); move detail into the callout table",
-			file, ln))
+		errors = append(errors, findings.Place(file, ln)+
+			"prose between the diagram and its callout table; move detail into the callout table")
 	}
 	return errors
 }

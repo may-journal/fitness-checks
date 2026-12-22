@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path"
 
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 )
 
@@ -59,11 +60,11 @@ func (idx index) copies(readme source) []checkkit.Finding {
 				continue
 			}
 			seen[seenAt{s[0].line, src}] = true
-			found = append(found, checkkit.Finding{
-				File: readme.path, Line: s[0].line, Rule: rule,
+			found = append(found, findings.At(readme.path, s[0].line, findings.Problem{
+				Rule:    rule,
 				Message: fmt.Sprintf("restates %s:%d", src, at),
 				Fix:     nextFix + src,
-			})
+			}))
 		}
 	}
 	return found

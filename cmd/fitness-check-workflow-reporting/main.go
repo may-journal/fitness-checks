@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
@@ -81,8 +82,8 @@ func judgeFile(root, file string) ([]checkkit.Finding, error) {
 	doc, err := parseYAML(string(content))
 	var bad *syntaxError
 	if errors.As(err, &bad) {
-		return []checkkit.Finding{{File: file, Line: bad.line, Column: bad.col, Rule: ruleYAML,
-			Message: "this workflow is not valid YAML: " + bad.msg, Fix: "fix the YAML on this line"}}, nil
+		return []checkkit.Finding{findings.At(file, bad.line, findings.Problem{Column: bad.col, Rule: ruleYAML,
+			Message: "this workflow is not valid YAML: " + bad.msg, Fix: "fix the YAML on this line"})}, nil
 	}
 	var out []checkkit.Finding
 	for _, job := range doc.get("jobs").mapEntries() {
@@ -113,14 +114,15 @@ func judgeJob(file string, job entry) *checkkit.Finding {
 	if steps == nil || hasReporter(steps) {
 		return nil
 	}
-	f := &checkkit.Finding{File: file, Line: job.line, Rule: ruleReport,
+	p := findings.Problem{Rule: ruleReport,
 		Message: fmt.Sprintf("job %s has no step that runs with if: always() and writes $%s, so a failed run shows only a badge", job.key, summaryFile),
 		Fix:     fmt.Sprintf("add a last step with `if: ${{ always() }}` whose run writes the job's status to \"$%s\"", summaryFile)}
 	if line := summaryLine(steps); line > 0 {
-		f.Message = fmt.Sprintf("job %s writes $%s only when earlier steps pass, at line %d", job.key, summaryFile, line)
-		f.Fix = fmt.Sprintf("add `if: ${{ always() }}` to the step at line %d", line)
+		p.Message = fmt.Sprintf("job %s writes $%s only when earlier steps pass, at line %d", job.key, summaryFile, line)
+		p.Fix = fmt.Sprintf("add `if: ${{ always() }}` to the step at line %d", line)
 	}
-	return f
+	f := findings.At(file, job.line, p)
+	return &f
 }
 
 // hasReporter reports whether any step runs with always() and writes the

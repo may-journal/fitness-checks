@@ -21,8 +21,10 @@ func Test0001_1(t *testing.T) {
 	t.Parallel()
 	t.Run("0001.1.1 an unknown word fails naming path line and column", func(t *testing.T) {
 		t.Parallel()
-		out, code := cspellRun(t, map[string]string{"notes.md": "good words\nthe " + cspellTypo + " fox\n"})
+		files := map[string]string{"notes.md": "good words\nthe " + cspellTypo + " fox\n"}
+		out, code := cspellRun(t, files)
 		acceptance.Sees(t, out, code, 1, "notes.md:2:5 - Unknown word ("+cspellTypo+")")
+		acceptance.AnnotatedAt(t, "cspell", files, "file=notes.md,line=2")
 	})
 	t.Run("0001.1.2 a file over 64 KB is checked in chunks with its directives", func(t *testing.T) {
 		t.Parallel()

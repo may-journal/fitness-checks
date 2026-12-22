@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/diagrams"
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/mermaid"
 )
@@ -98,9 +99,8 @@ func unstyledNodeErrors(
 	var errors []string
 	for _, node := range nodes {
 		if !node.styledInline && !styledIds[node.id] {
-			errors = append(errors, fmt.Sprintf(
-				"%s: callout %d (%s) has no style class%s",
-				file, node.number, node.id, block.At()))
+			errors = append(errors, findings.Place(file, block.Line)+fmt.Sprintf(
+				"callout %d (%s) has no style class", node.number, node.id))
 		}
 	}
 	return errors
@@ -130,8 +130,7 @@ func legendErrorsForDiagram(file string, block *mermaid.DiagramBlock) []string {
 	styledIds := collectStyledIds(lines)
 	var errors []string
 	if !hasClassDef(lines) {
-		errors = append(errors, fmt.Sprintf(
-			"%s: %s has numbered callouts but no classDef legend", file, block.Name()))
+		errors = append(errors, findings.Place(file, block.Line)+"diagram has numbered callouts but no classDef legend")
 	}
 	return append(errors, unstyledNodeErrors(file, block, nodes, styledIds)...)
 }

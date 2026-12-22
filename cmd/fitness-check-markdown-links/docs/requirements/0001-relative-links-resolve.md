@@ -18,6 +18,7 @@ relative links in Markdown files
    1. GIVEN Developer has a repo with Markdown files
       1. WHEN a link targets a missing file
          1. THEN it fails as `path:line: broken relative link: target`
+         2. THEN GitHub gets the annotation at its line
       2. WHEN a link in a subfolder targets a missing sibling
          1. THEN it fails resolving the target from that subfolder
       3. WHEN an image targets a missing file

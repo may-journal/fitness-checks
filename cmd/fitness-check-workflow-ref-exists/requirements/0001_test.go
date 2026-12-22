@@ -36,7 +36,7 @@ func Test0001_1(t *testing.T) {
 		out, code, _ := refCheck(t, refWorkflow(
 			"may-journal/fitness-runner/.github/workflows/comment-check-reusable.yml@v1",
 		), &fakeGitHub{world: map[string]repo{"may-journal/fitness-runner": {tags: []string{"v1"}}}})
-		acceptance.Sees(t, out, code, 1, ".github/workflows/ci.yml: line 5: may-journal/fitness-runner/.github/workflows/comment-check-reusable.yml@v1: "+
+		acceptance.Sees(t, out, code, 1, ".github/workflows/ci.yml:5: may-journal/fitness-runner/.github/workflows/comment-check-reusable.yml@v1: "+
 			".github/workflows/comment-check-reusable.yml does not exist at v1")
 	})
 	t.Run("0001.1.3 an unknown ref or sha fails naming file then line then ref", func(t *testing.T) {
@@ -44,9 +44,9 @@ func Test0001_1(t *testing.T) {
 		badSha := strings.Repeat("0", 40)
 		out, code, _ := refCheck(t, refWorkflow("may-journal/fitness-runner@v9", "may-journal/fitness-runner@"+badSha),
 			&fakeGitHub{world: map[string]repo{"may-journal/fitness-runner": {tags: []string{"v1"}, branches: []string{"main"}}}})
-		acceptance.Sees(t, out, code, 1, ".github/workflows/ci.yml: line 5: may-journal/fitness-runner@v9: v9 is not a tag, a branch, or a full commit sha",
-			".github/workflows/ci.yml: line 7: may-journal/fitness-runner@"+badSha+": no commit "+badSha+" exists")
-		if n := strings.Count(out, ".github/workflows/ci.yml: line"); n != 2 {
+		acceptance.Sees(t, out, code, 1, ".github/workflows/ci.yml:5: may-journal/fitness-runner@v9: v9 is not a tag, a branch, or a full commit sha",
+			".github/workflows/ci.yml:7: may-journal/fitness-runner@"+badSha+": no commit "+badSha+" exists")
+		if n := strings.Count(out, ".github/workflows/ci.yml:"); n != 2 {
 			t.Errorf("want the file and line named for each bad ref, got %d findings:\n%s", n, out)
 		}
 	})
@@ -63,7 +63,7 @@ func Test0001_1(t *testing.T) {
 		if asked := strings.Join(gh.asked(), "\n"); regexp.MustCompile(`local\.yml|checkout|inputs\.ref|nope\.yml`).MatchString(asked) {
 			t.Errorf("an ignored line read GitHub: %q", asked)
 		}
-		if strings.Contains(out, ".github/workflows/ci.yml: line") {
+		if strings.Contains(out, ".github/workflows/ci.yml:") {
 			t.Errorf("a call that is not read produced a finding:\n%s", out)
 		}
 	})
@@ -98,7 +98,7 @@ func Test0001_2(t *testing.T) {
 		t.Parallel()
 		out, code, _ := refCheck(t, refWorkflow("may-journal/hub/.github/workflows/sync.yml@v1"),
 			&fakeGitHub{world: map[string]repo{"may-journal/hub": {hidden: true}}})
-		acceptance.Sees(t, out, code, 0, ".github/workflows/ci.yml: line 5: may-journal/hub/.github/workflows/sync.yml@v1: skipped, may-journal/hub cannot be read with this token")
+		acceptance.Sees(t, out, code, 0, ".github/workflows/ci.yml:5: may-journal/hub/.github/workflows/sync.yml@v1: skipped, may-journal/hub cannot be read with this token")
 	})
 	t.Run("0001.2.2 calls GitHub could not answer are noted and the findings kept", func(t *testing.T) {
 		t.Parallel()
@@ -111,9 +111,9 @@ func Test0001_2(t *testing.T) {
 			"may-journal/hub":            {refused: "Resource not accessible by integration"},
 			"may-journal/journey":        {failed: "Something went wrong while executing your query."},
 		}})
-		acceptance.Sees(t, out, code, 1, ".github/workflows/ci.yml: line 5: may-journal/fitness-runner/.github/workflows/nope.yml@v1: .github/workflows/nope.yml does not exist at v1",
-			".github/workflows/ci.yml: line 7: may-journal/hub/.github/workflows/sync.yml@v1: skipped, GitHub answered Resource not accessible by integration",
-			"workflow refs from .github/workflows/ci.yml line 9 on were not verified: ", "Something went wrong while executing your query.")
+		acceptance.Sees(t, out, code, 1, ".github/workflows/ci.yml:5: may-journal/fitness-runner/.github/workflows/nope.yml@v1: .github/workflows/nope.yml does not exist at v1",
+			".github/workflows/ci.yml:7: may-journal/hub/.github/workflows/sync.yml@v1: skipped, GitHub answered Resource not accessible by integration",
+			"workflow refs from .github/workflows/ci.yml:9 on were not verified: ", "Something went wrong while executing your query.")
 	})
 	t.Run("0001.2.3 a service that cannot answer passes with info", func(t *testing.T) {
 		t.Parallel()

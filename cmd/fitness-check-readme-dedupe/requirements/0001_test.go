@@ -146,6 +146,7 @@ func Test0001_1(t *testing.T) {
 		t.Parallel()
 		out, code, _ := dedupe(t, map[string]string{"README.md": rootReadme(fact)})
 		acceptance.Sees(t, out, code, 1, "README.md:3: restates store/store.go:1. Next: delete the copy and link to store/store.go.")
+		acceptance.AnnotatedAt(t, "readme-dedupe", map[string]string{"README.md": rootReadme(fact), store: storeGo}, "file=README.md,line=3")
 	})
 }
 

@@ -67,6 +67,7 @@ func Test0001_1(t *testing.T) {
 				t.Errorf("%s is no text file, yet it was reported:\n%s", kept, out)
 			}
 		}
+		acceptance.AnnotatedAt(t, "markdown-allowlist", map[string]string{"RULES.md": "# Rules\n"}, "file=RULES.md")
 	})
 	t.Run("0001.1.2 files at the default places or a package requirement folder pass", func(t *testing.T) {
 		t.Parallel()

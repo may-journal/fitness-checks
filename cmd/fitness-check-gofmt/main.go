@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
@@ -113,7 +114,7 @@ func unformatted(root, bin string, files []string) ([]checkkit.Finding, error) {
 func listed(stdout string) []checkkit.Finding {
 	var found []checkkit.Finding
 	for _, l := range toolchain.Lines(stdout) {
-		found = append(found, checkkit.Finding{File: l, Rule: rule, Message: message, Fix: fixCommand + l})
+		found = append(found, findings.OnFile(l, "gofmt -l lists files and gives no line", findings.Problem{Rule: rule, Message: message, Fix: fixCommand + l}))
 	}
 	return found
 }
@@ -126,7 +127,7 @@ func syntaxErrors(stderr string) []checkkit.Finding {
 		if m := syntaxError.FindStringSubmatch(l); m != nil {
 			line, _ := strconv.Atoi(m[2])
 			col, _ := strconv.Atoi(m[3])
-			found = append(found, checkkit.Finding{File: m[1], Line: line, Column: col, Rule: syntaxRule, Message: m[4]})
+			found = append(found, findings.At(m[1], line, findings.Problem{Column: col, Rule: syntaxRule, Message: m[4]}))
 		}
 	}
 	return found

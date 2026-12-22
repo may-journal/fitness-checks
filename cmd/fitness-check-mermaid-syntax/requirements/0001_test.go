@@ -61,25 +61,25 @@ func Test0001_1(t *testing.T) {
 	t.Run("0001.1.2 a flowchart or sequence diagram left open fails", func(t *testing.T) {
 		t.Parallel()
 		rejects(t, []string{"flowchart TD", "A -->", "subgraph S", "B --> C"},
-			"README.md: line 11: an edge has no target node (diagram at line 9)",
-			"README.md: line 12: subgraph is never closed with end (diagram at line 9)")
+			"README.md:11: an edge has no target node (diagram at line 9)",
+			"README.md:12: subgraph is never closed with end (diagram at line 9)")
 		rejects(t, []string{"sequenceDiagram", "A->>B", "loop every minute", "A->>B: hi"},
-			`README.md: line 11: message "A->>B" needs a target and a colon`,
-			"README.md: line 12: loop is never closed with end (diagram at line 9)")
+			`README.md:11: message "A->>B" needs a target and a colon`,
+			"README.md:12: loop is never closed with end (diagram at line 9)")
 	})
 	t.Run("0001.1.3 an unknown diagram type fails by name", func(t *testing.T) {
 		t.Parallel()
-		rejects(t, []string{"graf TD", "A --> B"}, `README.md: line 10: unknown diagram type "graf" (diagram at line 9)`)
+		rejects(t, []string{"graf TD", "A --> B"}, `README.md:10: unknown diagram type "graf" (diagram at line 9)`)
 	})
 	t.Run("0001.1.4 a C4 unclosed bracket fails", func(t *testing.T) {
 		t.Parallel()
 		rejects(t, []string{"C4Context", `Person(user, "1 User")`, `Rel(user, app, "2"`},
-			"README.md: line 12: '(' is never closed (diagram at line 9)")
+			"README.md:12: '(' is never closed (diagram at line 9)")
 	})
 	t.Run("0001.1.5 a bare bracket label fails", func(t *testing.T) {
 		t.Parallel()
 		rejects(t, []string{"flowchart TD", "A[Start (x)] --> B"},
-			`README.md: line 11: node A: label "Start (x)" has brackets or quotes; wrap it in double quotes (diagram at line 9)`)
+			`README.md:11: node A: label "Start (x)" has brackets or quotes; wrap it in double quotes (diagram at line 9)`)
 	})
 }
 
@@ -89,7 +89,7 @@ func Test0001_2(t *testing.T) {
 		t.Parallel()
 		out, code := syntax(t, map[string]string{"body.md": diagram("flowchart TD", "A[Start (x)] --> B")},
 			"--body-file", "body.md")
-		acceptance.Sees(t, out, code, 1, `(description): line 3: node A: label "Start (x)"`)
+		acceptance.Sees(t, out, code, 1, `(description):3: node A: label "Start (x)"`)
 	})
 	t.Run("0001.2.2 docs with no diagram pass with no files", func(t *testing.T) {
 		t.Parallel()
@@ -107,12 +107,12 @@ func Test0001_2(t *testing.T) {
 		files["docs/how-to.md"] = "# How\n\nQuote a diagram like this:\n\n````markdown\n> ```mermaid\n> flowchart TD\n> A[Start (x)] --> B\n> ```\n````\n"
 		out, code := syntax(t, files)
 		label := `node A: label "Start (x)" has brackets or quotes; wrap it in double quotes`
-		acceptance.Sees(t, out, code, 1, "README.md: line 11: "+label+" (diagram at line 9)",
-			"README.md: line 16: "+label+" (diagram at line 14)",
-			"docs/guide.markdown: line 5: "+label+" (diagram at line 3)",
-			"docs/flow.mmd: line 2: "+label,
-			"docs/reply.md: line 9: "+label+" (diagram at line 7)")
-		for _, unwanted := range []string{"docs/flow.mmd: line 2: " + label + " (diagram", "docs/how-to.md", "docs/reply.md: line 5"} {
+		acceptance.Sees(t, out, code, 1, "README.md:11: "+label+" (diagram at line 9)",
+			"README.md:16: "+label+" (diagram at line 14)",
+			"docs/guide.markdown:5: "+label+" (diagram at line 3)",
+			"docs/flow.mmd:2: "+label,
+			"docs/reply.md:9: "+label+" (diagram at line 7)")
+		for _, unwanted := range []string{"docs/flow.mmd:2: " + label + " (diagram", "docs/how-to.md", "docs/reply.md:5"} {
 			if strings.Contains(acceptance.Read(out), unwanted) {
 				t.Errorf("a whole-file diagram names no fence, and a quoted example in a code block is code:\n%s", out)
 			}

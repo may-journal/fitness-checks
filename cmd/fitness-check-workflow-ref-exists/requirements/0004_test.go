@@ -15,7 +15,7 @@ func Test0004_1(t *testing.T) {
 		settings := []string{"FITNESS_RELEASE_REPO=engine-org/fitness-runner", "FITNESS_CHECKS_REPO=checks-org/fitness-checks"}
 		inActions := &fakeGitHub{world: world}
 		out, code, _ := refCheck(t, workflow, inActions, append(settings, "GITHUB_REPOSITORY=acme/app")...)
-		acceptance.Sees(t, out, code, 1, ".github/workflows/ci.yml: line 5: acme/tools/.github/workflows/ci.yml@v2: v2 is not a tag, a branch, or a full commit sha", "engine-org/fitness-runner/.github/workflows/ci-reusable.yml@v1: v1 is not a tag")
+		acceptance.Sees(t, out, code, 1, ".github/workflows/ci.yml:5: acme/tools/.github/workflows/ci.yml@v2: v2 is not a tag, a branch, or a full commit sha", "engine-org/fitness-runner/.github/workflows/ci-reusable.yml@v1: v1 is not a tag")
 		fromOrigin := &fakeGitHub{world: world}
 		repo := acceptance.Example(t, "happyRepo", map[string]string{".github/workflows/ci.yml": workflow})
 		acceptance.Git(t, repo, "remote", "add", "origin", "git@github.com:acme/app.git")

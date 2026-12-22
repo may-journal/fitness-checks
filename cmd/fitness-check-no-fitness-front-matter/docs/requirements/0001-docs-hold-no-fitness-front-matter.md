@@ -20,6 +20,7 @@ Markdown files
       1. WHEN a file or a PR template comment holds `fitnessFunctions` or `relatedConfigurations` in its leading block
          1. THEN it fails once per file
          2. THEN the failure names `fitness strip-front-matter`
+         3. THEN the failure names the line of the first key
       2. WHEN the file has CRLF line endings or a byte order mark
          1. THEN it still fails
          2. THEN other keys beside the fitness key do not save it

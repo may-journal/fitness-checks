@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
@@ -148,8 +149,8 @@ func judgeFile(root, file string) ([]checkkit.Finding, string) {
 	k := kindOf(file)
 	var out []checkkit.Finding
 	for _, n := range k.timers(doc) {
-		out = append(out, checkkit.Finding{File: file, Line: n.Line, Rule: ruleTimer,
-			Message: k.message(n.Value), Fix: why + ". " + k.fix})
+		out = append(out, findings.At(file, n.Line, findings.Problem{Rule: ruleTimer,
+			Message: k.message(n.Value), Fix: why + ". " + k.fix}))
 	}
 	return out, ""
 }

@@ -32,8 +32,10 @@ func Test0001_1(t *testing.T) {
 	t.Parallel()
 	t.Run("0001.1.1 a link to a missing file fails naming file and line", func(t *testing.T) {
 		t.Parallel()
-		out, code := markdownLinks(t, readmeWith(`See [the guide](gone.md "Guide") and [home](README.md).`+"\n"))
+		files := readmeWith(`See [the guide](gone.md "Guide") and [home](README.md).` + "\n")
+		out, code := markdownLinks(t, files)
 		acceptance.Sees(t, out, code, 1, "README.md:9: broken relative link: gone.md")
+		acceptance.AnnotatedAt(t, "markdown-links", files, "file=README.md,line=9")
 	})
 	t.Run("0001.1.2 a missing sibling is resolved from its folder", func(t *testing.T) {
 		t.Parallel()
