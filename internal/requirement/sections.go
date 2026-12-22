@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/may-journal/fitness-checks/internal/sources"
 )
 
 var acceptID = regexp.MustCompile(`^(\d{4})\.[1-9]\d*$`)
@@ -80,8 +82,11 @@ type item struct {
 }
 
 // NumberedForm links the package doc, which holds the template a requirement
-// doc copies. It shows the numbered form, with GIVEN, WHEN and THEN in caps.
-const NumberedForm = "https://github.com/may-journal/fitness-checks/blob/main/internal/requirement/doc.go"
+// doc copies, in the checks repo FITNESS_CHECKS_REPO names. It shows the
+// numbered form, with GIVEN, WHEN and THEN in caps.
+func NumberedForm() string {
+	return "https://github.com/" + sources.ChecksRepo() + "/blob/main/internal/requirement/doc.go"
+}
 
 // topLevelMessage is what a Requirements line that is no list item fails with.
 const topLevelMessage = "top-level items must be numbered acceptance names, `1. Name`"
@@ -107,7 +112,7 @@ func bulletAcceptances(p *problems, groups [][]item) []IDLine {
 	for _, g := range groups {
 		top := g[0]
 		p.add(top.n, "this is the bullet acceptance form, which `requirements` no longer reads; "+
-			"number each acceptance and write its GIVEN, WHEN and THEN items in caps, as "+NumberedForm+" shows")
+			"number each acceptance and write its GIVEN, WHEN and THEN items in caps, as "+NumberedForm()+" shows")
 		if !top.numbered && acceptID.MatchString(top.text) {
 			out = append(out, IDLine{ID: top.text, Line: top.n, Steps: bulletSteps(top.text, g[1:])})
 		}

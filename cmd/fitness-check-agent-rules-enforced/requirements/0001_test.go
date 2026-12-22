@@ -144,6 +144,18 @@ func Test0001_1(t *testing.T) {
 		out, code = staged(t, given, map[string]string{"AGENTS.md": strings.Replace(agents, "main.", "main. {plan: "+openPlan+"}", 1)}, github)
 		acceptance.Sees(t, out, code, 1, strings.Replace(promise, "%", "3", 1))
 	})
+	t.Run("0001.1.7 a repo of another org reads the index of the checks repo it names", func(t *testing.T) {
+		t.Parallel()
+		rp := acceptance.StandIn(t, map[string][]acceptance.Response{"gh": {{Match: []string{"release download fitness-check-index --repo acme/fitness-checks"}, Stdout: index}}})
+		repo := acceptance.Example(t, "happyRepo", given)
+		acceptance.Write(t, repo, withLine("- Words are spelled right. {check: cspell}"))
+		acceptance.Git(t, repo, "add", "-A")
+		out, code := acceptance.Fitness(t, repo, append(rp.Env, "GITHUB_REPOSITORY=acme/app", "FITNESS_CHECKS_REPO=acme/fitness-checks"), check)
+		acceptance.Sees(t, out, code, 0, passed)
+		if calls := rp.Calls("gh"); len(calls) != 1 || !strings.Contains(calls[0], "--repo acme/fitness-checks") {
+			t.Errorf("want one index read from acme/fitness-checks, got gh calls %q", calls)
+		}
+	})
 }
 
 func Test0001_2(t *testing.T) {

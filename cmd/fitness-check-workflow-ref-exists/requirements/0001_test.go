@@ -50,7 +50,7 @@ func Test0001_1(t *testing.T) {
 			t.Errorf("want the file and line named for each bad ref, got %d findings:\n%s", n, out)
 		}
 	})
-	t.Run("0001.1.4 local and other owner calls are not read", func(t *testing.T) {
+	t.Run("0001.1.4 local calls and calls into an org it does not read are not read", func(t *testing.T) {
 		t.Parallel()
 		gh := &fakeGitHub{world: map[string]repo{"may-journal/fitness-runner": {branches: []string{"main"}}}}
 		out, code, _ := refCheck(t, refWorkflow(
@@ -169,13 +169,18 @@ func refCheck(t *testing.T, workflow string, gh *fakeGitHub, env ...string) (str
 }
 
 // refRun runs workflow-ref-exists on happyRepo with files over it, gh
-// answering GitHub and GH_TOKEN set unless env clears it. A gh stand-in
-// answers only `gh auth token`.
+// answering GitHub. It runs as may-journal/example in Actions with GH_TOKEN
+// set unless env says otherwise, and a gh stand-in answers only `gh auth token`.
 func refRun(t *testing.T, files map[string]string, gh *fakeGitHub, env ...string) (string, int, acceptance.Replays) {
 	t.Helper()
+	return refRunIn(t, acceptance.Example(t, "happyRepo", files), gh, env...)
+}
+
+// refRunIn runs workflow-ref-exists on repo like refRun.
+func refRunIn(t *testing.T, repo string, gh *fakeGitHub, env ...string) (string, int, acceptance.Replays) {
+	t.Helper()
 	rp := acceptance.StandIn(t, map[string][]acceptance.Response{"gh": {{Match: []string{"auth token"}, Stdout: ghToken + "\n"}}})
-	repo := acceptance.Example(t, "happyRepo", files)
-	all := append(append(append(rp.Env, "GH_TOKEN="+envToken, "GITHUB_TOKEN="), gh.serve(t)...), env...)
+	all := append(append(append(rp.Env, "GH_TOKEN="+envToken, "GITHUB_TOKEN=", "GITHUB_REPOSITORY=may-journal/example"), gh.serve(t)...), env...)
 	out, code := acceptance.Fitness(t, repo, all, "workflow-ref-exists")
 	return out, code, rp
 }

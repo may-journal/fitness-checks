@@ -44,19 +44,25 @@ func Test0001_1(t *testing.T) {
 
 func Test0001_2(t *testing.T) {
 	t.Parallel()
-	t.Run("0001.2.1 the repo's own word list wins and the owner names or agent names pass", func(t *testing.T) {
+	t.Run("0001.2.1 the repo's own word list wins and its org's names or agent names pass", func(t *testing.T) {
 		t.Parallel()
 		out, code := cspellRun(t, map[string]string{
-			"cspell.json":   `{"words":["fitnessrc","` + cspellRepoWord + `"]}` + "\n",
+			"cspell.json":   `{"words":["fitnessrc","` + cspellRepoWord + `","` + cspellOwner + `"]}` + "\n",
 			cspellInstalled: `{"words":["fitnessrc","` + cspellSharedWord + `"]}` + "\n",
-			"notes.md":      cspellRepoWord + " and " + cspellSharedWord + "\n@jasonvanderslice from Claude\n",
+			"notes.md":      cspellRepoWord + " and " + cspellSharedWord + "\n@" + cspellOwner + " from Claude\n",
 		})
 		acceptance.Sees(t, out, code, 1, "notes.md:1:11 - Unknown word ("+cspellSharedWord+")")
 		if strings.Contains(out, "Unknown word ("+cspellRepoWord+")") {
 			t.Errorf("the repo's own word must be accepted:\n%s", out)
 		}
-		if strings.Contains(out, "Unknown word (jasonvanderslice)") || strings.Contains(out, "Unknown word (Claude)") {
-			t.Errorf("the owner and agent names must be accepted:\n%s", out)
+		if strings.Contains(out, "Unknown word ("+cspellOwner+")") || strings.Contains(out, "Unknown word (Claude)") {
+			t.Errorf("the org's own and agent names must be accepted:\n%s", out)
+		}
+		repo := acceptance.Example(t, "happyRepo", map[string]string{"notes.md": "@" + cspellOwner + " from Claude\n"})
+		out, code = acceptance.Fitness(t, repo, []string{"GITHUB_REPOSITORY=acme/app"}, "cspell")
+		acceptance.Sees(t, out, code, 1, "notes.md:1:2 - Unknown word ("+cspellOwner+")")
+		if strings.Contains(out, "Unknown word (Claude)") {
+			t.Errorf("the agent name must pass in any org:\n%s", out)
 		}
 	})
 	t.Run("0001.2.2 an ignorePaths setting fails before any scan telling Developer to remove it", func(t *testing.T) {
@@ -162,6 +168,10 @@ const (
 	cspellBinaryOther = "vb" + "nmm"
 	cspellBodyTypo    = "mis" + "pe" + "led"
 )
+
+// cspellOwner is one org's owner name, which only that org's own word list
+// holds, split so no dictionary here reads it.
+const cspellOwner = "jason" + "vanderslice"
 
 // cspellInstalled is where an installed shared package keeps its cspell.json.
 const cspellInstalled = "node_modules/@mayjournal/fitness-shared/config/cspell.json"
