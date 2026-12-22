@@ -335,3 +335,93 @@ func Test0018_5(t *testing.T) {
 		t.Errorf("the index publishes at %d, before the bundle at %d, so it would miss the new bundle", index, bundle)
 	}
 }
+
+// attestGh logs each call, downloads each release file it is asked for, and
+// refuses to verify the file FAKE_UNATTESTED names.
+const attestGh = `#!/bin/sh
+printf 'gh %s\n' "$*" >> "$CALLS"
+case "$1 $2" in
+"release download")
+  prev=""
+  for arg; do
+    [ "$prev" = --dir ] && dir="$arg"
+    [ "$prev" = --pattern ] && name="$arg"
+    prev="$arg"
+  done
+  echo published > "$dir/$name"
+  ;;
+"attestation verify")
+  if [ "$(basename "$3")" = "${FAKE_UNATTESTED:-}" ]; then
+    echo "no attestations found for subject" >&2
+    exit 1
+  fi
+  ;;
+esac
+exit 0
+`
+
+// attestRun runs release-verify-attested.sh on archives in a temporary folder
+// with gh standing in for GitHub. It returns what the script printed, the
+// calls it made and its error.
+func attestRun(t *testing.T, env []string, archives ...string) (string, string, error) {
+	t.Helper()
+	bin, built := t.TempDir(), t.TempDir()
+	calls := filepath.Join(bin, "calls.log")
+	mustDo(t, os.WriteFile(filepath.Join(bin, "gh"), []byte(attestGh), 0o755))
+	var args []string
+	for _, name := range archives {
+		path := filepath.Join(built, name)
+		mustDo(t, os.WriteFile(path, []byte("built\n"), 0o644))
+		args = append(args, path)
+	}
+	script, err := filepath.Abs(filepath.Join("..", "scripts", "release-verify-attested.sh"))
+	mustDo(t, err)
+	cmd := exec.Command(script, append(args, filepath.Join(built, "*.tar.gz"))...)
+	cmd.Env = append(append(os.Environ(), "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"),
+		"CALLS="+calls, "GITHUB_REPOSITORY=acme/checks"), env...)
+	out, runErr := cmd.CombinedOutput()
+	logged, err := os.ReadFile(calls)
+	if !os.IsNotExist(err) {
+		mustDo(t, err)
+	}
+	return string(out), string(logged), runErr
+}
+
+func Test0018_6(t *testing.T) {
+	t.Parallel()
+	runCases(t, []edgeCase{
+		{"the release workflow's jobs", func(t *testing.T) {
+			t.Parallel()
+			text, err := os.ReadFile(filepath.Join("..", ".github", "workflows", "release.yml"))
+			mustDo(t, err)
+			workflow := string(text)
+			_, attest, _ := strings.Cut(workflow, "\n  attest:\n")
+			holdsAll(t, "the attest job", attest, "needs: [plan, publish, finish]", "      attestations: write\n", "      id-token: write\n",
+				"uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2", "out/attest/*.tar\n", "out/attest/*.tar.gz\n",
+				"run: scripts/release-verify-attested.sh out/attest/*.tar out/attest/*.tar.gz")
+			holdsAll(t, "release.yml", workflow, "name: attest-${{ matrix.tag }}", "name: attest-${{ steps.bundle.outputs.tag }}")
+			if strings.Count(workflow, "id-token:") != 1 || strings.Count(workflow, "attestations: write") != 1 {
+				t.Errorf("only the attest job may sign, but release.yml grants id-token %d times and attestations: write %d times", strings.Count(workflow, "id-token:"), strings.Count(workflow, "attestations: write"))
+			}
+		}},
+		{"published archives GitHub proves", func(t *testing.T) {
+			t.Parallel()
+			out, calls, err := attestRun(t, nil, "fitness-bundle-v1.2.0-linux-arm64.tar", "fitness-check-gofmt-v1.4.0-darwin-arm64.tar")
+			if err != nil {
+				t.Fatalf("release-verify-attested.sh: %v\n%s", err, out)
+			}
+			holdsAll(t, "the verify calls", calls,
+				"gh release download fitness-bundle-v1.2.0 --repo acme/checks --pattern fitness-bundle-v1.2.0-linux-arm64.tar",
+				"gh release download fitness-check-gofmt-v1.4.0 --repo acme/checks --pattern fitness-check-gofmt-v1.4.0-darwin-arm64.tar",
+				"fitness-bundle-v1.2.0-linux-arm64.tar --repo acme/checks --signer-workflow acme/checks/.github/workflows/release.yml")
+			holdsAll(t, "the output", out, "attested all 2 published archives")
+		}},
+		{"a published bundle GitHub cannot prove", func(t *testing.T) {
+			t.Parallel()
+			out, _, err := attestRun(t, []string{"FAKE_UNATTESTED=fitness-bundle-v1.2.0-linux-arm64.tar"}, "fitness-bundle-v1.2.0-linux-arm64.tar")
+			if err == nil || !strings.Contains(out, "cannot prove acme/checks's release workflow attested published fitness-bundle-v1.2.0-linux-arm64.tar") {
+				t.Errorf("run = %v with %q, want a failure naming the bundle", err, out)
+			}
+		}},
+	})
+}

@@ -1,4 +1,4 @@
-# Releases exactly the checks a push to main can alter, then moves each check's major tag, publishes the bundle and refreshes the index.
+# Releases the checks a push to main can alter, moves their major tags, publishes the bundle, refreshes the index and attests each archive.
 # Planning is scripts/release-plan.sh, and scripts/release-publish.sh builds and publishes one check per job.
 name: Release
 on:
@@ -58,6 +58,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ matrix.tag }}
         run: scripts/release-publish.sh "$TAG"
+      # The attest job signs the archives this job built, not a copy it downloads.
+      - name: Keep the archives for the attest job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: attest-${{ matrix.tag }}
+          path: |
+            out/release/${{ matrix.tag }}/*.tar
+            out/release/${{ matrix.tag }}/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
       - name: Report job outcome
         if: ${{ always() }}
         env:
@@ -74,6 +84,8 @@ jobs:
     timeout-minutes: 25
     permissions:
       contents: write
+    outputs:
+      bundle: ${{ steps.bundle.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -102,6 +114,14 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           TAG: ${{ steps.bundle.outputs.tag }}
         run: scripts/release-bundle-publish.sh "$TAG"
+      - name: Keep the bundle archives for the attest job
+        if: ${{ steps.bundle.outputs.tag != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: attest-${{ steps.bundle.outputs.tag }}
+          path: out/release/${{ steps.bundle.outputs.tag }}/*.tar
+          if-no-files-found: error
+          retention-days: 14
       - name: Publish the release index
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -123,6 +143,41 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.dispatch-token.outputs.token }}
         run: scripts/release-dispatch.sh
+      - name: Report job outcome
+        if: ${{ always() }}
+        run: printf '### Job %s (%s)\n' "$GITHUB_JOB" "${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+
+  # Only this job may sign, and it fails the run unless GitHub proves each
+  # archive the release built, read back from its release.
+  attest:
+    needs: [plan, publish, finish]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.plan.outputs.tags != '[]' || needs.finish.outputs.bundle != '') }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    permissions:
+      attestations: write
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Gather the archives the release built
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: attest-*
+          merge-multiple: true
+          path: out/attest
+      - name: Attest each check and bundle archive
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            out/attest/*.tar
+            out/attest/*.tar.gz
+      - name: Verify each published archive's attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/release-verify-attested.sh out/attest/*.tar out/attest/*.tar.gz
       - name: Report job outcome
         if: ${{ always() }}
         run: printf '### Job %s (%s)\n' "$GITHUB_JOB" "${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
