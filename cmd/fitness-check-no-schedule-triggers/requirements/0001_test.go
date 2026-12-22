@@ -38,7 +38,7 @@ const events = "Trigger it on an event instead: `push`, `pull_request`, `workflo
 
 func Test0001_1(t *testing.T) {
 	t.Parallel()
-	t.Run("a schedule under on, as a map or a list and in a template, fails naming file and line", func(t *testing.T) {
+	t.Run("0001.1.1 a schedule under on, as a map or a list and in a template, fails naming file and line", func(t *testing.T) {
 		t.Parallel()
 		aliased := "x-triggers: &t\n  schedule:\n    - cron: \"0 * * * *\"\non: *t\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make\n"
 		out, code := timerCheck(t, map[string]string{".github/workflows/nightly.yml": cronMap,
@@ -49,7 +49,17 @@ func Test0001_1(t *testing.T) {
 			"templates/gym/.github/workflows/gym.yaml:2: `on: schedule` runs this workflow on a timer",
 			"workflow-templates/sweep.yml:2: `on: schedule` runs this workflow on a timer",
 			".github/workflows/aliased.yml:2: `on: schedule` runs this workflow on a timer",
-			"Nothing in may-journal runs on a timer", events)
+			"Nothing runs on a timer", events)
+	})
+	t.Run("0001.1.2 a schedule in a repo of another org fails with a message naming no org", func(t *testing.T) {
+		t.Parallel()
+		repo := acceptance.Example(t, "happyRepo", map[string]string{".github/workflows/nightly.yml": cronMap})
+		acceptance.Git(t, repo, "remote", "add", "origin", "git@github.com:acme/app.git")
+		out, code := acceptance.Fitness(t, repo, []string{"GITHUB_REPOSITORY=acme/app"}, "no-schedule-triggers")
+		acceptance.Sees(t, out, code, 1, ".github/workflows/nightly.yml:4: `on: schedule` runs this workflow on a timer", "Nothing runs on a timer")
+		if strings.Contains(out, "may-journal") {
+			t.Errorf("a finding in another org's repo must name no org:\n%s", out)
+		}
 	})
 }
 

@@ -1,8 +1,10 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"os"
 	"path"
 	"regexp"
 	"strings"
@@ -12,6 +14,7 @@ import (
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 	"github.com/may-journal/fitness-runner/go/pkg/comments"
+	"github.com/may-journal/fitness-runner/go/pkg/gitx"
 	"github.com/may-journal/fitness-runner/go/pkg/walkfs"
 )
 
@@ -26,9 +29,6 @@ func main() {
 		Run: run,
 	})
 }
-
-// org is the owner whose workflows and actions are checked.
-const org = "may-journal"
 
 // workflowDir holds the workflow files the check reads.
 const workflowDir = ".github/workflows/"
@@ -46,7 +46,7 @@ var (
 	shaRe = regexp.MustCompile(`(?i)^[0-9a-f]{40}$`)
 )
 
-// call is one `uses:` line naming a may-journal repo.
+// call is one `uses:` line naming a repo of the checked repo's owner.
 type call struct {
 	file string
 	line int
@@ -70,10 +70,11 @@ type verdict struct {
 
 func run(root string, _ []string) (checkkit.Result, error) {
 	files := workflowFiles(root)
+	org := ownerOf(root)
 	var calls []call
 	var unread []string
 	for _, f := range files {
-		found, err := readCalls(root, f)
+		found, err := readCalls(root, f, org)
 		if err != nil {
 			unread = append(unread, walkfs.Unreadable(f, err))
 		}
@@ -88,6 +89,13 @@ func run(root string, _ []string) (checkkit.Result, error) {
 	}
 	result.Info = append(unread, result.Info...)
 	return result, nil
+}
+
+// ownerOf is the owner of the repo at root: the Actions repository's, else
+// the GitHub origin's, else "" when neither names one.
+func ownerOf(root string) string {
+	owner, _, _ := strings.Cut(cmp.Or(os.Getenv("GITHUB_REPOSITORY"), gitx.OriginSlug(root)), "/")
+	return owner
 }
 
 // workflowFiles is the in-scope workflow files directly under
@@ -174,9 +182,9 @@ func skipNote(calls []call, i int, err error) string {
 	return fmt.Sprintf("workflow refs from %s line %d on were not verified: %v", calls[i].file, calls[i].line, err)
 }
 
-// readCalls returns the may-journal `uses:` lines of one workflow's code view,
-// pinned to a literal ref, skipping the text of block scalars.
-func readCalls(root, file string) ([]call, error) {
+// readCalls returns the `uses:` lines of one workflow's code view that pin
+// org's repos to a literal ref. It skips the text of block scalars.
+func readCalls(root, file, org string) ([]call, error) {
 	content, err := comments.CodeFile(root, file)
 	if err != nil {
 		return nil, err
@@ -187,7 +195,7 @@ func readCalls(root, file string) ([]call, error) {
 		if inBlock(line, &block) {
 			continue
 		}
-		if c, ok := parseLine(line); ok {
+		if c, ok := parseLine(line, org); ok {
 			c.file, c.line = file, i+1
 			out = append(out, c)
 		}
@@ -209,21 +217,21 @@ func inBlock(line string, block *int) bool {
 	return false
 }
 
-// parseLine reads one workflow line as a may-journal call, if it is one.
-func parseLine(line string) (call, bool) {
+// parseLine reads one workflow line as a call of org's, if it is one.
+func parseLine(line, org string) (call, bool) {
 	m := usesRe.FindStringSubmatch(line)
 	if m == nil {
 		return call{}, false
 	}
-	return parseUses(m[1])
+	return parseUses(m[1], org)
 }
 
 // parseUses splits `owner/repo[/path]@ref` into a call, keeping only
-// may-journal repos at a literal ref.
-func parseUses(value string) (call, bool) {
+// org's repos at a literal ref. An empty org keeps none.
+func parseUses(value, org string) (call, bool) {
 	target, ref, ok := literalRef(value)
 	parts := strings.SplitN(target, "/", 3)
-	if !ok || len(parts) < 2 || !strings.EqualFold(parts[0], org) {
+	if !ok || !ownedBy(parts, org) {
 		return call{}, false
 	}
 	c := call{value: value, repo: org + "/" + parts[1], ref: ref}
@@ -231,6 +239,12 @@ func parseUses(value string) (call, bool) {
 		c.dir = strings.Trim(parts[2], "/")
 	}
 	return c, true
+}
+
+// ownedBy reports whether parts, a `uses:` target split at its slashes,
+// names a repo of org. An empty org owns none.
+func ownedBy(parts []string, org string) bool {
+	return org != "" && len(parts) >= 2 && strings.EqualFold(parts[0], org)
 }
 
 // literalRef splits value at its `@`; ok is false without a ref or when an

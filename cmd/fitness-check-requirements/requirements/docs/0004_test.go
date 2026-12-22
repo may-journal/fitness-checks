@@ -256,4 +256,10 @@ func Test0004_6(t *testing.T) {
 	if strings.Contains(out, "adder_test.go") {
 		t.Errorf("a bullet doc's tests still own its IDs, got:\n%s", out)
 	}
+	repo := gherkinRepo(t, bulletDoc, acceptance.TestFile("adder", "Test0001_1", "Test0001_2"))
+	out, code = acceptance.Fitness(t, repo, []string{"GITHUB_REPOSITORY=acme/app", "FITNESS_CHECKS_REPO=acme/fitness-checks"}, "requirements")
+	acceptance.Sees(t, out, code, 1, "this is the bullet acceptance form")
+	if own := strings.Join(strings.Fields(acceptance.Read(out)), ""); !strings.Contains(own, "https://github.com/acme/fitness-checks/blob/main/internal/requirement/doc.go") || strings.Contains(own, "may-journal/fitness-checks/blob") {
+		t.Errorf("a repo of another org must link the template in the checks repo it names, and no other:\n%s", out)
+	}
 }

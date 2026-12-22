@@ -27,7 +27,7 @@ repos with checked files
    2. GIVEN it has a `cspell.json`
       1. WHEN the repo's own list holds a word while an installed shared package holds another
          1. THEN the repo's list wins
-         2. THEN the owner names pass
+         2. THEN an org's own names pass only from its own list
          3. THEN the agent name Claude passes
       2. WHEN the resolved `cspell.json` sets `ignorePaths`
          1. THEN it fails before any scan

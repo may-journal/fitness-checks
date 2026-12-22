@@ -30,6 +30,8 @@ added agent rules
          1. THEN it fails naming the tag
       6. WHEN an added or edited line carries a `plan:` tag of an open Plan
          1. THEN it fails since a Plan enforces nothing yet
+      7. WHEN the repo's org names its own checks repo in `FITNESS_CHECKS_REPO`
+         1. THEN it reads the index of that repo alone
 2. Every agent file is judged
    1. GIVEN Developer adds a rule with no tag
       1. WHEN it sits in any Markdown file of a skill folder

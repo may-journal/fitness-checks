@@ -24,3 +24,4 @@ requirement docs
       1. WHEN the test reads the file it links
          1. THEN its package doc holds the template
          2. THEN the template parses as a requirement doc with no error
+         3. THEN the link names the checks repo `FITNESS_CHECKS_REPO` names

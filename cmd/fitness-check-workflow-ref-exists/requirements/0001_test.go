@@ -90,6 +90,24 @@ func Test0001_1(t *testing.T) {
 			}
 		}
 	})
+	t.Run("0001.1.7 a repo of another org reads only its own org's calls, its owner taken from Actions or from its origin", func(t *testing.T) {
+		t.Parallel()
+		workflow := refWorkflow("acme/tools/.github/workflows/ci.yml@v2", "may-journal/fitness-runner/.github/workflows/ci-reusable.yml@v1")
+		world := map[string]repo{"acme/tools": {tags: []string{"v1"}}, "may-journal/fitness-runner": {}}
+		inActions := &fakeGitHub{world: world}
+		out, code, _ := refCheck(t, workflow, inActions, "GITHUB_REPOSITORY=acme/app")
+		acceptance.Sees(t, out, code, 1, ".github/workflows/ci.yml: line 5: acme/tools/.github/workflows/ci.yml@v2: v2 is not a tag, a branch, or a full commit sha")
+		fromOrigin := &fakeGitHub{world: world}
+		repo := acceptance.Example(t, "happyRepo", map[string]string{".github/workflows/ci.yml": workflow})
+		acceptance.Git(t, repo, "remote", "add", "origin", "git@github.com:acme/app.git")
+		out, code, _ = refRunIn(t, repo, fromOrigin, "GITHUB_REPOSITORY=")
+		acceptance.Sees(t, out, code, 1, "acme/tools/.github/workflows/ci.yml@v2: v2 is not a tag")
+		for _, gh := range []*fakeGitHub{inActions, fromOrigin} {
+			if asked := strings.Join(gh.asked(), "\n"); !strings.Contains(asked, "acme/tools") || strings.Contains(asked, "may-journal") {
+				t.Errorf("want only acme's call read, got %q", asked)
+			}
+		}
+	})
 }
 
 // Not parallel: a wall-clock limit beside other tests would time their load.
@@ -169,13 +187,18 @@ func refCheck(t *testing.T, workflow string, gh *fakeGitHub, env ...string) (str
 }
 
 // refRun runs workflow-ref-exists on happyRepo with files over it, gh
-// answering GitHub and GH_TOKEN set unless env clears it. A gh stand-in
-// answers only `gh auth token`.
+// answering GitHub. It runs as may-journal/example in Actions with GH_TOKEN
+// set unless env says otherwise, and a gh stand-in answers only `gh auth token`.
 func refRun(t *testing.T, files map[string]string, gh *fakeGitHub, env ...string) (string, int, acceptance.Replays) {
 	t.Helper()
+	return refRunIn(t, acceptance.Example(t, "happyRepo", files), gh, env...)
+}
+
+// refRunIn runs workflow-ref-exists on repo like refRun.
+func refRunIn(t *testing.T, repo string, gh *fakeGitHub, env ...string) (string, int, acceptance.Replays) {
+	t.Helper()
 	rp := acceptance.StandIn(t, map[string][]acceptance.Response{"gh": {{Match: []string{"auth token"}, Stdout: ghToken + "\n"}}})
-	repo := acceptance.Example(t, "happyRepo", files)
-	all := append(append(append(rp.Env, "GH_TOKEN="+envToken, "GITHUB_TOKEN="), gh.serve(t)...), env...)
+	all := append(append(append(rp.Env, "GH_TOKEN="+envToken, "GITHUB_TOKEN=", "GITHUB_REPOSITORY=may-journal/example"), gh.serve(t)...), env...)
 	out, code := acceptance.Fitness(t, repo, all, "workflow-ref-exists")
 	return out, code, rp
 }

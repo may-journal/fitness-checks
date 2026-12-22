@@ -55,7 +55,7 @@ var botTimerKeys = []string{"schedule", "automergeSchedule"}
 const events = "`push`, `pull_request`, `workflow_run`, `repository_dispatch`, `release` or `check_run`"
 
 // why is the reason every finding gives.
-const why = "Nothing in may-journal runs on a timer: each run follows the change that needs it, so none runs for nothing or waits for its slot"
+const why = "Nothing runs on a timer: each run follows the change that needs it, so none runs for nothing or waits for its slot"
 
 // kind is one sort of config the check reads: how to find its timers.
 type kind struct {

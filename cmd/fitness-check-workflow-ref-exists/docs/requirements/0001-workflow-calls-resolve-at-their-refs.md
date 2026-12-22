@@ -2,7 +2,7 @@
 
 ## Why
 
-I call a may-journal workflow or action only at a tag or sha that holds its path. No caller then fails every event with a missing-workflow error.
+I call a workflow or action of my own org only at a tag or sha that holds its path. No caller then fails every event with a missing-workflow error.
 
 ## Measurement
 
@@ -36,6 +36,10 @@ pinned workflow calls read
          1. THEN it passes with no files
       6. WHEN many workflow files hold the same call
          1. THEN it reads GitHub once for that call
+      7. WHEN the repo belongs to another org
+         1. THEN it reads only that org's calls
+         2. THEN it takes the owner from Actions
+         3. THEN it takes the owner from the GitHub origin outside Actions
 2. GitHub cannot always answer
    1. GIVEN Developer has pinned calls that GitHub cannot always answer
       1. WHEN a repo answers 404 for the token

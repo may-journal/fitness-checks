@@ -10,11 +10,9 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/may-journal/fitness-checks/internal/sources"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 )
-
-// indexRepo publishes the release index that names every registered check.
-const indexRepo = "may-journal/fitness-checks"
 
 // github answers which checks are registered, asking `gh` once however many
 // tags a run judges. It runs as `gh`'s login or GH_TOKEN.
@@ -121,10 +119,10 @@ type indexArtifact struct {
 	Gz *indexArtifact `json:"gz,omitempty"`
 }
 
-// readIndex reads the check names from the releaseIndex, with
-// `gh release download`.
+// readIndex reads the check names from the releaseIndex of the checks repo
+// FITNESS_CHECKS_REPO names, with `gh release download`.
 func (g *github) readIndex() error {
-	out, err := g.gh("release", "download", "fitness-check-index", "--repo", indexRepo, "--pattern", "index.json", "--output", "-")
+	out, err := g.gh("release", "download", "fitness-check-index", "--repo", sources.ChecksRepo(), "--pattern", "index.json", "--output", "-")
 	if err != nil {
 		return err
 	}

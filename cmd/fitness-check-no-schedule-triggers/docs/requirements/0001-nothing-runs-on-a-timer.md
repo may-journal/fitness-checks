@@ -21,6 +21,8 @@ Tracked workflow, Dependabot and bot config files
          2. THEN it lists the events to use instead
          3. THEN `on` fails as a map or a list or an alias
          4. THEN a workflow in a template folder fails
+      2. WHEN the repo belongs to another org
+         1. THEN its message names no org
 2. Fails a bot on a timer
    1. GIVEN Developer has a Dependabot `schedule` or a Renovate schedule key
       1. WHEN the check runs
