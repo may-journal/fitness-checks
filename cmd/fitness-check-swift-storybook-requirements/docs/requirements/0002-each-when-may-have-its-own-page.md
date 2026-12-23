@@ -33,4 +33,4 @@ WHENs of acceptances shown by nested pages
          1. THEN it fails naming a page of each form
       6. WHEN light mode has one WHEN beside another for dark mode
          1. THEN a page for each passes under a label that names no mode
-         2. THEN a label naming the mode still fails `toggle-owned-variants`
+         2. THEN a label saying light or dark fails the `toggle-owned-variants` check since Storybook's header has a switch for that
