@@ -55,6 +55,20 @@ func Test0019_2(t *testing.T) {
 	})
 }
 
+func Test0019_3(t *testing.T) {
+	t.Parallel()
+	out, code := fitness(t, example(t, "happyRepo", nil), nil)
+	sees(t, out, code, 0)
+	if outside := profiledOut(out); outside != nil {
+		t.Errorf("a run with no profiles must skip no check for its profile, got %q", outside)
+	}
+	for _, check := range []string{"doc-template", "semantic-commit"} {
+		if !strings.Contains(row(out, check), "passed") {
+			t.Errorf("%s is in the local profile and fits the repo, so it must pass with no profiles, got row %q", check, row(out, check))
+		}
+	}
+}
+
 // profileSkip opens the line naming the checks a run skips because the
 // profiles leave them out.
 const profileSkip = "Skipped (its profile, local, is not in profiles): "
