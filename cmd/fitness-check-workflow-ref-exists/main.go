@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-checks/internal/sources"
@@ -62,7 +63,7 @@ type call struct {
 
 // at prefixes msg with where the call is written and what it names.
 func (c call) at(msg string) string {
-	return fmt.Sprintf("%s: line %d: %s: %s", c.file, c.line, c.value, msg)
+	return findings.Place(c.file, c.line) + c.value + ": " + msg
 }
 
 // verdict is what GitHub says about one call: a finding if its path is missing, a note if skipped, else neither.
@@ -205,7 +206,7 @@ func skipNote(calls []call, i int, err error) string {
 	if i == 0 {
 		return fmt.Sprintf("workflow refs were not verified: %v", err)
 	}
-	return fmt.Sprintf("workflow refs from %s line %d on were not verified: %v", calls[i].file, calls[i].line, err)
+	return fmt.Sprintf("workflow refs from %s:%d on were not verified: %v", calls[i].file, calls[i].line, err)
 }
 
 // readCalls returns the `uses:` lines of one workflow's code view that pin

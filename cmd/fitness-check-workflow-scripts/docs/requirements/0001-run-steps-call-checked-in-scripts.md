@@ -23,6 +23,7 @@ run steps
          1. THEN it fails naming the file
          2. THEN it fails naming the line
          3. THEN it names the script to write
+         4. THEN GitHub gets the annotation at the step's line
       3. WHEN a step holds a pipe or a chain or control flow
          1. THEN it fails naming the file of the step
          2. THEN it fails naming the line of the step

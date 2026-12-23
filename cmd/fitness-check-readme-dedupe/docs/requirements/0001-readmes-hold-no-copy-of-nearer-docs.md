@@ -18,6 +18,7 @@ READMEs the check judges
    1. GIVEN Developer has a README summary a package doc comment states
       1. WHEN `fitness readme-dedupe` runs
          1. THEN it fails naming each file with its line
+         2. THEN GitHub annotates the README's line
 2. The farther README fails on a shared sentence
    1. GIVEN Developer has a README summary a README below it states
       1. WHEN `fitness readme-dedupe` runs

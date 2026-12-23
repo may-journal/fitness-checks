@@ -22,6 +22,7 @@ Markdown files with a diagram or a callout table
          2. THEN the count includes the file
       2. WHEN a diagram other than a legend has no numbered callouts
          1. THEN it fails with `mermaid diagram has no numbered callouts`
+         2. THEN the error opens with the file plus its line
       3. WHEN a callout does not pair with its row
          1. THEN a callout with no row fails naming it with its line
          2. THEN a row with no callout fails naming it with its line

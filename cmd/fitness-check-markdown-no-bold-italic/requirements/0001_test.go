@@ -35,12 +35,12 @@ func Test0001_1(t *testing.T) {
 		t.Parallel()
 		out, code := readme(t, "Some **strong** and *soft* words.\n")
 		acceptance.Sees(t, out, code, 1,
-			`README.md: disallowed **bold**`+rule+`"**strong**"`,
-			`README.md: disallowed *italic*`+rule+`"*soft*"`)
+			`README.md:3: disallowed **bold**`+rule+`"**strong**"`,
+			`README.md:3: disallowed *italic*`+rule+`"*soft*"`)
 		out, code = readme(t, "Some __strong__ and _soft_ words.\n")
 		acceptance.Sees(t, out, code, 1,
-			`README.md: disallowed __bold__`+rule+`"__strong__"`,
-			`README.md: disallowed _italic_`+rule+`"_soft_"`)
+			`README.md:3: disallowed __bold__`+rule+`"__strong__"`,
+			`README.md:3: disallowed _italic_`+rule+`"_soft_"`)
 	})
 	t.Run("0001.1.2 code and links pass", func(t *testing.T) {
 		t.Parallel()
@@ -57,7 +57,7 @@ func Test0001_1(t *testing.T) {
 	t.Run("0001.1.4 a body is judged as the description", func(t *testing.T) {
 		t.Parallel()
 		out, code := emphasis(t, map[string]string{"body.md": "Hello _there_.\n"}, "--body-file", "body.md")
-		acceptance.Sees(t, out, code, 1, `(description): disallowed _italic_`+rule+`"_there_"`)
+		acceptance.Sees(t, out, code, 1, `(description):1: disallowed _italic_`+rule+`"_there_"`)
 	})
 	t.Run("0001.1.5 only bold outside a release scope fails", func(t *testing.T) {
 		t.Parallel()
@@ -65,7 +65,7 @@ func Test0001_1(t *testing.T) {
 			"### Features\n\n* **install:** change **everything** ([#239](https://github.com/o/r/issues/239))\n\n" +
 			"### 2026.10.09.1500\n\n- Fix: one.\n"
 		out, code := emphasis(t, map[string]string{"CHANGELOG.md": changelog})
-		acceptance.Sees(t, out, code, 1, `CHANGELOG.md: disallowed **bold**`+rule+`"**everything**"`)
+		acceptance.Sees(t, out, code, 1, `CHANGELOG.md:9: disallowed **bold**`+rule+`"**everything**"`)
 		if n := strings.Count(out, "disallowed"); n != 1 {
 			t.Errorf("only the bold outside a scope must fail, got %d findings:\n%s", n, out)
 		}
@@ -76,4 +76,28 @@ func Test0001_1(t *testing.T) {
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 		acceptance.PassedWithNoFiles(t, out, "markdown-no-bold-italic")
 	})
+	t.Run("0001.1.7 a finding after cut text names its line in the file as written", func(t *testing.T) {
+		t.Parallel()
+		for name, ending := range map[string]string{"LF": "\n", "CRLF": "\r\n"} {
+			out, code := emphasis(t, map[string]string{"README.md": strings.Join(cutLines, ending)})
+			acceptance.Sees(t, out, code, 1,
+				`README.md:7: disallowed **bold**`+rule+`"**one**"`,
+				`README.md:15: disallowed _italic_`+rule+`"_two_"`,
+				`README.md:18: disallowed *italic*`+rule+`"*three*"`,
+				`README.md:18: disallowed __bold__`+rule+`"__four__"`)
+			if n := strings.Count(out, "disallowed"); n != 4 {
+				t.Errorf("%s: want 4 findings, got %d:\n%s", name, n, out)
+			}
+		}
+	})
+}
+
+// cutLines is a README with emphasis on lines 7, 15 and 18. Before it sit front
+// matter, a code block, then inline code and a link that each span two lines.
+var cutLines = []string{
+	"---", "title: App", "---", "", "# App", "",
+	"The **one** word.", "",
+	"```", "**code**", "", "```", "",
+	"Run `a` or `b", "_c_` for _two_ words.", "",
+	"See [the", "path](https://example.com/_x_) for *three* and __four__ words.", "",
 }

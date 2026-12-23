@@ -205,6 +205,11 @@ func Test0001_5(t *testing.T) {
 			t.Errorf("gh must %s the table ending in the marker, got calls:\n%s", verb, strings.Join(rp.Calls("gh"), "\n"))
 		}
 	}
+	out, code := perf(t, reports(runs{"cspell": {100}}, runs{"cspell": {200}}, true), []string{"GITHUB_ACTIONS=true"}, "--reports=perf")
+	acceptance.Sees(t, out, code, 1, "::error::perf-vs-main: cspell: its median CPU time is 200 ms")
+	if strings.Contains(out, "::error file=") {
+		t.Errorf("a run time sits in no file, yet its annotation names one:\n%s", out)
+	}
 }
 
 // opensWithOverview asserts the overview comes before the details block

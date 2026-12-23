@@ -34,7 +34,7 @@ const (
 
 func Test0001_1(t *testing.T) {
 	t.Parallel()
-	t.Run("an upload lane or script fails naming file and line with why and how to ship", func(t *testing.T) {
+	t.Run("0001.1.1 an upload lane or script fails naming file and line with why and how to ship", func(t *testing.T) {
 		t.Parallel()
 		script := "#!/bin/sh\nset -eu\nxcrun altool --upload-app -f App.ipa --type ios\nbundle exec fastlane pilot upload\nxcrun altool \\\n  --upload-package App.pkg\n"
 		out, code := uploadCheck(t, map[string]string{"fastlane/Fastfile": uploadLane, "scripts/ship.sh": script,
@@ -46,6 +46,10 @@ func Test0001_1(t *testing.T) {
 			"scripts/ship.sh:5: `altool --upload-package` uploads a build to TestFlight",
 			"fastlane/actions/ship.rb:3: `upload_to_testflight` uploads a build to TestFlight",
 			"fastlane/actions/ship.rb:2: `altool --upload-app` uploads a build to TestFlight", why, ship)
+	})
+	t.Run("0001.1.2 an upload under GitHub Actions gets its annotation at its line", func(t *testing.T) {
+		t.Parallel()
+		acceptance.AnnotatedAt(t, "xcode-cloud-uploads", map[string]string{"fastlane/Fastfile": uploadLane}, "file=fastlane/Fastfile,line=4")
 	})
 }
 

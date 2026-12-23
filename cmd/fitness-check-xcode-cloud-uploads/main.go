@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/config"
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
@@ -107,11 +108,11 @@ func joined(lines []string, i int) (string, int) {
 
 // finding is the finding for an upload by command at line.
 func finding(file string, line int, command string) checkkit.Finding {
-	return checkkit.Finding{File: file, Line: line, Rule: ruleUpload,
+	return findings.At(file, line, findings.Problem{Rule: ruleUpload,
 		Message: fmt.Sprintf("`%s` uploads a build to TestFlight from this machine", command),
 		Fix: "Xcode Cloud is each app's only TestFlight uploader: it builds every merge to main from reviewed code, " +
 			"signs it and numbers it in one place, so a build from a Mac skips review and can collide with its build numbers. " +
-			"Remove the upload, keep any build or test steps, and ship by merging the PR to main, where Xcode Cloud uploads the build"}
+			"Remove the upload, keep any build or test steps, and ship by merging the PR to main, where Xcode Cloud uploads the build"})
 }
 
 // wordRe finds a word, split at dots, and the `:` or `=` right after it.

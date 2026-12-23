@@ -3,8 +3,10 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
@@ -47,10 +49,23 @@ func run(root string, _ []string) (checkkit.Result, error) {
 			return checkkit.Result{}, err
 		}
 		if frontmatter.HasFitnessKeys(string(raw)) {
-			found = append(found, checkkit.Finding{File: file, Rule: rule, Fix: fix, Message: message})
+			found = append(found, findings.At(file, keyLine(string(raw)), findings.Problem{Rule: rule, Fix: fix, Message: message}))
 		}
 	}
 	return checkkit.Found(judged, errorLine, found...), nil
+}
+
+// fitnessKey matches a fitness key where a front matter entry opens with it.
+var fitnessKey = regexp.MustCompile(`(?m)^(?:` + strings.Join(frontmatter.FitnessKeys, "|") + `)[ \t]*:`)
+
+// keyLine is the 1-based line of the first fitness key in content, whose
+// front matter holds one. That block opens the file, so no key sits above it.
+func keyLine(content string) int {
+	at := fitnessKey.FindStringIndex(content)
+	if at == nil {
+		return 1
+	}
+	return 1 + strings.Count(content[:at[0]], "\n")
 }
 
 // fixture reports a slash-separated path under a testdata folder or a
@@ -60,7 +75,7 @@ func fixture(rel string) bool {
 	return strings.Contains(dir, "/testdata/") || strings.Contains(dir, "/tests/examples/")
 }
 
-// errorLine renders a finding as "<path>: <message>".
+// errorLine renders a finding as "<path>:<line>: <message>".
 func errorLine(f checkkit.Finding) string {
-	return f.File + ": " + f.Message
+	return findings.Place(f.File, f.Line) + f.Message
 }

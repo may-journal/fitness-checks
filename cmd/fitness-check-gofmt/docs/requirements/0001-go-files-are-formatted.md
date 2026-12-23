@@ -19,6 +19,7 @@ repos with Go files
    2. GIVEN the repo may have none
       1. WHEN a Go file is not formatted
          1. THEN it fails as `path: not gofmt-formatted (run: gofmt -w path)`
+         2. THEN GitHub gets the annotation on the file with no line
       2. WHEN every Go file is formatted
          1. THEN it passes
          2. THEN it counts the files checked

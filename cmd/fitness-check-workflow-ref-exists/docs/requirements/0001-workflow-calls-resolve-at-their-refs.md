@@ -21,10 +21,9 @@ pinned workflow calls read
          1. THEN it passes
          2. THEN it counts the workflow files
       2. WHEN a workflow or action path is missing at its tag
-         1. THEN it fails naming the file
-         2. THEN it fails naming the line
-         3. THEN it fails naming the path
-         4. THEN it fails naming the ref
+         1. THEN the error opens with the file plus its line
+         2. THEN it fails naming the path
+         3. THEN it fails naming the ref
       3. WHEN a ref is not a tag or a branch or a full sha or a sha names no commit
          1. THEN it fails naming the file with the bad ref
          2. THEN it fails naming the line with the bad ref

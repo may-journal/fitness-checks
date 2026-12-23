@@ -78,6 +78,8 @@ func Test0001_2(t *testing.T) {
 			"renovate.json:3: `schedule` runs this bot on a timer", "Remove the key so the bot acts on each change",
 			".github/renovate.json5:3: `automergeSchedule` runs this bot on a timer",
 			"package.json:4: `schedule` runs this bot on a timer")
+		acceptance.AnnotatedAt(t, "no-schedule-triggers", map[string]string{".github/dependabot.yml": dependabot},
+			"file=.github/dependabot.yml,line=5")
 	})
 }
 

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/diagrams"
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/mermaid"
 )
@@ -23,7 +24,7 @@ func validateDoc(file, content string) []string {
 	for _, block := range mermaid.ParseFile(file, content) {
 		if d, ok := block.(*mermaid.DiagramBlock); ok {
 			for _, p := range parseDiagram(d.Body) {
-				errors = append(errors, fmt.Sprintf("%s: line %d: %s%s", file, d.Line+p.line, p.msg, d.At()))
+				errors = append(errors, findings.Place(file, d.Line+p.line)+p.msg+d.At())
 			}
 		}
 	}

@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
 	"github.com/may-journal/fitness-runner/go/pkg/mdx"
 )
@@ -265,7 +266,7 @@ func (w *walker) cut(n int) { w.l.cuts = append(w.l.cuts, cut{line: n}) }
 
 // fail records a finding at line n, with what fails and its next step.
 func (w *walker) fail(n int, what, next string) {
-	w.l.found = append(w.l.found, checkkit.Finding{File: w.rel, Line: n, Rule: shapeRule, Message: what, Fix: next})
+	w.l.found = append(w.l.found, findings.At(w.rel, n, findings.Problem{Rule: shapeRule, Message: what, Fix: next}))
 }
 
 // fenceStep is the fence open after line, given the fence open before it,

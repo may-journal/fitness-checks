@@ -5,6 +5,7 @@ import (
 	"regexp"
 
 	"github.com/may-journal/fitness-checks/internal/diagrams"
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/mdx"
 	"github.com/may-journal/fitness-runner/go/pkg/mermaid"
@@ -31,20 +32,22 @@ func isNumberedRowMissingWhy(row []string, whyIndex int) bool {
 	return mermaid.RowLabel(row) != "" && cellAt(row, whyIndex) == ""
 }
 
+// rowsBelowHeader is how far under its header a table's first row sits, past
+// the separator. The rows follow one per line.
+const rowsBelowHeader = 2
+
 // whyErrorsForTable returns the errors for one table: a missing Why column,
 // or numbered rows with an empty Why cell.
 func whyErrorsForTable(file string, table *mermaid.CalloutTableBlock) []string {
 	whyIndex := whyColumnIndex(table.Header)
 	if whyIndex == -1 {
-		return []string{fmt.Sprintf(
-			`%s: callout table at line %d is missing a "Why" column`, file, table.Line)}
+		return []string{findings.Place(file, table.Line) + `callout table is missing a "Why" column`}
 	}
 	var errors []string
-	for _, row := range table.Rows {
+	for i, row := range table.Rows {
 		if isNumberedRowMissingWhy(row, whyIndex) {
-			errors = append(errors, fmt.Sprintf(
-				`%s: callout table row %s has an empty "Why" cell (line %d)`,
-				file, row[0], table.Line))
+			errors = append(errors, findings.Place(file, table.Line+rowsBelowHeader+i)+
+				fmt.Sprintf(`callout table row %s has an empty "Why" cell`, row[0]))
 		}
 	}
 	return errors

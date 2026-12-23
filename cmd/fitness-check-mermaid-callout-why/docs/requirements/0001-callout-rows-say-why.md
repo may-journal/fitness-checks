@@ -18,6 +18,7 @@ Callout tables
    1. GIVEN Developer has Markdown files or a PR body with callout tables
       1. WHEN a table has no Why column
          1. THEN it fails naming the table line
+         2. THEN the error opens with the file plus its line
       2. WHEN a numbered row has an empty Why cell
          1. THEN it fails naming the row with its line
          2. THEN a row with no Why cell fails the same way

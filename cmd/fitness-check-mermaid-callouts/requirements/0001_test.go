@@ -108,8 +108,8 @@ func Test0001_1(t *testing.T) {
 			}, "\n"),
 		})
 		acceptance.Sees(t, out, code, 1,
-			"docs/plain.md: line 1: mermaid diagram has no numbered callouts; number its nodes, as in A[1 Step]",
-			"docs/plain.md: line 16: mermaid diagram has no numbered callouts")
+			"docs/plain.md:1: mermaid diagram has no numbered callouts; number its nodes, as in A[1 Step]",
+			"docs/plain.md:16: mermaid diagram has no numbered callouts")
 	})
 	t.Run("0001.1.3 a callout that does not pair with its row fails", func(t *testing.T) {
 		t.Parallel()
@@ -124,12 +124,12 @@ func Test0001_1(t *testing.T) {
 			}, "\n"),
 		})
 		acceptance.Sees(t, out, code, 1,
-			"docs/flow.md: diagram callout 1 appears 2 times (line 1)",
-			"docs/flow.md: callout table row A appears 2 times (line 9)",
-			"docs/flow.md: diagram callout C has no matching table row (line 1)",
-			"docs/flow.md: callout table row B has no matching diagram callout (line 9)",
-			"docs/unpaired.md: callout table at line 1 has no preceding mermaid diagram",
-			"docs/unpaired.md: mermaid diagram at line 5 has callouts but no associated callout table")
+			"docs/flow.md:1: diagram callout 1 appears 2 times",
+			"docs/flow.md:9: callout table row A appears 2 times",
+			"docs/flow.md:1: diagram callout C has no matching table row",
+			"docs/flow.md:9: callout table row B has no matching diagram callout",
+			"docs/unpaired.md:1: callout table has no preceding mermaid diagram",
+			"docs/unpaired.md:5: mermaid diagram has callouts but no associated callout table")
 	})
 	t.Run("0001.1.4 a numbered connector asks for a letter", func(t *testing.T) {
 		t.Parallel()
@@ -137,7 +137,7 @@ func Test0001_1(t *testing.T) {
 			diagram(`Container(app, "1", "UI")`, `Rel(app, api, "2")`),
 			table("1", "2"),
 		))
-		acceptance.Sees(t, out, code, 1, "docs/flow.md: connector callout 2 must be a letter; numbers are for nodes; run `fitness mermaid-callouts --fix` (line 1)")
+		acceptance.Sees(t, out, code, 1, "docs/flow.md:1: connector callout 2 must be a letter; numbers are for nodes; run `fitness mermaid-callouts --fix`")
 		if strings.Contains(out, "has no matching") {
 			t.Errorf("a numbered connector must fail only for its form, not as an orphan:\n%s", out)
 		}
@@ -149,8 +149,8 @@ func Test0001_1(t *testing.T) {
 			table("Z", "AA", "AB"),
 		))
 		acceptance.Sees(t, out, code, 1,
-			"docs/flow.md: connector callout AB breaks the letter doubling; use A to Z, then AA to ZZ, then AAA (line 1)",
-			"docs/flow.md: callout table row AB breaks the letter doubling; use A to Z, then AA to ZZ, then AAA (line 8)")
+			"docs/flow.md:1: connector callout AB breaks the letter doubling; use A to Z, then AA to ZZ, then AAA",
+			"docs/flow.md:8: callout table row AB breaks the letter doubling; use A to Z, then AA to ZZ, then AAA")
 		if strings.Contains(out, "callout AA ") || strings.Contains(out, "row AA ") {
 			t.Errorf("AA follows the doubling and must pass:\n%s", out)
 		}
@@ -159,7 +159,7 @@ func Test0001_1(t *testing.T) {
 		t.Parallel()
 		body := doc(diagram(`Rel(a, b, "A")`, `Rel(b, c, "B")`), table("A"))["docs/flow.md"]
 		out, code := callouts(t, map[string]string{"body.md": body}, "--body-file", "body.md")
-		acceptance.Sees(t, out, code, 1, "(description): diagram callout B has no matching table row (line 1)")
+		acceptance.Sees(t, out, code, 1, "(description):1: diagram callout B has no matching table row")
 	})
 }
 
@@ -213,9 +213,9 @@ func Test0001_2(t *testing.T) {
 		repo := acceptance.Example(t, "happyRepo", files)
 		out, code := acceptance.Fitness(t, repo, nil, "mermaid-callouts", "--fix")
 		acceptance.Sees(t, out, code, 1,
-			"docs/flow.md: --fix left the mermaid diagram at line 1 unchanged: callout 2 marks a node too",
+			"docs/flow.md:1: --fix left the mermaid diagram unchanged: callout 2 marks a node too",
 			"--fix changed 0 files",
-			"docs/flow.md: connector callout 2 must be a letter")
+			"docs/flow.md:1: connector callout 2 must be a letter")
 		if got := flow(t, repo); got != files["docs/flow.md"] {
 			t.Errorf("--fix must leave a diagram it cannot convert byte for byte, got:\n%s", got)
 		}

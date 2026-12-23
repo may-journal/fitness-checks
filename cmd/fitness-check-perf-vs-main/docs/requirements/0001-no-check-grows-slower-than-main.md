@@ -25,8 +25,8 @@ Checks the pull request ran
       1. WHEN the check runs without `--reports`
          1. THEN it passes judging nothing
 3. A slower check fails
-   1. GIVEN CI saved the reports of main
-   2. GIVEN CI saved the reports of the pull request
+   1. GIVEN CI saved main's reports
+   2. GIVEN CI saved the pull request's reports
       1. WHEN a check's median passes its limit
          1. THEN it fails naming the check
          2. THEN it names both medians with the limit
@@ -37,12 +37,12 @@ Checks the pull request ran
       3. WHEN `.fitnessrc.json` sets the margins
          1. THEN the limit follows them
       4. WHEN main's runner records no CPU time
-         1. THEN it compares the wall time of both sides
+         1. THEN it compares both sides' wall time
          2. THEN the table names wall time
       5. WHEN some of main's reports miss a check the pull request ran
          1. THEN it fails naming the check they miss
          2. THEN it says why each check needs main's number
-         3. THEN it asks main's runner to report the check
+         3. THEN it asks main's runner to report it
       6. WHEN no main report lists a check the pull request ran
          1. THEN it passes while its median fits `perfNewCheckMs`
          2. THEN it fails past that cap saying why new checks have one
@@ -58,3 +58,4 @@ Checks the pull request ran
          1. THEN it writes the table to the step summary
          2. THEN its one comment folds the table under the overview
          3. THEN the next run edits that comment
+         4. THEN a failure's annotation names no file

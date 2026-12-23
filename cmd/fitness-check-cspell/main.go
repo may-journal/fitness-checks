@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-checks/internal/sharedconf"
 	"github.com/may-journal/fitness-checks/internal/spell"
@@ -145,8 +146,8 @@ func errorLine(f checkkit.Finding) string {
 // checkContent scans one in-memory document, never reading from disk, with the
 // pass checkFiles applies per file: unknown words, then each flagWords match.
 func checkContent(name, content string, checker *spell.Checker, flags []string) []checkkit.Finding {
-	found := findings(name, unknown, checker.CheckText(content))
-	return append(found, findings(name, forbidden, spell.FindPhrases(content, flags))...)
+	found := located(name, unknown, checker.CheckText(content))
+	return append(found, located(name, forbidden, spell.FindPhrases(content, flags))...)
 }
 
 // checkFiles scans each file as the cspell CLI run from the root would,
@@ -211,18 +212,18 @@ func readText(name string) (data []byte, binary bool, err error) {
 	return append(probe[:n], rest...), false, err
 }
 
-// findings turns one kind of issue for one file into findings, capped at
+// located turns one kind of issue for one file into findings, capped at
 // maxIssuesPerFile like cspell's default maxNumberOfProblems.
-func findings(rel string, kind spelling, issues []spell.Issue) []checkkit.Finding {
+func located(rel string, kind spelling, issues []spell.Issue) []checkkit.Finding {
 	if len(issues) > maxIssuesPerFile {
 		issues = issues[:maxIssuesPerFile]
 	}
 	var found []checkkit.Finding
 	for _, is := range issues {
-		found = append(found, checkkit.Finding{
-			File: rel, Line: is.Line, Column: is.Col, Rule: kind.rule,
+		found = append(found, findings.At(rel, is.Line, findings.Problem{
+			Column: is.Col, Rule: kind.rule,
 			Message: fmt.Sprintf("%s word (%s)", kind.kind, is.Word), Fix: kind.fix,
-		})
+		}))
 	}
 	return found
 }

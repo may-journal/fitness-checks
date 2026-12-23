@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/bodycheck"
@@ -58,10 +59,10 @@ func walkFiles(root string) (checkkit.Result, error) {
 func judge(file, content string, html bool) []checkkit.Finding {
 	var found []checkkit.Finding
 	for _, hit := range questions.Find(content, html) {
-		found = append(found, checkkit.Finding{
-			File: file, Line: hit.Line, Rule: rule, Fix: fix,
+		found = append(found, findings.At(file, hit.Line, findings.Problem{
+			Rule: rule, Fix: fix,
 			Message: fmt.Sprintf("a %s opens a list of open questions: %q", hit.Kind, hit.Text),
-		})
+		}))
 	}
 	return found
 }

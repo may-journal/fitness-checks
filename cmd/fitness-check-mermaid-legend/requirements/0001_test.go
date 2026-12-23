@@ -30,12 +30,12 @@ func Test0001_1(t *testing.T) {
 	t.Run("0001.1.1 a numbered node with no style class fails", func(t *testing.T) {
 		t.Parallel()
 		out, code := legend(t, doc(diagram("flowchart TB", "persona((1 Persona))", "classDef persona fill:#eef")))
-		acceptance.Sees(t, out, code, 1, "README.md: callout 1 (persona) has no style class (diagram at line 9)")
+		acceptance.Sees(t, out, code, 1, "README.md:9: callout 1 (persona) has no style class")
 	})
 	t.Run("0001.1.2 a diagram with numbered callouts has no classDef legend and fails", func(t *testing.T) {
 		t.Parallel()
 		out, code := legend(t, doc(diagram("flowchart TB", "persona((1 Persona)):::persona")))
-		acceptance.Sees(t, out, code, 1, "README.md: diagram at line 9 has numbered callouts but no classDef legend")
+		acceptance.Sees(t, out, code, 1, "README.md:9: diagram has numbered callouts but no classDef legend")
 	})
 	t.Run("0001.1.3 inline class or style callouts pass", func(t *testing.T) {
 		t.Parallel()
@@ -66,7 +66,7 @@ func Test0001_1(t *testing.T) {
 		out, code := legend(t, doc(
 			diagram("flowchart TB", "a[1 A]:::x", "classDef x fill:#eef"),
 			diagram("flowchart TB", "b[2 B]:::x", "classDef y fill:#eef", "c[3 C]")))
-		acceptance.Sees(t, out, code, 1, "README.md: callout 3 (c) has no style class (diagram at line 15)")
+		acceptance.Sees(t, out, code, 1, "README.md:15: callout 3 (c) has no style class")
 	})
 }
 
@@ -77,7 +77,7 @@ func Test0001_2(t *testing.T) {
 		out, code := legend(t, map[string]string{"body.md": diagram(
 			"flowchart TB", "persona((1 Persona))", "classDef persona fill:#eef")},
 			"--body-file", "body.md")
-		acceptance.Sees(t, out, code, 1, "(description): callout 1 (persona) has no style class (diagram at line 1)")
+		acceptance.Sees(t, out, code, 1, "(description):1: callout 1 (persona) has no style class")
 	})
 	t.Run("0001.2.2 docs with no diagram pass with no files", func(t *testing.T) {
 		t.Parallel()

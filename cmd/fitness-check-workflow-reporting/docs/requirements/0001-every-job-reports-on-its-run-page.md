@@ -22,6 +22,7 @@ workflow jobs
          1. THEN it fails naming the file
          2. THEN it fails naming the job's line
          3. THEN it names the step to add
+         4. THEN GitHub gets the annotation at the job's line
       3. WHEN a summary step lacks `if: always()`
          1. THEN it fails naming that step's line
       4. WHEN a job only calls a reusable workflow

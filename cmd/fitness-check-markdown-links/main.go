@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
@@ -64,7 +65,7 @@ func judgeLine(root, rel, line string, lineNo int) []checkkit.Finding {
 	var errs []checkkit.Finding
 	for _, target := range targets(codeSpanRe.ReplaceAllString(line, "")) {
 		if msg, ok := validate(root, rel, target); !ok {
-			errs = append(errs, checkkit.Finding{File: rel, Line: lineNo, Rule: rule, Message: msg, Fix: fix})
+			errs = append(errs, findings.At(rel, lineNo, findings.Problem{Rule: rule, Message: msg, Fix: fix}))
 		}
 	}
 	return errs

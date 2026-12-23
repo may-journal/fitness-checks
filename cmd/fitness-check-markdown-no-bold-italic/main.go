@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/bodycheck"
@@ -71,43 +72,46 @@ var (
 	boldUnderscoreRe = regexp.MustCompile(`__[^_]*__`)
 )
 
-// stripCodeForEmphasisCheck removes fenced code blocks (```...```) and
-// inline code (`...`) so emphasis inside code is not flagged.
-func stripCodeForEmphasisCheck(content string) string {
-	return inlineCodeRe.ReplaceAllString(fencedRe.ReplaceAllString(content, "\n"), " ")
+// plain is content with its code blocks, inline code and links replaced, so
+// emphasis inside them is not flagged. It still ties each kept byte to its line.
+func plain(content string) *findings.Cut {
+	text := findings.NewCut(content)
+	text.Replace(fencedRe, "\n")
+	text.Replace(inlineCodeRe, " ")
+	text.Replace(linkRe, " ")
+	return text
 }
 
-// hit is one disallowed emphasis occurrence: the rule kind and the matched
-// snippet.
+// hit is one disallowed emphasis occurrence: the rule kind, the matched
+// snippet and the line it starts on.
 type hit struct {
 	kind  string
 	match string
+	line  int
 }
 
 // findDisallowedEmphasis returns all disallowed markdown emphasis matches in
 // content (bold/italic); ignores content inside code and links. Hits are
 // grouped by rule in the TS order: **bold**, __bold__, *italic*, _italic_.
 func findDisallowedEmphasis(content string) []hit {
-	stripped := linkRe.ReplaceAllString(stripCodeForEmphasisCheck(content), " ")
+	text := plain(content)
 	var out []hit
-	for _, m := range boldAsteriskRe.FindAllString(stripped, -1) {
-		out = append(out, hit{kind: "**bold**", match: m})
+	add := func(kind string, spans [][]int) {
+		for _, s := range spans {
+			out = append(out, hit{kind: kind, match: text.Text[s[0]:s[1]], line: text.Line(s[0])})
+		}
 	}
-	for _, m := range boldUnderscoreRe.FindAllString(stripped, -1) {
-		out = append(out, hit{kind: "__bold__", match: m})
-	}
-	for _, m := range singleDelimiterMatches(stripped, '*', true) {
-		out = append(out, hit{kind: "*italic*", match: m})
-	}
-	for _, m := range singleDelimiterMatches(stripped, '_', false) {
-		out = append(out, hit{kind: "_italic_", match: m})
-	}
+	add("**bold**", boldAsteriskRe.FindAllStringIndex(text.Text, -1))
+	add("__bold__", boldUnderscoreRe.FindAllStringIndex(text.Text, -1))
+	add("*italic*", singleDelimiterMatches(text.Text, '*', true))
+	add("_italic_", singleDelimiterMatches(text.Text, '_', false))
 	return out
 }
 
-// singleDelimiterMatches scans single-delimiter emphasis spans like the JS look-around patterns, by hand because RE2 lacks look-around; excludeNewline keeps asterisk italic on one line.
-func singleDelimiterMatches(s string, delim byte, excludeNewline bool) []string {
-	var out []string
+// singleDelimiterMatches finds where each single-delimiter span starts and ends, as the JS look-around patterns do.
+// It scans by hand because RE2 lacks look-around; excludeNewline keeps asterisk italic on one line.
+func singleDelimiterMatches(s string, delim byte, excludeNewline bool) [][]int {
+	var out [][]int
 	for i := 0; i < len(s); i++ {
 		if !opensEmphasis(s, i, delim) {
 			continue
@@ -116,7 +120,7 @@ func singleDelimiterMatches(s string, delim byte, excludeNewline bool) []string 
 		if !closesEmphasis(s, i, j, delim) {
 			continue
 		}
-		out = append(out, s[i:j+1])
+		out = append(out, []int{i, j + 1})
 		i = j // the loop increment resumes scanning just past the match
 	}
 	return out
@@ -153,10 +157,10 @@ func validateFile(relPath, content string) []checkkit.Finding {
 		content = plainReleaseScopes(content)
 	}
 	for _, h := range findDisallowedEmphasis(content) {
-		found = append(found, checkkit.Finding{
-			File: relPath, Rule: rule, Fix: fix,
+		found = append(found, findings.At(relPath, h.line, findings.Problem{
+			Rule: rule, Fix: fix,
 			Message: fmt.Sprintf("disallowed %s (use only when explicitly required): %s", h.kind, jsonStringify(h.match)),
-		})
+		}))
 	}
 	return found
 }
@@ -167,9 +171,9 @@ const rule = "no-bold-italic"
 // fix says how to pass: drop the emphasis markers and keep the words.
 const fix = "remove the emphasis markers and keep the words; let structure such as headings and lists carry the weight"
 
-// errorLine renders a finding as "<path>: <message>".
+// errorLine renders a finding as "<path>:<line>: <message>".
 func errorLine(f checkkit.Finding) string {
-	return f.File + ": " + f.Message
+	return findings.Place(f.File, f.Line) + f.Message
 }
 
 // Release Please writes each release bullet as `* **scope:** text`. Inside

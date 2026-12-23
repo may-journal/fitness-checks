@@ -25,6 +25,8 @@ func Test0001_1(t *testing.T) {
 			acceptance.Sees(t, out, code, 1,
 				`docs/sync.md:3: a heading opens a list of open questions: "## Open Questions"; `+askInChat,
 				`docs/sync.md:7: a bold line opens a list of open questions: "**unresolved questions**"`)
+			acceptance.AnnotatedAt(t, "open-questions", map[string]string{"docs/sync.md": doc},
+				"file=docs/sync.md,line=3", "file=docs/sync.md,line=7")
 			out, code = openQuestions(t, map[string]string{"docs/sync.md": "# Sync\n\n## Decisions\n\n- The server wins.\n"})
 			acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 		}

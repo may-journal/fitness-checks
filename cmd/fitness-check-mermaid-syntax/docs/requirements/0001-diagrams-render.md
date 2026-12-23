@@ -23,6 +23,7 @@ Mermaid diagrams
       2. WHEN a flowchart or sequence diagram has an edge or message with no target or a block with no end
          1. THEN it fails naming each line
          2. THEN it names the diagram line
+         3. THEN the error opens with the file plus its line
       3. WHEN a diagram type is unknown
          1. THEN it fails naming the type
       4. WHEN a C4 diagram has an unclosed bracket

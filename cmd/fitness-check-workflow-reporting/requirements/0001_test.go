@@ -29,6 +29,8 @@ func Test0001_1(t *testing.T) {
 		out, code := reportingCheck(t, map[string]string{".github/workflows/build.yaml": reportingJob("")})
 		acceptance.Sees(t, out, code, 1, ".github/workflows/build.yaml:4: job build has no step that runs with if: always() and writes $GITHUB_STEP_SUMMARY",
 			"add a last step with `if: ${{ always() }}` whose run writes the job's status to \"$GITHUB_STEP_SUMMARY\"")
+		acceptance.AnnotatedAt(t, "workflow-reporting", map[string]string{".github/workflows/build.yaml": reportingJob("")},
+			"file=.github/workflows/build.yaml,line=4")
 	})
 	t.Run("0001.1.3 a summary step that skips failure fails", func(t *testing.T) {
 		t.Parallel()

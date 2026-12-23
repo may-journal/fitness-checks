@@ -21,6 +21,7 @@ func Test0001_1(t *testing.T) {
 		t.Parallel()
 		out, code := gofmtCheck(t, nil, map[string]string{"ok.go": gofmtTidy, "bad.go": gofmtMessy})
 		acceptance.Sees(t, out, code, 1, "bad.go: not gofmt-formatted (run: gofmt -w bad.go)")
+		acceptance.AnnotatedAt(t, "gofmt", map[string]string{"bad.go": gofmtMessy}, "file=bad.go")
 	})
 	t.Run("0001.1.2 formatted files pass then count the files checked", func(t *testing.T) {
 		t.Parallel()

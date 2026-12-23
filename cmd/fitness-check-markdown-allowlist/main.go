@@ -10,6 +10,7 @@ import (
 	"github.com/bmatcuk/doublestar/v4"
 
 	"github.com/may-journal/fitness-checks/internal/config"
+	"github.com/may-journal/fitness-checks/internal/findings"
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/owned"
 	"github.com/may-journal/fitness-checks/internal/packages"
@@ -61,7 +62,7 @@ func run(root string, _ []string) (checkkit.Result, error) {
 	var found []checkkit.Finding
 	for _, f := range texts {
 		if !placed.allowed(f) {
-			found = append(found, checkkit.Finding{File: f, Rule: rule, Message: why, Fix: nextFix})
+			found = append(found, findings.OnFile(f, "the file itself is out of place", findings.Problem{Rule: rule, Message: why, Fix: nextFix}))
 		}
 	}
 	return checkkit.Found(len(texts), line, found...), nil

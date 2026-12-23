@@ -21,6 +21,7 @@ Markdown files
          1. THEN it fails once per occurrence
          2. THEN each failure names the file
          3. THEN each failure names the snippet
+         4. THEN each failure names the line it starts on
       2. WHEN the emphasis sits in fenced code or inline code
          1. THEN the file passes
          2. THEN emphasis in a link block passes the same way
@@ -32,3 +33,5 @@ Markdown files
          1. THEN only that bold fails
       6. WHEN the repo has no Markdown files
          1. THEN the check passes with no files
+      7. WHEN code or links or front matter or CRLF line endings come before the emphasis
+         1. THEN the failure names the line in the file as written
