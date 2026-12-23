@@ -28,3 +28,8 @@ checks in the local profile
          1. THEN the requirement tests fail naming it
       3. WHEN the list is out of order or repeats a name
          1. THEN the requirement tests fail showing the list
+3. A repo that chooses no profile runs both
+   1. GIVEN Developer sets no `profiles`
+      1. WHEN the suite runs in a repo the checks fit
+         1. THEN no check skips for its profile
+         2. THEN a check in the local profile that fits the repo passes
