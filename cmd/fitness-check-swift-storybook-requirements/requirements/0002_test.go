@@ -57,7 +57,8 @@ func Test0002_1(t *testing.T) {
 		modes := strings.NewReplacer("it is plain", "my Mac is in light mode", "it warns me", "my Mac is in dark mode").Replace(colorsDoc)
 		out, code := nestedCheck(t, modes, "0001.1.1 Page", "0001.1.2 Page", "0001.1.3 Danger")
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
-		for label, want := range map[string]int{"Page": 0, "Dark page": 1} {
+		// Storybook's header switches between light and dark, so another check fails a label with either word.
+		for label, want := range map[string]int{"Page": 0, "Light page": 1, "Dark page": 1} {
 			files := map[string]string{"App/Colors.swift": nestedPages("0001.1.1 Page", "0001.1.2 "+label)}
 			out, code := acceptance.Fitness(t, acceptance.Example(t, "happyRepo", files), nil, "toggle-owned-variants")
 			acceptance.Sees(t, out, code, want)
