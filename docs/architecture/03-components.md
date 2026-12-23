@@ -68,8 +68,8 @@ C4Component
     Rel(internal_describe, internal_match, "DD")
     Rel(internal_diagrams, internal_match, "EE")
     Rel(internal_lang, internal_units, "FF")
-    Rel(internal_lang, internal_requirement, "GG")
-    Rel(internal_lang, internal_packages, "HH")
+    Rel(internal_lang, internal_packages, "GG")
+    Rel(internal_lang, internal_requirement, "HH")
     Rel(internal_lang, internal_config, "II")
     Rel(internal_owned, internal_agents, "JJ")
     Rel(internal_owned, internal_architecture, "KK")
@@ -184,8 +184,8 @@ Numbers on nodes and letters on arrows match the callout table. Fitness writes e
 | DD | `internal/describe` imports `internal/match`. | [internal/describe/describe.go](../../internal/describe/describe.go#L7) proves it. |
 | EE | `internal/diagrams` imports `internal/match`. | [internal/diagrams/diagrams.go](../../internal/diagrams/diagrams.go#L9) proves it. |
 | FF | `internal/lang` imports `internal/units`. | [internal/lang/golang/layout/layout.go](../../internal/lang/golang/layout/layout.go#L15) proves it. |
-| GG | `internal/lang` imports `internal/requirement`. | [internal/lang/swift/storybook/nested.go](../../internal/lang/swift/storybook/nested.go#L9) proves it. |
-| HH | `internal/lang` imports `internal/packages`. | [internal/lang/swift/storybook/storybook.go](../../internal/lang/swift/storybook/storybook.go#L16) proves it. |
+| GG | `internal/lang` imports `internal/packages`. | [internal/lang/swift/storybook/branches.go](../../internal/lang/swift/storybook/branches.go#L10) proves it. |
+| HH | `internal/lang` imports `internal/requirement`. | [internal/lang/swift/storybook/branches.go](../../internal/lang/swift/storybook/branches.go#L11) proves it. |
 | II | `internal/lang` imports `internal/config`. | [internal/lang/swift/toggle/config.go](../../internal/lang/swift/toggle/config.go#L10) proves it. |
 | JJ | `internal/owned` imports `internal/agents`. | [internal/owned/owned.go](../../internal/owned/owned.go#L11) proves it. |
 | KK | `internal/owned` imports `internal/architecture`. | [internal/owned/owned.go](../../internal/owned/owned.go#L12) proves it. |

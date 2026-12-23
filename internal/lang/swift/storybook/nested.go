@@ -110,21 +110,28 @@ func nestedPages(id string, shown map[string][]page) []page {
 // nestedFinding is the finding for a page named by a WHEN the docs lack, or
 // "".
 func nestedFinding(name string, ids []string, whens map[string]bool) string {
-	id, parent := shownID(name), parentID(name)
+	return whenFinding(fmt.Sprintf("page %q", name), "name the page by", shownID(name), ids, whens)
+}
+
+// whenFinding is the finding for what, a page or a branch, that shows the
+// WHEN id when the docs lack it, or "". Its fix opens with how.
+func whenFinding(what, how, id string, ids []string, whens map[string]bool) string {
 	if whens[id] {
 		return ""
 	}
+	parent := parentID(id)
 	if !slices.Contains(ids, parent) {
-		return undefined(name, id)
+		return undefined(what, id)
 	}
 	last := 0
 	for whens[fmt.Sprintf("%s.%d", parent, last+1)] {
 		last++
 	}
-	return fmt.Sprintf("page %q names %s, but %s has %d WHENs, counted from 1 through all its GIVENs; name the page by one of them", name, id, parent, last)
+	return fmt.Sprintf("%s names %s, but %s has %d WHENs, counted from 1 through all its GIVENs; %s one of them", what, id, parent, last, how)
 }
 
-// undefined is the finding for a page name whose ID no doc defines.
-func undefined(name, id string) string {
-	return fmt.Sprintf("page %q names %s, which no doc in %s defines; use an acceptance ID from those docs", name, id, strings.TrimSuffix(requirement.Dir, "/"))
+// undefined is the finding for what, a page or a branch, whose ID no doc
+// defines.
+func undefined(what, id string) string {
+	return fmt.Sprintf("%s names %s, which no doc in %s defines; use an acceptance ID from those docs", what, id, strings.TrimSuffix(requirement.Dir, "/"))
 }
