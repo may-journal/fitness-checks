@@ -70,8 +70,8 @@ C4Component
     Rel(internal_describe, internal_match, "EE")
     Rel(internal_diagrams, internal_match, "FF")
     Rel(internal_lang, internal_units, "GG")
-    Rel(internal_lang, internal_packages, "HH")
-    Rel(internal_lang, internal_requirement, "II")
+    Rel(internal_lang, internal_requirement, "HH")
+    Rel(internal_lang, internal_packages, "II")
     Rel(internal_lang, internal_config, "JJ")
     Rel(internal_owned, internal_agents, "KK")
     Rel(internal_owned, internal_architecture, "LL")
@@ -189,8 +189,8 @@ Numbers on nodes and letters on arrows match the callout table. Fitness writes e
 | EE | `internal/describe` imports `internal/match`. | [internal/describe/describe.go](../../internal/describe/describe.go#L7) proves it. |
 | FF | `internal/diagrams` imports `internal/match`. | [internal/diagrams/diagrams.go](../../internal/diagrams/diagrams.go#L9) proves it. |
 | GG | `internal/lang` imports `internal/units`. | [internal/lang/golang/layout/layout.go](../../internal/lang/golang/layout/layout.go#L15) proves it. |
-| HH | `internal/lang` imports `internal/packages`. | [internal/lang/swift/storybook/storybook.go](../../internal/lang/swift/storybook/storybook.go#L15) proves it. |
-| II | `internal/lang` imports `internal/requirement`. | [internal/lang/swift/storybook/storybook.go](../../internal/lang/swift/storybook/storybook.go#L16) proves it. |
+| HH | `internal/lang` imports `internal/requirement`. | [internal/lang/swift/storybook/nested.go](../../internal/lang/swift/storybook/nested.go#L9) proves it. |
+| II | `internal/lang` imports `internal/packages`. | [internal/lang/swift/storybook/storybook.go](../../internal/lang/swift/storybook/storybook.go#L16) proves it. |
 | JJ | `internal/lang` imports `internal/config`. | [internal/lang/swift/toggle/config.go](../../internal/lang/swift/toggle/config.go#L10) proves it. |
 | KK | `internal/owned` imports `internal/agents`. | [internal/owned/owned.go](../../internal/owned/owned.go#L11) proves it. |
 | LL | `internal/owned` imports `internal/architecture`. | [internal/owned/owned.go](../../internal/owned/owned.go#L12) proves it. |
@@ -198,6 +198,6 @@ Numbers on nodes and letters on arrows match the callout table. Fitness writes e
 | NN | `internal/owned` imports `internal/requirement`. | [internal/owned/owned.go](../../internal/owned/owned.go#L14) proves it. |
 | OO | `internal/requirement` imports `internal/packages`. | [internal/requirement/paths.go](../../internal/requirement/paths.go#L7) proves it. |
 | PP | `internal/requirement` imports `internal/sources`. | [internal/requirement/sections.go](../../internal/requirement/sections.go#L11) proves it. |
-| QQ | `internal/requirement` imports `internal/config`. | [internal/requirement/steps.go](../../internal/requirement/steps.go#L3) proves it. |
+| QQ | `internal/requirement` imports `internal/config`. | [internal/requirement/steps.go](../../internal/requirement/steps.go#L7) proves it. |
 | RR | `internal/textfile` imports `internal/match`. | [internal/textfile/textfile.go](../../internal/textfile/textfile.go#L15) proves it. |
 | SS | `internal/waiting` imports `internal/config`. | [internal/waiting/config.go](../../internal/waiting/config.go#L6) proves it. |

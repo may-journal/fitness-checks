@@ -1,6 +1,11 @@
 package requirement
 
-import "github.com/may-journal/fitness-checks/internal/config"
+import (
+	"fmt"
+	"strings"
+
+	"github.com/may-journal/fitness-checks/internal/config"
+)
 
 // DefaultMaxSteps is the step limit when .fitnessrc.json sets no
 // requirements.maxSteps, a span of control of five plus or minus two.
@@ -21,4 +26,16 @@ func MaxSteps(root string) int {
 		return c.Requirements.MaxSteps
 	}
 	return DefaultMaxSteps
+}
+
+// whens numbers each WHEN item of acceptance id's group g from 1, in the
+// doc's order. A GIVEN adds no number, so the count runs on past it.
+func whens(id string, g []item) []Step {
+	var out []Step
+	for _, it := range g[1:] {
+		if word, rest := cutWord(it.text); strings.ToUpper(word) == whenWord {
+			out = append(out, Step{ID: fmt.Sprintf("%s.%d", id, len(out)+1), Line: it.n, When: strings.TrimSpace(rest)})
+		}
+	}
+	return out
 }

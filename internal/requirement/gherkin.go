@@ -104,6 +104,7 @@ func parseGherkin(p *problems, docID string, s section) []IDLine {
 	named := map[string]string{}
 	for i, g := range groups {
 		a := checkName(p, docID, g[0], i+1, named)
+		a.Whens = whens(a.ID, g)
 		if IsRemoved(a.Name) {
 			checkRemoved(p, a, g)
 			continue
