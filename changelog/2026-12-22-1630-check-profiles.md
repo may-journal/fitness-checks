@@ -6,4 +6,4 @@
 - Feat: a check's README names its profile under a Profile heading, `--describe` reads it there, and a link naming no profile fails.
 - Feat: the shape, prose, diagram, architecture, requirement, changelog, agent rule and CI rule checks declare the local profile.
 - Fix: `changelog-updated` finds every replay state file in one git call, so a large diff starts git fewer times.
-- Test: requirement 0019 runs `universal` on `tests/examples/happyRepo`, where each check in the local profile skips and every other check runs.
+- Test: requirement 0019 runs `universal` on `tests/examples/happyRepo`, where only the checks in the local profile skip for their profile.

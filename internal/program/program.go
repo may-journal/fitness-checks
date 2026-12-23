@@ -96,17 +96,20 @@ func Summary(source string) string {
 // any code fence, and "" for universal. Text naming no profile is an error.
 func Profile(source string) (string, error) {
 	prose, _, _ := strings.Cut(strings.ReplaceAll(source, "\r\n", "\n"), "\n```")
-	_, section, found := strings.Cut(prose, "\n## Profile\n")
-	if !found {
+	at := profileHeading.FindStringIndex(prose)
+	if at == nil {
 		return "", nil
 	}
-	line, _, _ := strings.Cut(strings.TrimSpace(section), "\n")
+	line, _, _ := strings.Cut(strings.TrimSpace(prose[at[1]:]), "\n")
 	m := markdownLink.FindStringSubmatch(line)
 	if m == nil || !slices.Contains(knownProfiles, strings.ToLower(m[1])) {
 		return "", fmt.Errorf("the Profile section must hold one link whose text is %s or %s, not %q", ProfileLocal, checkkit.ProfileUniversal, line)
 	}
 	return strings.ToLower(m[1]), nil
 }
+
+// profileHeading matches the Profile heading in any case, with or without trailing space.
+var profileHeading = regexp.MustCompile(`(?mi)^## profile[ \t]*$`)
 
 // ProfileLocal is the profile of the checks that judge one org's own conventions.
 const ProfileLocal = "local"

@@ -18,7 +18,7 @@ checks in the local profile
    1. GIVEN Developer sets `profiles` to `universal`
       1. WHEN the suite runs in a repo with nothing to judge
          1. THEN each check in the local profile shows as skipped
-         2. THEN each universal check still runs
+         2. THEN no universal check skips for its profile
 2. A check's README names its profile
    1. GIVEN AI agent reads a check's README
       1. WHEN its Profile section links the local profile

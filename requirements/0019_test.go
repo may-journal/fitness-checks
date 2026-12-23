@@ -15,6 +15,9 @@ func Test0019_1(t *testing.T) {
 	repo := example(t, "happyRepo", map[string]string{".fitnessrc.json": "{\"profiles\": [\"universal\"]}\n"})
 	out, code := fitness(t, repo, nil)
 	sees(t, out, code, 0, profileSkip)
+	if !strings.Contains(row(out, "markdown-links"), "passed") {
+		t.Errorf("a universal check that fits the repo must pass in a universal run, got row %q", row(out, "markdown-links"))
+	}
 	outside := profiledOut(out)
 	for _, check := range catalogRows() {
 		if skipped := slices.Contains(outside, check); skipped != slices.Contains(local, check) || row(out, check) == "" {
@@ -40,11 +43,18 @@ func Test0019_2(t *testing.T) {
 			if err == nil || !strings.Contains(err.Error(), "[Local style](x.md)") {
 				t.Errorf("a Profile link to no profile must fail naming it, got %v", err)
 			}
-			if got, err := program.Profile("# demo\n\nFails a file.\n\n## Example\n\n```\n## Profile\n\n[Local](x.md)\n```\n"); got != "" || err != nil {
-				t.Errorf("a Profile heading inside a code fence names no profile, got %q, %v", got, err)
-			}
+			namesProfile(t, "# demo\n\nFails a file.\n\n## profile \n\n[Local](x.md)\n", program.ProfileLocal)
+			namesProfile(t, "# demo\n\nFails a file.\n\n## Example\n\n```\n## Profile\n\n[Local](x.md)\n```\n", "")
 		}},
 	})
+}
+
+// namesProfile asserts readme names the profile want, or none for "".
+func namesProfile(t *testing.T, readme, want string) {
+	t.Helper()
+	if got, err := program.Profile(readme); got != want || err != nil {
+		t.Errorf("README %q names the profile %q, %v, want %q", readme, got, err, want)
+	}
 }
 
 // localLink is the Profile section's one link, from a check's README to the
