@@ -46,4 +46,5 @@ releases
       1. WHEN the attest job runs
          1. THEN it attests every archive the run built
          2. THEN no other job may sign
-         3. THEN a published archive GitHub cannot prove fails the run
+         3. THEN a published archive GitHub cannot prove fails the run by name
+         4. THEN a download that fails once is tried again
