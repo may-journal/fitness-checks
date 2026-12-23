@@ -8,7 +8,7 @@ Runs the repo's requirement tests in the tests stage, with the test command the 
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

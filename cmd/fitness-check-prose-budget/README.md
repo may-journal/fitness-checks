@@ -8,7 +8,7 @@ Caps how much prose a text file holds.
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

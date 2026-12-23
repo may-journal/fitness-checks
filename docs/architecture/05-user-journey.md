@@ -49,7 +49,7 @@ flowchart TB
         req0015[(10 Checks Rerun Only For Files They Read<br/>Req 0015)]:::system
         req0016[(11 Engine Bumps Follow Its Release<br/>Req 0016)]:::system
         req0018[(13 Releases Publish One Bundle<br/>Req 0018)]:::system
-        req0019[(14 House Style Checks Run Apart<br/>Req 0019)]:::system
+        req0019[(14 The Local Profile Runs Apart<br/>Req 0019)]:::system
         %% journey-nodes:end
     end
 
@@ -105,7 +105,7 @@ Numbers match the callout table. System context: [01-system-context.md](01-syste
 | 11  | A fitness-runner release opens the `go.mod` bump.  | System    | The checks build on each engine release with no timer to find it.      |
 | 12  | Each monorepo package keeps its own architecture.  | System    | A package's views and docs move with its code, judged on their own.    |
 | 13  | Each release publishes every check as one bundle.  | System    | Fitness downloads one file for every check, not one per check.         |
-| 14  | A universal run skips each house style check.      | System    | An adopter runs the universal checks alone.                            |
+| 14  | A universal run skips the local profile.           | System    | An adopter runs the universal checks alone.                            |
 | 15  | A red row in the results table.                    | Finding   | Each finding says where it is and what to change.                      |
 | A   | Run `fitness`, a hook or one check in any repo.    | Connector | The engine installs the latest release first.                          |
 | B   | Every check that fits the change runs.             | Connector | A check that does not fit passes with zero files.                      |

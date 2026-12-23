@@ -101,7 +101,7 @@ A check is in the `fast` stage unless it sets `Stage: checkkit.StageTests`. Test
 
 ### Profile
 
-A check that judges one org's own conventions sets `Profile: checkkit.ProfileHouse`. Every other check leaves `Profile` empty and stays universal. A repo whose `profiles` key lists only `universal` skips the house style checks.
+A check that judges one org's own conventions sets `Profile: "local"`, which puts it in the local profile. Every other check leaves `Profile` empty and stays universal. A repo whose `profiles` key lists only `universal` skips every check in the local profile.
 
 ### Findings and the result
 

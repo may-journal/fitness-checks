@@ -8,7 +8,7 @@ Fails a tracked fastlane lane or script that uploads an app build to TestFlight.
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

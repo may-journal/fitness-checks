@@ -8,7 +8,7 @@ Fails a `fix` pull request until a test it changes, in a language [requirements]
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

@@ -8,7 +8,7 @@ Flags loose markdown prose wedged between a numbered mermaid diagram (or its leg
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

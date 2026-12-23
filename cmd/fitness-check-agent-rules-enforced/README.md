@@ -8,7 +8,7 @@ Fails a change to agent instructions that adds or edits a rule and names no fitn
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

@@ -8,7 +8,7 @@ Requires each requirement's Given to start with an actor the system context decl
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

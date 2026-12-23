@@ -8,7 +8,7 @@ Fails a `run:` step in a workflow or action that holds more than a trivial comma
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

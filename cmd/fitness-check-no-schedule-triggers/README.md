@@ -8,7 +8,7 @@ Fails a tracked GitHub config that runs on a timer, such as a workflow's `on: sc
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

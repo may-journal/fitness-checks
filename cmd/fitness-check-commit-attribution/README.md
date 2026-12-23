@@ -8,7 +8,7 @@ Requires a commit message to disclose AI use in "AI-Tools:" and "AI-Models:" git
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

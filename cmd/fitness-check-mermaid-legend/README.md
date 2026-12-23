@@ -8,7 +8,7 @@ Requires numbered flowchart callout nodes to carry a style class, and diagrams w
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

@@ -8,7 +8,7 @@ Fails the characters a repo chooses in copy, and the em dash alone by default.
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

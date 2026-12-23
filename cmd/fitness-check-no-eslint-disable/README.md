@@ -8,7 +8,7 @@ Fails any JS or TS source file that holds an ESLint disable directive, in file, 
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

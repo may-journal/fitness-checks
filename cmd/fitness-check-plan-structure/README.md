@@ -8,7 +8,7 @@ Validates that a plan, a GitHub Issue body under the `Plan` label, follows the [
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

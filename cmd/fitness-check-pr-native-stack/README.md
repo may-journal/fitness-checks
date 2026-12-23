@@ -8,7 +8,7 @@ Fails a stacked pull request unless GitHub holds it in a native stack ([#296](ht
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

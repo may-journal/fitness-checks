@@ -8,7 +8,7 @@ Requires each numbered callout table to carry a "Why" column, and flags numbered
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

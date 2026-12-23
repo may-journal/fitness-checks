@@ -103,13 +103,16 @@ func Profile(source string) (string, error) {
 	line, _, _ := strings.Cut(strings.TrimSpace(section), "\n")
 	m := markdownLink.FindStringSubmatch(line)
 	if m == nil || !slices.Contains(knownProfiles, strings.ToLower(m[1])) {
-		return "", fmt.Errorf("the Profile section must hold one link whose text is %s or %s, not %q", checkkit.ProfileHouse, checkkit.ProfileUniversal, line)
+		return "", fmt.Errorf("the Profile section must hold one link whose text is %s or %s, not %q", ProfileLocal, checkkit.ProfileUniversal, line)
 	}
 	return strings.ToLower(m[1]), nil
 }
 
+// ProfileLocal is the profile of the checks that judge one org's own conventions.
+const ProfileLocal = "local"
+
 // knownProfiles are the profiles a README may name.
-var knownProfiles = []string{checkkit.ProfileUniversal, checkkit.ProfileHouse}
+var knownProfiles = []string{checkkit.ProfileUniversal, ProfileLocal}
 
 // markdownProse matches a block that starts as plain prose: not a heading,
 // list item, code fence, quote, table, HTML or indented code.

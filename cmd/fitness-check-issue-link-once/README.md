@@ -8,7 +8,7 @@ Keeps each Issue's timeline readable ([#153](https://github.com/may-journal/fitn
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

@@ -10,7 +10,7 @@ Keeps each fact in the Go doc comments on its code, so a README holds only what 
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

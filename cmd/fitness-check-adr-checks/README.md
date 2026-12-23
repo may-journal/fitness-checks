@@ -8,7 +8,7 @@ Pairs each architecture decision, an `ADR` issue, with the check in `fitness/adr
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

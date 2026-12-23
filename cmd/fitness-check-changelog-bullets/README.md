@@ -8,7 +8,7 @@ Keeps changelog entries tight: every [entry file](https://github.com/may-journal
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

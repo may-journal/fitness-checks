@@ -8,7 +8,7 @@ Requires Vitest coverage thresholds of 100 in the repo and the shared config, th
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

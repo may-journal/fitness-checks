@@ -8,7 +8,7 @@ Keeps the user journey diagram and the requirement docs covering each other, and
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

@@ -8,7 +8,7 @@ Warns when a callout description at one C4 level repeats the previous level verb
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 

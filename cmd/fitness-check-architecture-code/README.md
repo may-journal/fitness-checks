@@ -8,7 +8,7 @@ Resolves each class of the code view to a declaration a language module's reader
 
 ## Profile
 
-[House](../../docs/requirements/0019-house-style-checks-run-apart.md)
+[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
 
 ## Example
 
