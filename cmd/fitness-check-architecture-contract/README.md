@@ -6,10 +6,6 @@ Validates declarations beside all five architecture views before more specific c
 
 [Requirements](docs/requirements)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

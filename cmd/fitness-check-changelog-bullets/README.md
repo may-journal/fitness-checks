@@ -6,10 +6,6 @@ Keeps changelog entries tight: every [entry file](https://github.com/may-journal
 
 [Requirement 0001](docs/requirements/0001-changelog-bullets-are-few-short-and-typed.md)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

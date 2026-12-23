@@ -6,10 +6,6 @@ Fails a change that adds or changes product code without also changing a test an
 
 [Requirements](docs/requirements)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

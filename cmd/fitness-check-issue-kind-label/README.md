@@ -6,10 +6,6 @@ Fails an issue whose `[Kind]` title prefix and kind label disagree.
 
 [Requirement 0001](docs/requirements/0001-issue-titles-match-kind-labels.md)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

@@ -6,10 +6,6 @@ Enforces docs/requirements in every repo a language module covers.
 
 [Requirements](docs/requirements)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

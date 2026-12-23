@@ -6,10 +6,6 @@ Caps how much prose a text file holds.
 
 [Requirements](docs/requirements)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

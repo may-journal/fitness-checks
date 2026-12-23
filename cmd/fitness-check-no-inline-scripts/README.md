@@ -6,10 +6,6 @@ Fails a Bash command that runs inline interpreter code or writes a script file o
 
 [Requirement 0001](docs/requirements/0001-bash-commands-run-checked-in-scripts.md)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

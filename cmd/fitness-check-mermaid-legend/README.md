@@ -6,10 +6,6 @@ Requires numbered flowchart callout nodes to carry a style class, and diagrams w
 
 [Requirement 0001](docs/requirements/0001-numbered-callouts-carry-a-style-class.md)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

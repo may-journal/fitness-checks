@@ -6,10 +6,6 @@ Fails a `run:` step in a workflow or action that holds more than a trivial comma
 
 [Requirement 0001](docs/requirements/0001-run-steps-call-checked-in-scripts.md)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

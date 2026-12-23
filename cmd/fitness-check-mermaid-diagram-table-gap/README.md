@@ -6,10 +6,6 @@ Flags loose markdown prose wedged between a numbered mermaid diagram (or its leg
 
 [Requirement 0001](docs/requirements/0001-no-prose-between-diagram-and-table.md)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

@@ -6,10 +6,6 @@ Fails a stacked pull request unless GitHub holds it in a native stack ([#296](ht
 
 [Requirements](docs/requirements)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

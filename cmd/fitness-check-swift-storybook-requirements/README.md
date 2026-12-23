@@ -6,10 +6,6 @@ Fails each Swift Storybook page not named by a requirement acceptance, and each 
 
 [Requirement 0001](docs/requirements/0001-each-acceptance-has-one-storybook-page.md)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

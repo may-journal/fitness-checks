@@ -6,10 +6,6 @@ Keeps each Issue's timeline readable ([#153](https://github.com/may-journal/fitn
 
 [Requirement 0001](docs/requirements/0001-each-issue-is-linked-once.md)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

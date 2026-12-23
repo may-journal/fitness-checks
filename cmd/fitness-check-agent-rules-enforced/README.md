@@ -6,10 +6,6 @@ Fails a change to agent instructions that adds or edits a rule and names no fitn
 
 [Requirements](docs/requirements)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

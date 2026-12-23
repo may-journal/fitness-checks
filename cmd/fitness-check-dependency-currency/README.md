@@ -6,10 +6,6 @@ Fails a declared npm dependency behind its latest published version; an installa
 
 [Requirement 0001](docs/requirements/0001-dependencies-stay-at-their-latest-version.md)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

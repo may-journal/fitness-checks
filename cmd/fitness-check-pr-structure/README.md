@@ -6,10 +6,6 @@ Validates that a pull request description follows the [PR template](https://gith
 
 [Requirement 0001](docs/requirements/0001-pr-bodies-follow-the-template.md)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

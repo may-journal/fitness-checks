@@ -59,12 +59,9 @@ func collectLess() {
 // the exit code.
 func describe(out io.Writer, source string, keys func() ([]checkkit.ConfigKey, error), d checkkit.Describe) int {
 	d.Summary = cmp.Or(d.Summary, Summary(source))
-	profile, err := Profile(source)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "--describe:", err)
-		return checkkit.ExitInternal
+	if slices.Contains(LocalChecks, d.Name) {
+		d.Profile = ProfileLocal
 	}
-	d.Profile = cmp.Or(d.Profile, profile)
 	if keys != nil {
 		config, err := keys()
 		if err != nil {
@@ -91,31 +88,6 @@ func Summary(source string) string {
 	}
 	return new(doc.Package).Synopsis(markdownLink.ReplaceAllString(paragraph, "$1"))
 }
-
-// Profile is the lower-case link text under README.md's Profile heading, before
-// any code fence, and "" for universal. Text naming no profile is an error.
-func Profile(source string) (string, error) {
-	prose, _, _ := strings.Cut(strings.ReplaceAll(source, "\r\n", "\n"), "\n```")
-	at := profileHeading.FindStringIndex(prose)
-	if at == nil {
-		return "", nil
-	}
-	line, _, _ := strings.Cut(strings.TrimSpace(prose[at[1]:]), "\n")
-	m := markdownLink.FindStringSubmatch(line)
-	if m == nil || !slices.Contains(knownProfiles, strings.ToLower(m[1])) {
-		return "", fmt.Errorf("the Profile section must hold one link whose text is %s or %s, not %q", ProfileLocal, checkkit.ProfileUniversal, line)
-	}
-	return strings.ToLower(m[1]), nil
-}
-
-// profileHeading matches the Profile heading in any case, with or without trailing space.
-var profileHeading = regexp.MustCompile(`(?mi)^## profile[ \t]*$`)
-
-// ProfileLocal is the profile of the checks that judge one org's own conventions.
-const ProfileLocal = "local"
-
-// knownProfiles are the profiles a README may name.
-var knownProfiles = []string{checkkit.ProfileUniversal, ProfileLocal}
 
 // markdownProse matches a block that starts as plain prose: not a heading,
 // list item, code fence, quote, table, HTML or indented code.

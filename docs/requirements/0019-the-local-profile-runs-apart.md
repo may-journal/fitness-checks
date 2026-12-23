@@ -16,14 +16,15 @@ checks in the local profile
 
 1. A universal run skips the local profile
    1. GIVEN Developer sets `profiles` to `universal`
-      1. WHEN the suite runs in a repo with nothing to judge
+      1. WHEN the suite runs in a repo the universal checks fit
          1. THEN each check in the local profile shows as skipped
          2. THEN no universal check skips for its profile
-2. A check's README names its profile
-   1. GIVEN AI agent reads a check's README
-      1. WHEN its Profile section links the local profile
-         1. THEN `--describe` names the local profile
-      2. WHEN it has no Profile section
-         1. THEN `--describe` names no profile
-      3. WHEN its Profile link names no profile
-         1. THEN `--describe` fails naming the link
+         3. THEN a universal check that fits the repo passes
+2. One list names the checks in the local profile
+   1. GIVEN AI agent edits the list of checks in the local profile
+      1. WHEN a check answers `--describe`
+         1. THEN it names the local profile for the listed checks alone
+      2. WHEN a listed check has no folder under `cmd/`
+         1. THEN the requirement tests fail naming it
+      3. WHEN the list is out of order or repeats a name
+         1. THEN the requirement tests fail showing the list

@@ -6,10 +6,6 @@ Flags the "not X, it's Y" reframing and other writing tics of generated text in 
 
 [Requirements](docs/requirements)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

@@ -101,7 +101,7 @@ A check is in the `fast` stage unless it sets `Stage: checkkit.StageTests`. Test
 
 ### Profile
 
-A check that judges one org's own conventions sets `Profile: "local"`, which puts it in the local profile. Every other check leaves `Profile` empty and stays universal. A repo whose `profiles` key lists only `universal` skips every check in the local profile.
+A check that judges one org's own conventions sets `Profile: "local"`, which puts it in the local profile. Every other check leaves `Profile` empty and stays universal. In this repo, add the check's name to `LocalChecks` in `internal/program/profile.go` instead, and `--describe` fills the field. A repo whose `profiles` key lists only `universal` skips every check in the local profile, and a repo without the key runs both.
 
 ### Findings and the result
 

@@ -6,10 +6,6 @@ Fails any JS or TS source file that holds an ESLint disable directive, in file, 
 
 [Requirement 0001](docs/requirements/0001-source-holds-no-eslint-disable.md)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

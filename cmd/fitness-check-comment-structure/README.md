@@ -6,10 +6,6 @@ Judges one GitHub issue or PR comment, so a reply stays short, readable, and fre
 
 [Requirement 0001](docs/requirements/0001-comments-stay-short-and-clean.md)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

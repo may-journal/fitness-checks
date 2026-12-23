@@ -6,10 +6,6 @@ Validates that a pull request description closes at least one issue on merge ([#
 
 [Requirement 0001](docs/requirements/0001-a-pr-closes-its-issue.md)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```

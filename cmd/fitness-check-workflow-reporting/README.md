@@ -6,10 +6,6 @@ Fails a workflow job that can fail without a report on its run page ([#181](http
 
 [Requirements](docs/requirements)
 
-## Profile
-
-[Local](../../docs/requirements/0019-the-local-profile-runs-apart.md)
-
 ## Example
 
 ```
