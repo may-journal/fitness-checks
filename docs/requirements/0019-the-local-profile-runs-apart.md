@@ -1,0 +1,30 @@
+# 0019 The Local Profile Runs Apart
+
+## Why
+
+An adopter runs the universal checks alone, and this org keeps its own. A check that judges this org's own conventions declares the local profile, and every other check stays universal. The local profile differs from the `local` scope in `fitness list`, which marks a check in a repo's own folder.
+
+## Measurement
+
+checks in the local profile that a universal run skips
+
+-
+
+checks in the local profile
+
+## Requirements
+
+1. A universal run skips the local profile
+   1. GIVEN Developer sets `profiles` to `universal`
+      1. WHEN the suite runs in a repo the universal checks fit
+         1. THEN each check in the local profile shows as skipped
+         2. THEN no universal check skips for its profile
+         3. THEN a universal check that fits the repo passes
+2. One list names the checks in the local profile
+   1. GIVEN AI agent edits the list of checks in the local profile
+      1. WHEN a check answers `--describe`
+         1. THEN it names the local profile for the listed checks alone
+      2. WHEN a listed check has no folder under `cmd/`
+         1. THEN the requirement tests fail naming it
+      3. WHEN the list is out of order or repeats a name
+         1. THEN the requirement tests fail showing the list

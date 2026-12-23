@@ -71,6 +71,18 @@ func Test0001_1(t *testing.T) {
 			sees(t, out, code, 0, "All 1 checks passed")
 			passedWithNoFiles(t, out, "changelog-updated")
 		})
+		t.Run("one git call finds every replay state file", func(t *testing.T) {
+			t.Parallel()
+			repo := example(t, "happyRepo", nil)
+			write(t, repo, changelogStagedEntry(changelogStamp, "Feat: added runner feature for validation."))
+			git(t, repo, "add", "-A")
+			path, calls := acceptance.LoggedGit(t)
+			out, code := fitness(t, repo, []string{path}, "changelog-updated")
+			sees(t, out, code, 0, "All 1 checks passed")
+			if n := acceptance.Occurrences(calls, "rev-parse --git-path"); n != 1 {
+				t.Errorf("changelog-updated asked git for the replay state files in %d calls, want 1", n)
+			}
+		})
 	})
 	t.Run("0001.1.2 changes with no entry file fail", func(t *testing.T) {
 		t.Parallel()

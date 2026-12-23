@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/may-journal/fitness-checks/internal/git"
@@ -35,31 +36,29 @@ func stagedDiff(root string) (string, error) {
 	return git.Output(root, "diff", "--cached")
 }
 
+// replayHeads are the state files Git keeps while it replays a commit.
+var replayHeads = []string{"MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD"}
+
 // replayInProgress reports whether Git is mid-merge, mid-cherry-pick, or
 // mid-revert, which replays old entry additions the freshness gates must skip.
+// One `git rev-parse --git-path` call finds every state file, so a .git file
+// works too.
 func replayInProgress(root string) (bool, error) {
-	for _, ref := range []string{"MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD"} {
-		found, err := gitStateFileExists(root, ref)
-		if err != nil || found {
-			return found, err
-		}
+	args := []string{"rev-parse"}
+	for _, ref := range replayHeads {
+		args = append(args, "--git-path", ref)
 	}
-	return false, nil
-}
-
-// gitStateFileExists reports whether Git's <ref> state file exists, found with
-// `git rev-parse --git-path` so a .git file works too.
-func gitStateFileExists(root, ref string) (bool, error) {
-	out, err := git.Output(root, "rev-parse", "--git-path", ref)
+	out, err := git.Output(root, args...)
 	if err != nil {
 		return false, err
 	}
-	path := strings.TrimSpace(out)
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(root, path)
-	}
-	_, statErr := os.Stat(path)
-	return statErr == nil, nil
+	return slices.ContainsFunc(strings.Split(strings.TrimSpace(out), "\n"), func(path string) bool {
+		if !filepath.IsAbs(path) {
+			path = filepath.Join(root, path)
+		}
+		_, statErr := os.Stat(path)
+		return statErr == nil
+	}), nil
 }
 
 func main() {

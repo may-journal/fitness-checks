@@ -141,7 +141,7 @@ Numbers on nodes and letters on arrows match the callout table. Fitness writes e
 | 12 | Holds the code in `internal/mdfilename`. | [internal/mdfilename/mdfilename.go](../../internal/mdfilename/mdfilename.go#L7) proves it. |
 | 13 | Holds the code in `internal/owned`. | [internal/owned/owned.go](../../internal/owned/owned.go#L4) proves it. |
 | 14 | Holds the code in `internal/packages`. | [internal/packages/packages.go](../../internal/packages/packages.go#L3) proves it. |
-| 15 | Holds the code in `internal/program`. | [internal/program/program.go](../../internal/program/program.go#L4) proves it. |
+| 15 | Holds the code in `internal/program`. | [internal/program/profile.go](../../internal/program/profile.go#L1) proves it. |
 | 16 | Holds the code in `internal/requirement`. | [internal/requirement/doc.go](../../internal/requirement/doc.go#L35) proves it. |
 | 17 | Holds the code in `internal/sharedconf`. | [internal/sharedconf/sharedconf.go](../../internal/sharedconf/sharedconf.go#L3) proves it. |
 | 18 | Holds the code in `internal/sources`. | [internal/sources/sources.go](../../internal/sources/sources.go#L4) proves it. |

@@ -122,8 +122,6 @@ func Test0001_3(t *testing.T) {
 	t.Run("0001.3.2 views from shipped architecture templates", func(t *testing.T) {
 		t.Parallel()
 		files := dtCopied(t)
-		files[dtViews+acContainer] += "\n## Setup\n\nHow a consumer runs the app.\n"
-		files[dtViews+acJourney] += "\n## Notes\n\nWhat the journey leaves out.\n"
 		dtEdit(t, files, acComponent, "match the callout table.", "match the callout table. <!-- kept in step with the diagram -->")
 		files[dtViews+"notes.md"] = "# Notes\n\n## Open threads\n\nWhat the views leave out.\n"
 		files[dtViews+"archive/"+acCode] = "# Old code\n\n## Before\n\nThe first layout.\n"
@@ -132,7 +130,6 @@ func Test0001_3(t *testing.T) {
 		acceptance.PassedWith(t, out, "doc-template", "14")
 
 		files = dtShipped(t)
-		files[dtViews+acContainer] += "\n## Setup\n\nHow a consumer runs the app.\n"
 		out, code = docTemplate(t, files)
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 		dtEdit(t, files, acJourney, "## Journey", "## Steps")
@@ -141,6 +138,17 @@ func Test0001_3(t *testing.T) {
 		acceptance.Sees(t, out, code, 1,
 			dtViews+acJourney+": sections must open with `## Legend`, `## Journey` as "+dtShippedName(acJourney)+" does",
 			`: callout table needs the caption "Numbers on classes and letters on relationships match the callout table" above it as `+dtShippedName(acCode)+" has")
+	})
+	t.Run("0001.3.4 a view section its template lacks fails naming the line and the template", func(t *testing.T) {
+		t.Parallel()
+		files := dtShipped(t)
+		files[dtViews+acContainer] += "\n## Setup\n\nHow a consumer runs the app.\n"
+		out, code := docTemplate(t, files)
+		acceptance.Sees(t, out, code, 1, dtLine(t, files, acContainer, "## Setup")+": section `## Setup` is not in "+dtShippedName(acContainer))
+		files = dtCopied(t)
+		files[dtViews+acJourney] += "\n## Notes\n\nWhat the journey leaves out.\n"
+		out, code = docTemplate(t, files)
+		acceptance.Sees(t, out, code, 1, dtLine(t, files, acJourney, "## Notes")+": section `## Notes` is not in "+dtTemplates+acJourney)
 	})
 	t.Run("0001.3.3 view styles differ from template naming the element and palette", func(t *testing.T) {
 		t.Parallel()

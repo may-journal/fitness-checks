@@ -59,6 +59,9 @@ func collectLess() {
 // the exit code.
 func describe(out io.Writer, source string, keys func() ([]checkkit.ConfigKey, error), d checkkit.Describe) int {
 	d.Summary = cmp.Or(d.Summary, Summary(source))
+	if slices.Contains(LocalChecks, d.Name) {
+		d.Profile = ProfileLocal
+	}
 	if keys != nil {
 		config, err := keys()
 		if err != nil {
