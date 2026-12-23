@@ -1,14 +1,17 @@
 package requirements
 
 import (
+	"fmt"
 	markup "go/doc/comment"
 	"go/parser"
 	"go/token"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/may-journal/fitness-checks/internal/acceptance"
 	"github.com/may-journal/fitness-checks/internal/requirement"
 	"github.com/may-journal/fitness-checks/internal/sources"
 )
@@ -100,4 +103,24 @@ func Test0010_2(t *testing.T) {
 			t.Errorf("NumberedForm links %s with no setting, want %s", repo, sources.DefaultChecks)
 		}
 	})
+}
+
+func Test0010_3(t *testing.T) {
+	t.Parallel()
+	const first, second = "      1. WHEN I add\n         1. THEN I see a sum\n", "WHEN I undo\n         1. THEN it is gone\n"
+	for _, reqs := range []string{
+		"1. Sums\n   1. GIVEN I have numbers\n   2. GIVEN I have a pen\n" + first + "      2. " + second,
+		"1. Sums\n   1. GIVEN I have numbers\n" + first + "   2. GIVEN I have a pen\n      1. " + second,
+	} {
+		doc, _ := requirement.Parse("docs/requirements/0001-adds-numbers.md", acceptance.DocWith(reqs))
+		var got []string
+		for _, w := range doc.Acceptances[0].Whens {
+			got = append(got, fmt.Sprintf("%s %d %s", w.ID, w.Line-doc.Acceptances[0].Line, w.When))
+		}
+		want := "0001.1.1 " + strconv.Itoa(strings.Count(reqs[:strings.Index(reqs, "WHEN I add")], "\n")) + " I add"
+		want += ", 0001.1.2 " + strconv.Itoa(strings.Count(reqs[:strings.Index(reqs, "WHEN I undo")], "\n")) + " I undo"
+		if strings.Join(got, ", ") != want {
+			t.Errorf("WHENs = %s, want %s", strings.Join(got, ", "), want)
+		}
+	}
 }

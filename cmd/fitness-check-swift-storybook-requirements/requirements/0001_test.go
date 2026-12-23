@@ -81,15 +81,13 @@ func Test0001_1(t *testing.T) {
 			"App/Pages.swift:1 - page \"BadgeView: empty\" does not start with an acceptance ID")
 		out, code = storybookCheck(t, map[string]string{"App/BadgeView.swift": storybookView("#Preview(\"0001.9 day\") { BadgeView() }\n")})
 		acceptance.Sees(t, out, code, 1, "App/BadgeView.swift:7 - page \"0001.9 day\" names 0001.9, which no doc in docs/requirements defines")
-		// An acceptance with chained steps keeps one page, so a step name fails.
+		// An acceptance with chained steps may keep one page.
 		chained := strings.Replace(storybookDoc, "        - When the photo shows\n            - Then it has no badge\n",
 			"        1. When the photo shows\n            - Then it has no badge\n        2. When the tester taps it\n            - Then the badge stays hidden\n", 1)
 		out, code = storybookCheck(t, map[string]string{"docs/requirements/0001-badge.md": chained})
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
-		out, code = storybookCheck(t, map[string]string{"docs/requirements/0001-badge.md": chained, "App/BadgeView.swift": storybookView("#Preview(\"0001.2.2 tapped\") { BadgeView() }\n")})
-		acceptance.Sees(t, out, code, 1, `App/BadgeView.swift:7 - page "0001.2.2 tapped" names step 0001.2.2; one page shows every step of an acceptance, so name it "0001.2 tapped"`)
 		out, code = storybookCheck(t, map[string]string{"docs/requirements/0001-badge.md": chained, "App/BadgeView.swift": storybookView("#Preview(\"0001.9.2 tapped\") { BadgeView() }\n")})
-		acceptance.Sees(t, out, code, 1, `App/BadgeView.swift:7 - page "0001.9.2 tapped" does not start with an acceptance ID`)
+		acceptance.Sees(t, out, code, 1, `App/BadgeView.swift:7 - page "0001.9.2 tapped" names 0001.9.2, which no doc in docs/requirements defines`)
 	})
 	t.Run("0001.1.6 a repeated name or acceptance ID fails", func(t *testing.T) {
 		t.Parallel()
