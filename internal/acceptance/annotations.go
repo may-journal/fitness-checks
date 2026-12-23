@@ -6,12 +6,13 @@ import (
 	"testing"
 )
 
-// annotationPlace matches an error annotation's file and line.
-var annotationPlace = regexp.MustCompile(`(?m)^::error (file=[^,:\n]+(?:,line=\d+)?)`)
+// annotationPlace matches an error annotation, with its file and line when it
+// names them.
+var annotationPlace = regexp.MustCompile(`(?m)^::error(?: (file=[^,:\n]+(?:,line=\d+)?))?`)
 
-// AnnotatedAt runs check under GitHub Actions on happyRepo with files written
-// over it. It asserts the check fails and annotates exactly the places in
-// want, in order, each as `file=<path>` or `file=<path>,line=<n>`.
+// AnnotatedAt asserts check fails under GitHub Actions on happyRepo with files
+// written over it, annotating exactly the places in want, in order. Each is
+// `file=<path>`, `file=<path>,line=<n>` or empty for no file.
 func AnnotatedAt(t *testing.T, check string, files map[string]string, want ...string) {
 	t.Helper()
 	out, code := Fitness(t, Example(t, "happyRepo", files), []string{"GITHUB_ACTIONS=true"}, check)

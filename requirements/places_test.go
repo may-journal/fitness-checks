@@ -6,8 +6,10 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -21,19 +23,29 @@ const (
 )
 
 // secondLine gives the reason a message may hold `line %d` past its start, by
-// check and opening words.
+// check or internal package and opening words.
 var secondLine = map[string]string{
 	"comment-structure: (comment): line %d":     "a comment is no file, so no annotation can point into it",
+	"requirement: this THEN repeats the THEN":   "the finding sits on the repeat, and this names the first THEN",
 	"workflow-reporting: job %s writes $%s":     "the finding sits on the job, and this names the step in it",
 	"workflow-reporting: add `if: ${{ always()": "the finding sits on the job, and this names the step in it",
 }
 
-// checkSources are the Go files of every check program, tests left out.
+// checkSources are the Go files of every check program and of the internal
+// packages they share, tests and the helper itself left out.
 func checkSources(t *testing.T) []string {
 	t.Helper()
 	paths, err := filepath.Glob("../cmd/*/*.go")
 	mustDo(t, err)
-	paths = slices.DeleteFunc(paths, func(p string) bool { return strings.HasSuffix(p, "_test.go") })
+	mustDo(t, filepath.WalkDir("../internal", func(p string, _ fs.DirEntry, err error) error {
+		if strings.HasSuffix(p, ".go") {
+			paths = append(paths, p)
+		}
+		return err
+	}))
+	paths = slices.DeleteFunc(paths, func(p string) bool {
+		return strings.HasSuffix(p, "_test.go") || filepath.Dir(p) == "../internal/findings"
+	})
 	if len(paths) == 0 {
 		t.Fatal("no check source found")
 	}
@@ -97,15 +109,28 @@ func (s *scan) judgeLiteral(lit *ast.CompositeLit) {
 // judgeJoined fails a sum whose right side opens with a line, since that side
 // starts no message.
 func (s *scan) judgeJoined(sum *ast.BinaryExpr) {
-	if right, ok := text(sum.Y); ok && strings.HasPrefix(right, "line %d") {
+	right := sum.Y
+	if call, ok := right.(*ast.CallExpr); ok && len(call.Args) > 0 {
+		right = call.Args[0]
+	}
+	if opening, ok := text(right); ok && strings.HasPrefix(opening, "line %d") {
 		s.fail(sum.Y, hidden)
 	}
+}
+
+// namesLine matches the words that name a line, not `baseline %d`.
+var namesLine = regexp.MustCompile(`\bline %d`)
+
+// hides reports whether message names a line past its start.
+func hides(message string) bool {
+	at := namesLine.FindStringIndex(message)
+	return at != nil && at[0] > 0
 }
 
 // judgeMessage fails a message that holds a line past its start, unless
 // secondLine lists it.
 func (s *scan) judgeMessage(lit *ast.BasicLit) {
-	if message, ok := text(lit); ok && strings.Index(message, "line %d") > 0 && !s.excepted(message) {
+	if message, ok := text(lit); ok && hides(message) && !s.excepted(message) {
 		s.fail(lit, hidden)
 	}
 }
@@ -124,12 +149,31 @@ func (s *scan) byHand(lit *ast.CompositeLit) bool {
 	if selects(lit.Type, s.kit, "Finding") {
 		return true
 	}
-	list, ok := lit.Type.(*ast.ArrayType)
-	return ok && selects(list.Elt, s.kit, "Finding") && slices.ContainsFunc(lit.Elts, untyped)
+	return selects(element(lit.Type), s.kit, "Finding") && slices.ContainsFunc(lit.Elts, untyped)
 }
 
-// untyped reports whether e is a composite literal that leaves out its type.
+// element is the type of what a list or map type holds, its pointer dropped,
+// or nil for any other type.
+func element(list ast.Expr) ast.Expr {
+	var held ast.Expr
+	switch list := list.(type) {
+	case *ast.ArrayType:
+		held = list.Elt
+	case *ast.MapType:
+		held = list.Value
+	}
+	if pointer, ok := held.(*ast.StarExpr); ok {
+		return pointer.X
+	}
+	return held
+}
+
+// untyped reports whether e, or the value of its key, is a composite literal
+// that leaves out its type.
 func untyped(e ast.Expr) bool {
+	if pair, ok := e.(*ast.KeyValueExpr); ok {
+		e = pair.Value
+	}
 	lit, ok := e.(*ast.CompositeLit)
 	return ok && lit.Type == nil
 }

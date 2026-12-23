@@ -24,7 +24,7 @@ findings a check gives
       3. WHEN no line fits because the file itself is out of place or unformatted
          1. THEN GitHub gets the annotation on the file with no line
 2. No check hides a line it knows
-   1. GIVEN Developer has the Go source of every check
+   1. GIVEN Developer has the Go source of every check plus the packages they share
       1. WHEN a check builds a finding by hand or gives no reason for a whole file or hides `line %d` inside a message
          1. THEN the test fails naming the place
       2. WHEN a message names a second line on purpose

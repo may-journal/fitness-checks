@@ -67,6 +67,9 @@ var faulty = map[string]string{
 	`_ = checkkit.Finding{File: "a"}`:                         "use findings.At or findings.OnFile",
 	`_ = []checkkit.Finding{{File: "a"}}`:                     "use findings.At or findings.OnFile",
 	`_ = &checkkit.Finding{File: "a"}`:                        "use findings.At or findings.OnFile",
+	`_ = []*checkkit.Finding{{File: "a"}}`:                    "use findings.At or findings.OnFile",
+	`_ = map[string]checkkit.Finding{"k": {File: "a"}}`:       "use findings.At or findings.OnFile",
+	`_ = "a: " + fmt.Sprintf("line %d: row", 1)`:              "open it with findings.Place",
 	`_ = findings.OnFile("a", "", findings.Problem{})`:        "say why no line fits",
 	`_ = findings.At("a", 0, findings.Problem{})`:             "use findings.OnFile with a reason",
 	`_ = fmt.Sprintf("%s: row (line %d)", "a", 1)`:            "open it with findings.Place",
@@ -79,6 +82,7 @@ var sound = []string{
 	`_ = []checkkit.Finding{}`,
 	`_ = findings.OnFile("a", "why", findings.Problem{})`,
 	`_ = fmt.Sprintf("line %d: row", 1)`,
+	`_ = fmt.Sprintf("%s: baseline %d ms", "a", 1)`,
 }
 
 // faultAt11 matches one fault on line 11 of main.go.
