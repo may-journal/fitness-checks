@@ -2,11 +2,16 @@ package requirements
 
 import (
 	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -336,33 +341,47 @@ func Test0018_5(t *testing.T) {
 	}
 }
 
-// attestGh logs each call, downloads each release file it is asked for, and
-// refuses to verify the file FAKE_UNATTESTED names.
+// attestGh logs each call, writes the attestation it is asked to download, and
+// refuses to verify the file FAKE_UNATTESTED names. FAKE_CRASH names a file
+// whose verification kills the process that asked for it.
 const attestGh = `#!/bin/sh
 printf 'gh %s\n' "$*" >> "$CALLS"
 case "$1 $2" in
-"release download")
-  prev=""
-  for arg; do
-    [ "$prev" = --dir ] && dir="$arg"
-    [ "$prev" = --pattern ] && name="$arg"
-    prev="$arg"
-  done
-  echo published > "$dir/$name"
-  ;;
+"attestation download") echo attestation > held.jsonl ;;
 "attestation verify")
   if [ "$(basename "$3")" = "${FAKE_UNATTESTED:-}" ]; then
     echo "no attestations found for subject" >&2
     exit 1
   fi
+  [ "$(basename "$3")" != "${FAKE_CRASH:-}" ] || kill -9 "$PPID"
   ;;
 esac
 exit 0
 `
 
+// attestServer serves every release file, logs each path to calls and returns its address.
+// In env, FAKE_MISSING names a file it never finds, and FAKE_FLAKY one it misses once.
+func attestServer(t *testing.T, calls string, env []string) string {
+	t.Helper()
+	log, err := os.OpenFile(calls, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	mustDo(t, err)
+	t.Cleanup(func() { log.Close() })
+	var asked sync.Map
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(log, "download %s\n", r.URL.Path)
+		name := filepath.Base(r.URL.Path)
+		_, again := asked.LoadOrStore(name, true)
+		if slices.Contains(env, "FAKE_MISSING="+name) || !again && slices.Contains(env, "FAKE_FLAKY="+name) {
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+	return server.URL
+}
+
 // attestRun runs release-verify-attested.sh on archives in a temporary folder
-// with gh standing in for GitHub. It returns what the script printed, the
-// calls it made and its error.
+// with gh and a server standing in for GitHub. It returns what the script printed,
+// the calls it made and its error.
 func attestRun(t *testing.T, env []string, archives ...string) (string, string, error) {
 	t.Helper()
 	bin, built := t.TempDir(), t.TempDir()
@@ -378,13 +397,27 @@ func attestRun(t *testing.T, env []string, archives ...string) (string, string, 
 	mustDo(t, err)
 	cmd := exec.Command(script, append(args, filepath.Join(built, "*.tar.gz"))...)
 	cmd.Env = append(append(os.Environ(), "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"),
-		"CALLS="+calls, "GITHUB_REPOSITORY=acme/checks"), env...)
+		"CALLS="+calls, "GITHUB_REPOSITORY=acme/checks", "GITHUB_SERVER_URL="+attestServer(t, calls, env)), env...)
 	out, runErr := cmd.CombinedOutput()
 	logged, err := os.ReadFile(calls)
 	if !os.IsNotExist(err) {
 		mustDo(t, err)
 	}
 	return string(out), string(logged), runErr
+}
+
+// badArchiveFails runs archives with env, which makes one of them bad. The run
+// must fail, print says and name at most want unverified archives.
+func badArchiveFails(t *testing.T, env, says string, want int, archives []string) {
+	t.Helper()
+	out, _, err := attestRun(t, []string{env}, archives...)
+	if err == nil || strings.Contains(out, "attested all") {
+		t.Errorf("%s: run = %v with %q, want a failure", env, err, out)
+	}
+	holdsAll(t, "the output with "+env, out, says)
+	if named := strings.Count(out, "not verified: "); named < 1 || named > want {
+		t.Errorf("%s: the run names %d unverified archives in %q, want 1 to %d", env, named, out, want)
+	}
 }
 
 func Test0018_6(t *testing.T) {
@@ -411,10 +444,36 @@ func Test0018_6(t *testing.T) {
 				t.Fatalf("release-verify-attested.sh: %v\n%s", err, out)
 			}
 			holdsAll(t, "the verify calls", calls,
-				"gh release download fitness-bundle-v1.2.0 --repo acme/checks --pattern fitness-bundle-v1.2.0-linux-arm64.tar",
-				"gh release download fitness-check-gofmt-v1.4.0 --repo acme/checks --pattern fitness-check-gofmt-v1.4.0-darwin-arm64.tar",
+				"download /acme/checks/releases/download/fitness-bundle-v1.2.0/fitness-bundle-v1.2.0-linux-arm64.tar\n",
+				"download /acme/checks/releases/download/fitness-check-gofmt-v1.4.0/fitness-check-gofmt-v1.4.0-darwin-arm64.tar\n",
 				"fitness-bundle-v1.2.0-linux-arm64.tar --repo acme/checks --signer-workflow acme/checks/.github/workflows/release.yml")
-			holdsAll(t, "the output", out, "attested all 2 published archives")
+			holdsAll(t, "the output", out, "verified 1 of 2,", "verified 2 of 2,", "attested all 2 published archives")
+			if downloads := strings.Count(calls, "gh attestation download"); downloads != 1 {
+				t.Errorf("the run asked GitHub for the attestation %d times, want once however many archives it names", downloads)
+			}
+		}},
+		{"a download that fails once", func(t *testing.T) {
+			t.Parallel()
+			flaky := "fitness-check-gofmt-v1.4.0-darwin-arm64.tar"
+			out, calls, err := attestRun(t, []string{"FAKE_FLAKY=" + flaky}, "fitness-bundle-v1.2.0-linux-arm64.tar", flaky)
+			if err != nil || !strings.Contains(out, "attested all 2 published archives") {
+				t.Errorf("run = %v with %q, want both archives verified", err, out)
+			}
+			if asked := strings.Count(calls, "/"+flaky+"\n"); asked != 2 {
+				t.Errorf("the run asked for %s %d times, want once more after the failure", flaky, asked)
+			}
+		}},
+		{"one bad archive among many", func(t *testing.T) {
+			t.Parallel()
+			var archives []string
+			for i := range 40 {
+				archives = append(archives, fmt.Sprintf("fitness-check-gofmt-v1.%d.0-linux-arm64.tar", i))
+			}
+			bad := archives[17]
+			badArchiveFails(t, "FAKE_UNATTESTED="+bad, "release workflow attested published "+bad, 1, archives)
+			badArchiveFails(t, "FAKE_MISSING="+bad, "cannot download published "+bad, 1, archives)
+			// xargs stops at a killed worker, so the archives after it go unverified and are named too.
+			badArchiveFails(t, "FAKE_CRASH="+bad, "not verified: "+bad+"\n", 40, archives)
 		}},
 		{"a published bundle GitHub cannot prove", func(t *testing.T) {
 			t.Parallel()

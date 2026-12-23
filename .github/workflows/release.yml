@@ -153,6 +153,7 @@ jobs:
     needs: [plan, publish, finish]
     if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.plan.outputs.tags != '[]' || needs.finish.outputs.bundle != '') }}
     runs-on: ubuntu-24.04-arm
+    # For a release of every check, 716 archives, signing took 20 seconds here and verifying took up to 212 seconds on a Mac.
     timeout-minutes: 10
     permissions:
       attestations: write
