@@ -114,7 +114,7 @@ func bulletAcceptances(p *problems, groups [][]item) []IDLine {
 		p.add(top.n, "this is the bullet acceptance form, which `requirements` no longer reads; "+
 			"number each acceptance and write its GIVEN, WHEN and THEN items in caps, as "+NumberedForm()+" shows")
 		if !top.numbered && acceptID.MatchString(top.text) {
-			out = append(out, IDLine{ID: top.text, Line: top.n, Steps: bulletSteps(top.text, g[1:])})
+			out = append(out, IDLine{ID: top.text, Line: top.n, Steps: bulletSteps(top.text, g[1:]), Whens: whens(top.text, g)})
 		}
 	}
 	return out

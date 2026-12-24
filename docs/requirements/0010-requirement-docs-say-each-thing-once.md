@@ -25,3 +25,9 @@ requirement docs
          1. THEN its package doc holds the template
          2. THEN the template parses as a requirement doc with no error
          3. THEN the link names today's checks repo with no setting
+3. Each WHEN has one number
+   1. GIVEN Developer has an acceptance whose GIVENs share their WHENs
+   2. GIVEN Developer has another whose GIVENs each hold their own
+      1. WHEN the requirements parser numbers its WHENs
+         1. THEN they count from 1 through the whole acceptance
+         2. THEN each keeps its line with its words
