@@ -1,4 +1,5 @@
 {
+  "agentAccounts": ["json-claude-bot"],
   "architecture": {
     "componentFolders": [
       "internal"
