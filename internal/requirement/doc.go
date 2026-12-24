@@ -55,6 +55,9 @@ type IDLine struct {
 	Given     string
 	GivenLine int
 	Steps     []Step
+	// Whens is every WHEN of the acceptance, numbered from 1 through all its
+	// GIVENs, with its line and words. A malformed acceptance keeps it.
+	Whens []Step
 }
 
 // Step is one When and its Then. A numbered step has an ID such as

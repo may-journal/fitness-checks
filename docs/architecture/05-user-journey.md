@@ -40,7 +40,7 @@ flowchart TB
     dev((1 Developer or agent)):::persona
 
     subgraph get["Get the checks"]
-        %% journey-nodes:start 0001 0002 0009 0013 0014 0015 0016 0018 0019 0020
+        %% journey-nodes:start 0001 0002 0009 0013 0014 0015 0016 0018 0019 0020 0021
         req0001[(2 Checks Release And Install On Their Own<br/>Req 0001)]:::system
         req0002[(3 Checks Run Only Where They Apply<br/>Req 0002)]:::system
         req0009[(5 Releases Wake The Org Rerun<br/>Req 0009)]:::system
@@ -51,6 +51,7 @@ flowchart TB
         req0018[(13 Releases Publish One Bundle<br/>Req 0018)]:::system
         req0019[(14 The Local Profile Runs Apart<br/>Req 0019)]:::system
         req0020[(15 Findings Sit On Their Line<br/>Req 0020)]:::system
+        req0021[(16 Base Comparisons Stay Cheap<br/>Req 0021)]:::system
         %% journey-nodes:end
     end
 
@@ -63,7 +64,7 @@ flowchart TB
         %% journey-nodes:end
     end
 
-    red[16 Finding names the file, the line and the fix<br/>Req 0002, 0008, 0020]:::blocked
+    red[17 Finding names the file, the line and the fix<br/>Req 0002, 0008, 0020]:::blocked
 
     dev -->|A| req0001
     req0001 --> req0002
@@ -75,6 +76,7 @@ flowchart TB
     req0016 --> req0018
     req0018 --> req0019
     req0019 --> req0020
+    req0020 --> req0021
     req0009 -->|B| judge
     judge --> red
     red -->|C| req0002
@@ -109,7 +111,8 @@ Numbers match the callout table. System context: [01-system-context.md](01-syste
 | 13  | Each release publishes every check as one bundle.  | System    | Fitness downloads one file for every check, not one per check.         |
 | 14  | A universal run skips the local profile.           | System    | An adopter runs the universal checks alone.                            |
 | 15  | A finding sits on the line its check knows.        | System    | A person reads the problem inline in the pull request.                 |
-| 16  | A red row in the results table.                    | Finding   | Each finding says where it is and what to change.                      |
+| 16  | A base comparison costs the same for many docs.     | System    | A new doc never slows a check that reads the base branch.              |
+| 17  | A red row in the results table.                    | Finding   | Each finding says where it is and what to change.                      |
 | A   | Run `fitness`, a hook or one check in any repo.    | Connector | The engine installs the latest release first.                          |
 | B   | Every check that fits the change runs.             | Connector | A check that does not fit passes with zero files.                      |
 | C   | Fix the code, not the check, and rerun.            | Connector | The check measures the real code, so the code changes.                 |

@@ -1,8 +1,9 @@
 // Package storybook judges the swift-storybook-requirements check. Every
-// Storybook page a Swift app declares is named by the acceptance it shows,
-// and every acceptance has a page. A page is a `#Preview` or a `BookPage`.
-// It judges only a repo that uses Storybook: one whose Swift code imports a
-// Storybook module.
+// Storybook page a Swift app declares is named by the acceptance or the WHEN
+// it shows. Every acceptance has one page, or one for each of its WHENs.
+//
+// A page is a `#Preview` or a `BookPage`. The check judges only a repo that
+// uses Storybook: one whose Swift code imports a Storybook module.
 package storybook
 
 import (
@@ -34,9 +35,9 @@ var (
 	// pageName is a name that starts with one acceptance ID, alone or
 	// followed by a space and a label.
 	pageName = regexp.MustCompile(`^([0-9]{4}\.[0-9]+)(?: \S.*)?$`)
-	// stepPage is a name that starts with a chained step such as 0003.6.2,
-	// capturing the step and its acceptance.
-	stepPage = regexp.MustCompile(`^(([0-9]{4}\.[0-9]+)\.[0-9]+)(?: \S.*)?$`)
+	// nestedName is a name that starts with a WHEN's ID such as 0003.6.2,
+	// capturing that ID and its acceptance's.
+	nestedName = regexp.MustCompile(`^(([0-9]{4}\.[0-9]+)\.[0-9]+)(?: \S.*)?$`)
 	// idLike is a leading run that looks like an ID, which a suggested name
 	// drops before its label.
 	idLike = regexp.MustCompile(`^[0-9.:\s-]+`)
@@ -58,6 +59,8 @@ type page struct {
 	name string
 	// kind says how the page is named.
 	kind nameKind
+	// body is the page's code after its keyword, white space aside.
+	body string
 }
 
 // nameKind says how a page is named.
@@ -83,71 +86,66 @@ func Run(root string, maxPages int) (checkkit.Result, error) {
 	if len(docs) == 0 || len(files) == 0 {
 		return checkkit.Pass(0), nil
 	}
-	pages, uses, err := readPages(root, files)
+	read, uses, err := readPages(root, files)
 	if err != nil {
 		return checkkit.Pass(0), err
 	}
 	if !uses {
 		return checkkit.Info(len(files), NoStorybook), nil
 	}
-	return verdict(len(files), judgePackages(root, roots, docs, files, pages, maxPages)), nil
+	stale, notes := staleNumbers(root, roots, docs, read)
+	res := verdict(len(files), append(judgePackages(root, roots, docs, files, read, maxPages), stale...))
+	res.Info = append(res.Info, notes...)
+	return res, nil
 }
 
 // judgePackages judges each package root's pages against its own docs. A
 // package needs docs and Swift files of its own, and the repo root only
 // docs, as before.
-func judgePackages(root string, roots, docs, files []string, pages []page, maxPages int) []string {
+func judgePackages(root string, roots, docs, files []string, read declared, maxPages int) []string {
 	var findings []string
 	for _, r := range roots {
 		own := packages.Owned(roots, r, docs)
 		if len(own) > 0 && (r == packages.Root || len(packages.Owned(roots, r, files)) > 0) {
-			findings = append(findings, judgeAgainst(root, own, ownedPages(roots, r, pages), maxPages)...)
+			findings = append(findings, judgeAgainst(root, own, read.owned(roots, r), maxPages)...)
 		}
 	}
 	return findings
 }
 
-// ownedPages keeps the pages declared in files that package root r owns.
-func ownedPages(roots []string, r string, pages []page) []page {
-	var out []page
-	for _, p := range pages {
-		if packages.Of(roots, p.file) == r {
-			out = append(out, p)
-		}
-	}
-	return out
-}
-
 // judgeAgainst judges pages against the acceptances the docs define, then
-// each acceptance no page names. A doc it cannot read is a finding too.
-func judgeAgainst(root string, docs []string, pages []page, maxPages int) []string {
+// each acceptance no page names, then each page's branch IDs. A doc it cannot
+// read is a finding too.
+func judgeAgainst(root string, docs []string, read declared, maxPages int) []string {
 	loaded, _, skipped := requirement.Load(root, docs)
-	findings := append(skipped, judge(pages, acceptances(loaded), maxPages)...)
-	return append(findings, missingPages(loaded, pages)...)
+	findings := append(skipped, judge(read.pages, acceptances(loaded), whenIDs(loaded), maxPages)...)
+	findings = append(findings, missingPages(loaded, read.pages)...)
+	return append(findings, judgeBranches(loaded, read)...)
 }
 
-// missingPages returns a finding at each acceptance that no page's literal
-// name starts with, where its doc declares it.
+// missingPages returns a finding at each acceptance or WHEN that lacks its
+// page, where its doc declares it.
 func missingPages(docs []requirement.Document, pages []page) []string {
 	shown := shownIDs(pages)
 	var out []string
 	for _, d := range docs {
 		for _, a := range d.Acceptances {
-			if !shown[a.ID] {
-				out = append(out, fmt.Sprintf("%s:%d - acceptance %s has no Storybook page; add one named %q", d.Path, a.Line, a.ID, a.ID+" <label>"))
-			}
+			out = append(out, missingFrom(d.Path, a, shown)...)
 		}
 	}
 	return out
 }
 
-// shownIDs is the set of acceptance IDs that page literal names start with.
+// shownIDs is the set of IDs that page literal names start with. A nested
+// page adds its acceptance's ID under nestedKey.
 func shownIDs(pages []page) map[string]bool {
 	shown := map[string]bool{}
 	for _, p := range pages {
-		if m := pageName.FindStringSubmatch(p.name); p.kind == literal && m != nil {
-			shown[m[1]] = true
+		if p.kind != literal {
+			continue
 		}
+		shown[shownID(p.name)] = true
+		shown[nestedKey(parentID(p.name))] = true
 	}
 	return shown
 }
@@ -172,26 +170,26 @@ func acceptances(docs []requirement.Document) []string {
 	return ids
 }
 
-// readPages reads the pages each Swift file declares, in file order. It also
-// says whether any file imports Storybook, as an app with no pages does.
-func readPages(root string, files []string) ([]page, bool, error) {
-	var pages []page
+// readPages reads the pages and branches each Swift file declares, in file
+// order. It also says whether any file imports Storybook, as an app with no pages does.
+func readPages(root string, files []string) (declared, bool, error) {
+	var all declared
 	uses := false
 	for _, file := range files {
 		src, err := comments.CodeFile(root, file)
 		if err != nil {
-			return nil, false, err
+			return declared{}, false, err
 		}
-		filed, imports := filePages(file, string(src))
-		pages = append(pages, filed...)
+		filed, imports := fileDeclares(file, string(src))
+		all = all.with(filed)
 		uses = uses || imports
 	}
-	return pages, uses, nil
+	return all, uses, nil
 }
 
-// filePages returns the pages one file declares, and whether it imports
-// Storybook. It skips comments and strings, which its code view blanks.
-func filePages(file, src string) ([]page, bool) {
+// fileDeclares returns the pages and branches one file declares, and whether
+// it imports Storybook. It skips comments and strings, which its code view blanks.
+func fileDeclares(file, src string) (declared, bool) {
 	code, literals := swift.Literals(src)
 	starts := map[int]swift.Literal{}
 	for _, lit := range literals {
@@ -205,9 +203,13 @@ func filePages(file, src string) ([]page, bool) {
 		} else {
 			p.name, p.kind = titleName(src, code, m[1], starts)
 		}
+		from := m[0] + len(strings.TrimSuffix(code[m[0]:m[1]], "("))
+		p.body = squash(src[from:callEnd(code, from)])
 		pages = append(pages, p)
 	}
-	return pages, storybookImport.MatchString(code) || bookPage.MatchString(code)
+	read := declared{pages: pages}
+	read.groups, read.branches = branchCalls(file, src, code, starts)
+	return read, storybookImport.MatchString(code) || bookPage.MatchString(code)
 }
 
 // previewName reads the literal a `#Preview` ending at i passes first, from
@@ -255,41 +257,38 @@ func named(lit swift.Literal) (string, nameKind) {
 }
 
 // judge returns a finding for each page with a wrong or repeated name, or
-// whose acceptance maxPages earlier pages already name.
-func judge(pages []page, ids []string, maxPages int) []string {
+// whose acceptance maxPages earlier pages already name. A page of a whole
+// acceptance beside nested pages is one too.
+func judge(pages []page, ids []string, whens map[string]bool, maxPages int) []string {
 	var out []string
 	shown := map[string][]page{}
 	for _, p := range pages {
-		id := acceptanceID(p.name)
-		if finding := cmp.Or(nameFinding(p, ids), repeatFinding(p, id, shown[id], maxPages)); finding != "" {
+		id := shownID(p.name)
+		if finding := cmp.Or(nameFinding(p, ids, whens), repeatFinding(p, id, shown[id], maxPages)); finding != "" {
 			out = append(out, p.at()+" - "+finding)
 			continue
 		}
 		shown[id] = append(shown[id], p)
 	}
-	return out
+	return append(out, mixedPages(ids, shown)...)
 }
 
-// repeatFinding is the finding for a page of acceptance id that repeats an
-// earlier name or follows maxPages earlier pages, or "".
+// repeatFinding is the finding for a page of id that repeats an earlier name
+// or follows its last allowed page, or "". A WHEN has one page at any setting.
 func repeatFinding(p page, id string, earlier []page, maxPages int) string {
 	for _, e := range earlier {
 		if e.name == p.name {
 			return fmt.Sprintf("page %q repeats the name of the page at %s; give each page its own label after the ID", p.name, e.at())
 		}
 	}
-	if len(earlier) >= maxPages {
-		return fmt.Sprintf("page %q repeats acceptance %s from %s; draw each variant as a labeled row on one page", p.name, id, earlier[0].from(p.file))
+	what := "acceptance"
+	if parentID(p.name) != "" {
+		what, maxPages = "WHEN", 1
 	}
-	return ""
-}
-
-// acceptanceID is the acceptance ID a page name starts with, or "".
-func acceptanceID(name string) string {
-	if m := pageName.FindStringSubmatch(name); m != nil {
-		return m[1]
+	if len(earlier) < maxPages {
+		return ""
 	}
-	return ""
+	return fmt.Sprintf("page %q repeats %s %s from %s; draw each variant as a labeled row on one page", p.name, what, id, earlier[0].from(p.file))
 }
 
 // from names where p is seen from a page in file: its line alone in the
@@ -302,12 +301,15 @@ func (p page) from(file string) string {
 }
 
 // nameFinding is a page's finding about its own name, or "".
-func nameFinding(p page, ids []string) string {
+func nameFinding(p page, ids []string, whens map[string]bool) string {
 	switch p.kind {
 	case unnamed:
 		return fmt.Sprintf("page has no name; name it by the acceptance it shows, such as #Preview(%q)", suggestion(ids, ""))
 	case computed:
 		return fmt.Sprintf("page name %s is not a plain literal; write the acceptance name, such as %q", p.name, suggestion(ids, ""))
+	}
+	if parentID(p.name) != "" {
+		return nestedFinding(p.name, ids, whens)
 	}
 	return idFinding(p.name, ids, suggestion(ids, p.name))
 }
@@ -315,15 +317,12 @@ func nameFinding(p page, ids []string) string {
 // idFinding is the finding for a name that does not start with a defined
 // acceptance ID, or "".
 func idFinding(name string, ids []string, example string) string {
-	if s := stepPage.FindStringSubmatch(name); s != nil && slices.Contains(ids, s[2]) {
-		return fmt.Sprintf("page %q names step %s; one page shows every step of an acceptance, so name it %q", name, s[1], s[2]+strings.TrimPrefix(name, s[1]))
-	}
 	m := pageName.FindStringSubmatch(name)
 	if m == nil {
 		return fmt.Sprintf("page %q does not start with an acceptance ID; name it such as %q", name, example)
 	}
 	if _, ok := slices.BinarySearch(ids, m[1]); !ok {
-		return fmt.Sprintf("page %q names %s, which no doc in %s defines; use an acceptance ID from those docs", name, m[1], strings.TrimSuffix(requirement.Dir, "/"))
+		return undefined(fmt.Sprintf("page %q", name), m[1])
 	}
 	return ""
 }
