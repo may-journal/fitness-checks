@@ -1,4 +1,5 @@
 {
+  "agentAccounts": ["json-claude-bot"],
   "architecture": {
     "componentFolders": [
       "internal"
@@ -107,6 +108,5 @@
     "allow": [
       "docs/write-a-check.md"
     ]
-  },
-  "agentAccounts": ["json-claude-bot"]
+  }
 }

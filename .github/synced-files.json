@@ -11,7 +11,7 @@
     ".github/PULL_REQUEST_TEMPLATE.md": "9807dccf8237043e5922d751e041075096858c36",
     ".github/fitness-setup.md": "b4a0b65c06face60a2383713cca97af8fd6fb4d7",
     ".github/workflows/engine-bump-approve.yml": "f76018eb004433e78d8a29747291629aca33d5eb",
-    ".github/workflows/org-pipeline.yml": "e3635f957e62237fdc5e222f2b786d8d9ca111de",
+    ".github/workflows/org-pipeline.yml": "870d1723c32544200f5de6317d6499bc9f5f9d90",
     ".github/workflows/sync-green.yml": "e7e1a5defe126771a1992df8fa94f51df257c896",
     "scripts/sync-green.sh": "eaa0c73bce7ad591703cbb2ccde590c4cc1f6bb6"
   },
