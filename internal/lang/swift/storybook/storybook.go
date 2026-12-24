@@ -59,6 +59,8 @@ type page struct {
 	name string
 	// kind says how the page is named.
 	kind nameKind
+	// body is the page's code after its keyword, white space aside.
+	body string
 }
 
 // nameKind says how a page is named.
@@ -84,47 +86,41 @@ func Run(root string, maxPages int) (checkkit.Result, error) {
 	if len(docs) == 0 || len(files) == 0 {
 		return checkkit.Pass(0), nil
 	}
-	pages, uses, err := readPages(root, files)
+	read, uses, err := readPages(root, files)
 	if err != nil {
 		return checkkit.Pass(0), err
 	}
 	if !uses {
 		return checkkit.Info(len(files), NoStorybook), nil
 	}
-	return verdict(len(files), judgePackages(root, roots, docs, files, pages, maxPages)), nil
+	stale, notes := staleNumbers(root, roots, docs, read)
+	res := verdict(len(files), append(judgePackages(root, roots, docs, files, read, maxPages), stale...))
+	res.Info = append(res.Info, notes...)
+	return res, nil
 }
 
 // judgePackages judges each package root's pages against its own docs. A
 // package needs docs and Swift files of its own, and the repo root only
 // docs, as before.
-func judgePackages(root string, roots, docs, files []string, pages []page, maxPages int) []string {
+func judgePackages(root string, roots, docs, files []string, read declared, maxPages int) []string {
 	var findings []string
 	for _, r := range roots {
 		own := packages.Owned(roots, r, docs)
 		if len(own) > 0 && (r == packages.Root || len(packages.Owned(roots, r, files)) > 0) {
-			findings = append(findings, judgeAgainst(root, own, ownedPages(roots, r, pages), maxPages)...)
+			findings = append(findings, judgeAgainst(root, own, read.owned(roots, r), maxPages)...)
 		}
 	}
 	return findings
 }
 
-// ownedPages keeps the pages declared in files that package root r owns.
-func ownedPages(roots []string, r string, pages []page) []page {
-	var out []page
-	for _, p := range pages {
-		if packages.Of(roots, p.file) == r {
-			out = append(out, p)
-		}
-	}
-	return out
-}
-
 // judgeAgainst judges pages against the acceptances the docs define, then
-// each acceptance no page names. A doc it cannot read is a finding too.
-func judgeAgainst(root string, docs []string, pages []page, maxPages int) []string {
+// each acceptance no page names, then each page's branch IDs. A doc it cannot
+// read is a finding too.
+func judgeAgainst(root string, docs []string, read declared, maxPages int) []string {
 	loaded, _, skipped := requirement.Load(root, docs)
-	findings := append(skipped, judge(pages, acceptances(loaded), whenIDs(loaded), maxPages)...)
-	return append(findings, missingPages(loaded, pages)...)
+	findings := append(skipped, judge(read.pages, acceptances(loaded), whenIDs(loaded), maxPages)...)
+	findings = append(findings, missingPages(loaded, read.pages)...)
+	return append(findings, judgeBranches(loaded, read)...)
 }
 
 // missingPages returns a finding at each acceptance or WHEN that lacks its
@@ -174,26 +170,26 @@ func acceptances(docs []requirement.Document) []string {
 	return ids
 }
 
-// readPages reads the pages each Swift file declares, in file order. It also
-// says whether any file imports Storybook, as an app with no pages does.
-func readPages(root string, files []string) ([]page, bool, error) {
-	var pages []page
+// readPages reads the pages and branches each Swift file declares, in file
+// order. It also says whether any file imports Storybook, as an app with no pages does.
+func readPages(root string, files []string) (declared, bool, error) {
+	var all declared
 	uses := false
 	for _, file := range files {
 		src, err := comments.CodeFile(root, file)
 		if err != nil {
-			return nil, false, err
+			return declared{}, false, err
 		}
-		filed, imports := filePages(file, string(src))
-		pages = append(pages, filed...)
+		filed, imports := fileDeclares(file, string(src))
+		all = all.with(filed)
 		uses = uses || imports
 	}
-	return pages, uses, nil
+	return all, uses, nil
 }
 
-// filePages returns the pages one file declares, and whether it imports
-// Storybook. It skips comments and strings, which its code view blanks.
-func filePages(file, src string) ([]page, bool) {
+// fileDeclares returns the pages and branches one file declares, and whether
+// it imports Storybook. It skips comments and strings, which its code view blanks.
+func fileDeclares(file, src string) (declared, bool) {
 	code, literals := swift.Literals(src)
 	starts := map[int]swift.Literal{}
 	for _, lit := range literals {
@@ -207,9 +203,13 @@ func filePages(file, src string) ([]page, bool) {
 		} else {
 			p.name, p.kind = titleName(src, code, m[1], starts)
 		}
+		from := m[0] + len(strings.TrimSuffix(code[m[0]:m[1]], "("))
+		p.body = squash(src[from:callEnd(code, from)])
 		pages = append(pages, p)
 	}
-	return pages, storybookImport.MatchString(code) || bookPage.MatchString(code)
+	read := declared{pages: pages}
+	read.groups, read.branches = branchCalls(file, src, code, starts)
+	return read, storybookImport.MatchString(code) || bookPage.MatchString(code)
 }
 
 // previewName reads the literal a `#Preview` ending at i passes first, from
@@ -322,7 +322,7 @@ func idFinding(name string, ids []string, example string) string {
 		return fmt.Sprintf("page %q does not start with an acceptance ID; name it such as %q", name, example)
 	}
 	if _, ok := slices.BinarySearch(ids, m[1]); !ok {
-		return undefined(name, m[1])
+		return undefined(fmt.Sprintf("page %q", name), m[1])
 	}
 	return ""
 }
