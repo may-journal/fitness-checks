@@ -35,3 +35,9 @@ changed requirement tests and docs
    1. GIVEN Developer has a changed requirement test with its doc
       1. WHEN the doc changes outside its acceptances
          1. THEN the test still needs a changed acceptance
+3. Reading words from the String Catalog needs no doc
+   1. GIVEN Developer has a Swift test that types words the String Catalog holds
+      1. WHEN the test swaps those words for their reference
+         1. THEN the swap needs no doc
+      2. WHEN the test changes anything else beside the swap
+         1. THEN it still needs its doc

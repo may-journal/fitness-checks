@@ -306,3 +306,25 @@ func Test0006_2(t *testing.T) {
 		acceptance.Sees(t, out, code, 0)
 	})
 }
+
+func Test0006_3(t *testing.T) {
+	t.Parallel()
+	t.Run("0006.3.1 a Swift test that only swaps typed words for their catalog reference needs no doc", func(t *testing.T) {
+		t.Parallel()
+		out, code := stagedRun(t, catalogRepo(), swapped)
+		acceptance.Sees(t, out, code, 0)
+		out, code = prRun(t, catalogRepo(), swapped, "test(adder): read words from the catalog")
+		acceptance.Sees(t, out, code, 0)
+	})
+	t.Run("0006.3.2 a Swift test with any other change beside the swap still needs its doc", func(t *testing.T) {
+		t.Parallel()
+		unpaired := swiftTest + " changed without its requirement doc " + acceptance.PairedDoc + "; change both together"
+		for _, lines := range notOnlySwaps {
+			out, code := stagedRun(t, catalogRepo(), map[string]string{swiftTest: pressing(lines...)})
+			acceptance.Sees(t, out, code, 1, unpaired)
+		}
+		plain := acceptance.With(catalogRepo(), map[string]string{".fitnessrc.json": "{}\n"})
+		out, code := stagedRun(t, plain, swapped)
+		acceptance.Sees(t, out, code, 1, unpaired)
+	})
+}
