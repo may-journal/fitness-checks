@@ -19,3 +19,7 @@ edits a check asks for
       1. WHEN Developer swaps the words for the reference the failure names
          1. THEN the test passes
          2. THEN no check asks for a doc change
+2. Tests that share a repeated text pass
+   1. GIVEN Developer has Swift tests that fail for typing one text three times
+      1. WHEN Developer swaps the text for a shared constant
+         1. THEN the tests pass with no doc change

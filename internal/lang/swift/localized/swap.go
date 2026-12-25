@@ -10,40 +10,48 @@ import (
 	"github.com/may-journal/fitness-runner/go/pkg/walkfs"
 )
 
-// Swaps recognizes the edit localized-text asks a test for: a catalog
-// entry's words replaced by a reference to that catalog.
+// Swaps recognizes the edits localized-text and repeated-string-literals ask
+// a test for. Typed words become a reference to their catalog entry, or to a
+// constant holding the same text.
 type Swaps struct {
 	known entries
 	// reference matches an entry read through the repo's reference type.
 	reference string
+	constants constants
 }
 
 // memberCall matches an entry's name, with the arguments of a call that
 // holds no other call.
 const memberCall = `(?:\.\w+)+(?:\([^()]*\))?`
 
-// ReadSwaps reads root's catalogs and reference. Without a catalog or a
-// named reference, no edit is such a swap.
+// ReadSwaps reads root's constants, and its catalogs when the repo names a
+// reference to them.
 func ReadSwaps(root string) (Swaps, error) {
-	file, err := section.Load(root)
-	if err != nil || file == nil {
+	held, err := readConstants(root)
+	if err != nil {
 		return Swaps{}, err
 	}
-	name := strings.TrimSpace(file.LocalizedText.Reference)
-	if name == "" {
-		return Swaps{}, nil
+	name, err := catalogReference(root)
+	if err != nil || name == "" {
+		return Swaps{constants: held}, err
 	}
 	known, err := readCatalogs(root, walkfs.FilesByExt(root, catalogExt))
-	return Swaps{known, regexp.QuoteMeta(name) + memberCall}, err
+	return Swaps{known, regexp.QuoteMeta(name) + memberCall, held}, err
+}
+
+// catalogReference is the reference type the repo names, or "".
+func catalogReference(root string) (string, error) {
+	file, err := section.Load(root)
+	if err != nil || file == nil {
+		return "", err
+	}
+	return strings.TrimSpace(file.LocalizedText.Reference), nil
 }
 
 // Only reports whether after is before with nothing else changed than
-// catalog words swapped for references, comments, and spacing outside
+// typed words swapped for references, comments, and spacing outside
 // literals.
 func (s Swaps) Only(before, after string) bool {
-	if len(s.known) == 0 {
-		return false
-	}
 	var allowed, now strings.Builder
 	for _, p := range parts(before) {
 		allowed.WriteString(s.allowed(p))
@@ -61,11 +69,14 @@ type part struct{ source, text string }
 
 // allowed is the pattern of what part p may become.
 func (s Swaps) allowed(p part) string {
-	same := regexp.QuoteMeta(p.source)
+	forms := []string{regexp.QuoteMeta(p.source)}
 	if _, ok := s.known[p.text]; ok {
-		return `(?:` + same + `|` + s.reference + `)`
+		forms = append(forms, s.reference)
 	}
-	return same
+	if names := s.constants[p.source]; len(names) > 0 {
+		forms = append(forms, `(?:\w*\.)*(?:`+strings.Join(names, `|`)+`)`)
+	}
+	return `(?:` + strings.Join(forms, `|`) + `)`
 }
 
 // parts splits src into code and literals, in order. Comments go first,

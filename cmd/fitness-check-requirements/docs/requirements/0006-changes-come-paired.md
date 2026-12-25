@@ -41,3 +41,9 @@ changed requirement tests and docs
          1. THEN the swap needs no doc
       2. WHEN the test changes anything else beside the swap
          1. THEN it still needs its doc
+4. Sharing a repeated text needs no doc
+   1. GIVEN Developer has Swift tests that type the same text
+      1. WHEN a test swaps the text for a constant that holds it
+         1. THEN the shared text needs no doc
+      2. WHEN the constant holds another text
+         1. THEN the test still needs its doc

@@ -10,9 +10,9 @@ import (
 	"github.com/may-journal/fitness-runner/go/pkg/lang/swift"
 )
 
-// withoutSwaps drops each changed Swift test that only reads words from the
-// String Catalog it typed at base. What it proves stays the same, and
-// localized-text asks for that edit.
+// withoutSwaps drops each changed Swift test that only refers to words it
+// typed at base. What it proves stays the same, and localized-text and
+// repeated-string-literals ask for that edit.
 func (p pairs) withoutSwaps(root, base string, changed []string) ([]string, error) {
 	var objects []string
 	for _, f := range changed {
