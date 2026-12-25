@@ -2,7 +2,7 @@
 
 ## Why
 
-I see a string that my JavaScript or TypeScript repeats three times, so I can share it as a constant.
+I see a string that my JavaScript, TypeScript or Swift repeats three times, so I can share it as a constant.
 
 ## Measurement
 
@@ -10,12 +10,12 @@ repos whose strings repeat fewer than three times
 
 -
 
-repos with JavaScript or TypeScript sources
+repos with JavaScript, TypeScript or Swift sources
 
 ## Requirements
 
 1. A string used three times fails
-   1. GIVEN Developer has JavaScript or TypeScript sources
+   1. GIVEN Developer has JavaScript or TypeScript or Swift sources
       1. WHEN a value appears three times across files
          1. THEN `repeated-string-literals` fails with one error for the value
          2. THEN it lists each location
@@ -34,7 +34,7 @@ repos with JavaScript or TypeScript sources
       7. WHEN the repo has no source files
          1. THEN it passes with zero files
 2. Spellings with no shared constant pass
-   1. GIVEN Developer has module specifiers or buffer encodings or `typeof` results or template literals or regexes or comments
+   1. GIVEN Developer has module specifiers or buffer encodings or `typeof` results or template literals or regexes or comments or catalog arguments
       1. WHEN the same text repeats three times
          1. THEN it passes
 3. A repo allows a value
@@ -48,3 +48,7 @@ repos with JavaScript or TypeScript sources
       1. WHEN a file it never reads changes
          1. THEN its patterns leave that file out
          2. THEN it requires no whole repo
+5. Swift counts like any source
+   1. GIVEN Developer has Swift views with tests
+      1. WHEN they type the same words three times
+         1. THEN it fails listing each view or test

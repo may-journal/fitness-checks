@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -13,6 +14,7 @@ import (
 	"github.com/may-journal/fitness-runner/go/pkg/comments"
 	"github.com/may-journal/fitness-runner/go/pkg/conf"
 	"github.com/may-journal/fitness-runner/go/pkg/lang/node"
+	"github.com/may-journal/fitness-runner/go/pkg/lang/swift"
 	"github.com/may-journal/fitness-runner/go/pkg/par"
 	"github.com/may-journal/fitness-runner/go/pkg/walkfs"
 )
@@ -63,6 +65,9 @@ var idiomaticValues = map[string]bool{
 	"use strict": true,
 }
 
+// sourceExts end the files this check reads.
+var sourceExts = append(slices.Clone(node.SourceExts), swift.Ext)
+
 // moduleWords are words that, immediately before a string, mark it a module
 // specifier to skip (import/require/from).
 var moduleWords = map[string]bool{"from": true, "import": true, "require": true}
@@ -72,7 +77,7 @@ func main() {
 		Describe: checkkit.Describe{
 			Name:  name,
 			Scope: checkkit.ScopeFiles,
-			Files: match.Any(match.Exts(node.SourceExts...), match.Base(conf.FileName)),
+			Files: match.Any(match.Exts(sourceExts...), match.Base(conf.FileName)),
 		},
 		Run: run,
 	})
@@ -111,13 +116,17 @@ func scanFile(root, file string) scanRead {
 	if err != nil {
 		return scanRead{skipped: walkfs.Unreadable(file, err)}
 	}
-	return scanRead{scanned: scannedFile{file: file, literals: scanStringLiterals(string(content))}}
+	scan := scanStringLiterals
+	if strings.HasSuffix(file, swift.Ext) {
+		scan = scanSwiftLiterals
+	}
+	return scanRead{scanned: scannedFile{file: file, literals: scan(string(content))}}
 }
 
 // findSourceFiles returns sorted relative paths of every tracked
-// TypeScript and JavaScript source file.
+// TypeScript, JavaScript and Swift source file.
 func findSourceFiles(root string) []string {
-	return walkfs.FilesByExt(root, node.SourceExts...)
+	return walkfs.FilesByExt(root, sourceExts...)
 }
 
 // allowedValues returns the exact values allowed via .fitnessrc.json

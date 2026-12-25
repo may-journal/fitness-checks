@@ -96,6 +96,12 @@ func Test0001_2(t *testing.T) {
 		"// 'status' 'status' 'status'\n"
 	out, code = repeated(t, map[string]string{"src/a.ts": src})
 	acceptance.Sees(t, out, code, 0, "All 1 checks passed")
+	label := "String(localized: \"noun.day\", defaultValue: \"Day\", comment: \"One day\")\n"
+	src = "let a = " + label + "let b = " + label + "let c = " + label +
+		"let d = \"\\(n) events\"\nlet e = \"\\(n) events\"\nlet f = \"\\(n) events\"\n" +
+		"// \"status\" \"status\" \"status\"\n"
+	out, code = repeated(t, map[string]string{"App/Words.swift": src})
+	acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 }
 
 func Test0001_3(t *testing.T) {
@@ -122,4 +128,14 @@ func Test0001_3(t *testing.T) {
 func Test0001_4(t *testing.T) {
 	t.Parallel()
 	acceptance.ReadsOnly(t, "repeated-string-literals", "web/app.ts", "README.md")
+	acceptance.ReadsOnly(t, "repeated-string-literals", "App/Bar.swift", "App/Words.xcstrings")
+}
+
+func Test0001_5(t *testing.T) {
+	t.Parallel()
+	out, code := repeated(t, map[string]string{
+		"App/Bar.swift":        "let bar = Button(\"Cancel\")\n",
+		"Tests/BarTests.swift": "let a = find(\"Cancel\")\nlet b = find(\"Cancel\")\n",
+	})
+	acceptance.Sees(t, out, code, 1, `"Cancel" appears 3 times (App/Bar.swift:1, Tests/BarTests.swift:1, Tests/BarTests.swift:2)`)
 }
