@@ -158,10 +158,11 @@ func pairErrors(root string, roots, docPaths, testFiles []string, tests []reqTes
 	base := gitx.ScopeBase(root)
 	p := newPairs(roots, docPaths, testFiles, tests, changed)
 	changed, err := p.withoutCommentOnly(root, base, changed)
+	changed, swapErr := p.withoutSwaps(root, base, changed)
 	same, reformatErr := reformats(root, roots, base, changed)
 	errs := p.judge(changed, same, fixedAtBase(root, base))
 	sort.Strings(errs)
-	return errs, errors.Join(err, reformatErr)
+	return errs, errors.Join(err, swapErr, reformatErr)
 }
 
 // withoutCommentOnly drops each changed test or doc whose code, comments

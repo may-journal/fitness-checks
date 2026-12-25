@@ -56,15 +56,16 @@ flowchart TB
     end
 
     subgraph judge["Keep the docs"]
-        %% journey-nodes:start 0008 0010 0012 0017
+        %% journey-nodes:start 0008 0010 0012 0017 0170
         req0008[(4 Check Docs Are Markdown<br/>Req 0008)]:::system
         req0010[(6 Requirement Docs Say Each Thing Once<br/>Req 0010)]:::system
         req0012[(7 Describe Answers Are Compared<br/>Req 0012)]:::system
         req0017[(12 Monorepo Packages Keep Their Own Architecture<br/>Req 0017)]:::system
+        req0170[(17 One Check's Fix Passes The Others<br/>Req 0170)]:::system
         %% journey-nodes:end
     end
 
-    red[17 Finding names the file, the line and the fix<br/>Req 0002, 0008, 0020]:::blocked
+    red[18 Finding names the file, the line and the fix<br/>Req 0002, 0008, 0020]:::blocked
 
     dev -->|A| req0001
     req0001 --> req0002
@@ -112,7 +113,8 @@ Numbers match the callout table. System context: [01-system-context.md](01-syste
 | 14  | A universal run skips the local profile.           | System    | An adopter runs the universal checks alone.                            |
 | 15  | A finding sits on the line its check knows.        | System    | A person reads the problem inline in the pull request.                 |
 | 16  | A base comparison costs the same for many docs.     | System    | A new doc never slows a check that reads the base branch.              |
-| 17  | A red row in the results table.                    | Finding   | Each finding says where it is and what to change.                      |
+| 17  | One check's fix passes the others.                 | System    | An edit one check asks for never fails another.                        |
+| 18  | A red row in the results table.                    | Finding   | Each finding says where it is and what to change.                      |
 | A   | Run `fitness`, a hook or one check in any repo.    | Connector | The engine installs the latest release first.                          |
 | B   | Every check that fits the change runs.             | Connector | A check that does not fit passes with zero files.                      |
 | C   | Fix the code, not the check, and rerun.            | Connector | The check measures the real code, so the code changes.                 |
