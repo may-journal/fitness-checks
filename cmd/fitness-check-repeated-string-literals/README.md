@@ -1,6 +1,6 @@
 # repeated-string-literals
 
-Fails a string literal that appears three or more times across the repo's JS and TS sources.
+Fails a string literal that appears three or more times across the repo's JS, TS and Swift sources.
 
 ## Behavior
 
