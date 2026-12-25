@@ -328,3 +328,30 @@ func Test0006_3(t *testing.T) {
 		acceptance.Sees(t, out, code, 1, unpaired)
 	})
 }
+
+func Test0006_4(t *testing.T) {
+	t.Parallel()
+	const names = "Tests/AdderTests/Names.swift"
+	given := acceptance.With(swiftRepo(), map[string]string{swiftTest: pressing(`open("Dinner")`, `see("6 PM, Dinner", "Dinner")`)})
+	shared := func(value string) map[string]string {
+		return map[string]string{
+			names:     "/// Names the tests share.\nenum Names {\n  static let dinner = \"" + value + "\"\n  static let line: String = \"6 PM, Dinner\"\n}\n",
+			swiftTest: pressing(`open(Names.dinner)`, `see(Names.line, Names.dinner)`),
+		}
+	}
+	t.Run("0006.4.1 a test that swaps a text for a constant holding it needs no doc", func(t *testing.T) {
+		t.Parallel()
+		out, code := stagedRun(t, given, shared("Dinner"))
+		acceptance.Sees(t, out, code, 0)
+		out, code = prRun(t, given, shared("Dinner"), "test(adder): share the names")
+		acceptance.Sees(t, out, code, 0)
+	})
+	t.Run("0006.4.2 a constant holding another text still needs the doc", func(t *testing.T) {
+		t.Parallel()
+		unpaired := swiftTest + " changed without its requirement doc " + acceptance.PairedDoc + "; change both together"
+		for _, other := range []string{"Lunch", "Dinner at home"} {
+			out, code := stagedRun(t, given, shared(other))
+			acceptance.Sees(t, out, code, 1, unpaired)
+		}
+	})
+}
