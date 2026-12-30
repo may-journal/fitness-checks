@@ -1,95 +1,44 @@
 #!/bin/sh
 # cspell:ignore ltrimstr rtrimstr slurpfile
-# Prints index.json, the format releaseIndex in cmd/fitness-check-agent-rules-enforced/github.go documents, from the published releases and their describe lines.
-# Usage: scripts/release-index.sh [releases.json [describes.json [published.json]]], files or PUBLISHED_INDEX standing in for GitHub.
+# Prints index.json, the format releaseIndex in cmd/fitness-check-agent-rules-enforced/github.go documents, from the published index and the bundle tags.
+# Usage: scripts/release-index.sh <published.json>, run where every bundle tag is; {} starts a new index.
 set -eu
 
+published="${1:?usage: scripts/release-index.sh <published.json>}"
+repository="${GITHUB_REPOSITORY:-may-journal/fitness-checks}"
+# An index nobody can read stops the run, since a new one would drop the check releases only it lists.
+jq -e 'type == "object"' "$published" > /dev/null || { echo "release-index: cannot read the published index $published" >&2; exit 1; }
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-repository="${GITHUB_REPOSITORY:-may-journal/fitness-checks}"
-releases="${1:-}"
-# Only a run without releases.json fetches the published index, so tests stay offline.
-fetch=""
-if [ -z "$releases" ]; then
-  fetch=1
-  releases="$work/releases.json"
-  gh api --paginate --slurp "repos/$repository/releases?per_page=100" | jq 'add' > "$releases"
-fi
 
-# The one rule for which versions the index lists: the newest of each major, the only one a major pin selects.
-# The index then grows with checks, not releases, and an older exact pin installs from its own tag.
-kept='def number: split(".") | map(tonumber);
-  def releases: [.[] | select((.draft | not) and (.prerelease | not)) | . as $release | .tag_name as $tag
-    | ($tag | capture("^fitness-check-(?<name>[a-z0-9-]+)-v(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)$")?)
-    | select(. != null) | . + {tag: $tag, release: $release}];
-  def kept: releases | group_by([.name, (.version | number | .[0])]) | map(max_by(.version | number));'
-
-# The one rule for which describe fields count.
-pick='def pick: {files, exclude, needs, requires} | with_entries(select(.value != null and .value != "" and .value != []));'
-
-describes="${2:-}"
-if [ -z "$describes" ]; then
-  describes="$work/describes.json"
-  # The published index already holds the fields of the versions it has seen.
-  published="${3:-${PUBLISHED_INDEX:-}}"
-  if [ -z "$published" ]; then
-    published="$work/published.json"
-    echo '{}' > "$published"
-    if [ -n "$fetch" ]; then
-      curl -fsSL --retry 3 -o "$published" "https://github.com/$repository/releases/download/fitness-check-index/index.json" 2> /dev/null || : > "$published"
-    fi
+# The index keeps the newest bundle of each major, the only one a major pin selects.
+git tag -l 'fitness-bundle-v*' --sort=v:refname | grep -E '^fitness-bundle-v[0-9]+\.[0-9]+\.[0-9]+$' |
+  awk -F '[v.]' '{ newest[$2] = $0 } END { for (major in newest) print newest[major] }' > "$work/tags"
+# Every repo installs from the bundle entry, so a checkout without the tags must not drop it.
+[ -s "$work/tags" ] || jq -e '.bundle == null' "$published" > /dev/null ||
+  { echo "release-index: this checkout has no bundle tag, but the published index lists a bundle" >&2; exit 1; }
+# Only a bundle the published index lacks is read from GitHub.
+while read -r tag; do
+  if jq -ce --arg version "${tag#fitness-bundle-v}" '.bundle.versions[$version] | select(. != null)' "$published"; then
+    continue
   fi
-  # A missing, empty or unreadable index means every version downloads; a version without fields does too.
-  { jq -c "$pick"' [.checks[]?.versions[]? | {key: .tag, value: pick} | select(.value | length > 0)] | from_entries' "$published" > "$work/known.json" 2> /dev/null && [ -s "$work/known.json" ]; } || echo '{}' > "$work/known.json"
-  jq -r --slurpfile known "$work/known.json" "$kept"' kept[] | .tag as $tag
-    | select($known[0] | has($tag) | not)
-    | .release.assets[]? | select(.name == $tag + ".describe.json") | "\($tag) \(.browser_download_url)"' "$releases" > "$work/assets"
-  # A loop fed from a file, not a pipe, so a failed download stops the script.
-  while read -r tag url; do
-    curl -fsSL --retry 3 -o "$work/describe.json" "$url"
-    jq -c --arg tag "$tag" '{($tag): .}' "$work/describe.json"
-  done < "$work/assets" > "$work/parts"
-  jq -s --slurpfile known "$work/known.json" '$known[0] + (add // {})' "$work/parts" > "$describes"
-fi
-
-# The "bundle" key keeps fitness-bundle-vX.Y.Z releases by the same newest-per-major rule.
-# Each version lists its check versions, and its url, sha256 and size per platform.
-bundle='def bundles: [.[] | select((.draft | not) and (.prerelease | not)) | . as $release | .tag_name as $tag
-    | ($tag | capture("^fitness-bundle-v(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)$")?)
-    | select(. != null) | . + {tag: $tag, release: $release}];
-  def kept_bundles: bundles | group_by(.version | number | .[0]) | map(max_by(.version | number));'
-# Only the kept bundle versions download their <tag>.checks.json, one per major.
-jq -r "$kept$bundle"' kept_bundles[] | .tag as $tag
-  | .release.assets[]? | select(.name == $tag + ".checks.json") | "\($tag) \(.browser_download_url)"' "$releases" > "$work/bundle-assets"
-while read -r tag url; do
+  gh api "repos/$repository/releases/tags/$tag" < /dev/null > "$work/release.json"
+  url="$(jq -er --arg name "$tag.checks.json" '.assets[] | select(.name == $name) | .browser_download_url' "$work/release.json")"
   curl -fsSL --retry 3 -o "$work/checks.json" "$url"
-  jq -c --arg tag "$tag" '{($tag): .checks}' "$work/checks.json"
-done < "$work/bundle-assets" > "$work/bundle-parts"
-jq -s 'add // {}' "$work/bundle-parts" > "$work/bundled.json"
+  jq -c --slurpfile held "$work/checks.json" '.tag_name as $tag | {tag: $tag, checks: $held[0].checks,
+    artifacts: ([.assets[] | select(.name | endswith(".tar"))
+      | {key: (.name | ltrimstr($tag + "-") | rtrimstr(".tar")),
+         value: {url: .browser_download_url, sha256: (.digest | ltrimstr("sha256:")), size}}] | from_entries)}' "$work/release.json"
+done < "$work/tags" > "$work/bundles"
 
-jq --arg repository "$repository" --slurpfile described "$describes" --slurpfile bundled "$work/bundled.json" "$kept$pick$bundle"'
-  def fields($tag): ($described[0][$tag] // {}) | pick;
-  def assets($tag; $suffix): [.assets[] | select(.name | endswith($suffix))
-    | {key: (.name | ltrimstr($tag + "-") | rtrimstr($suffix)),
-       value: {url: .browser_download_url, sha256: (.digest | ltrimstr("sha256:"))}}] | from_entries;
-  . as $input |
-  def artifacts($tag): assets($tag; ".tar") as $tar | assets($tag; ".tar.gz") as $gz
-    | $tar | with_entries(.value += (if $gz[.key] then {gz: $gz[.key]} else {} end));
-  [kept[] | . + {artifacts: (.tag as $tag | .release | artifacts($tag))}]
-  | group_by(.name)
-  | map(sort_by(.version | number) | {
-      key: .[0].name,
-      value: {
-        latest: .[-1].version,
-        majors: (map({key: (.version | split(".")[0]), value: .version}) | from_entries),
-        versions: (map({key: .version, value: ({tag, artifacts} + fields(.tag))}) | from_entries)}})
-  | {format: 1, repository: $repository, checks: from_entries}
-  | ($input | kept_bundles | sort_by(.version | number)) as $bundles
-  | if ($bundles | length) == 0 then . else . + {bundle: {
-      latest: $bundles[-1].version,
-      majors: ($bundles | map({key: (.version | split(".")[0]), value: .version}) | from_entries),
-      versions: ($bundles | map(.tag as $tag | {key: .version, value: {tag, checks: ($bundled[0][$tag] // {}),
-        artifacts: ([.release.assets[] | select(.name | endswith(".tar"))
-          | {key: (.name | ltrimstr($tag + "-") | rtrimstr(".tar")),
-             value: {url: .browser_download_url, sha256: (.digest | ltrimstr("sha256:")), size}}] | from_entries)}})
-        | from_entries)}} end' "$releases"
+# A check that released on its own keeps that entry. A newer one has only its name and version, since fitness installs it from a bundle.
+jq --arg repository "$repository" --slurpfile bundles "$work/bundles" '
+  def version: .tag | ltrimstr("fitness-bundle-v");
+  ($bundles | sort_by(version | split(".") | map(tonumber))) as $kept
+  | ([$kept[].checks | map_values({latest: ., majors: {}, versions: {}})] | add // {}) as $bundled
+  | {format: 1, repository: $repository,
+     checks: ($bundled + ((.checks // {}) | with_entries(select(.value.versions | length > 0))))}
+  | if ($kept | length) == 0 then . else . + {bundle: {
+      latest: ($kept[-1] | version),
+      majors: ($kept | map({key: (version | split(".")[0]), value: version}) | from_entries),
+      versions: ($kept | map({key: version, value: .}) | from_entries)}} end' "$published"

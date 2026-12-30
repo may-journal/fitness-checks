@@ -1,13 +1,15 @@
 #!/bin/sh
-# Proves a built bundle on this platform runs every check it holds, each matching its own release.
-# Usage: scripts/release-bundle-smoke.sh <tag> <out-dir>, after release-bundle-build.sh; gh reads each check release's describe line.
+# Proves a built bundle on this platform runs every check it holds, each describing itself like its own program at HEAD.
+# Usage: scripts/release-bundle-smoke.sh <tag> <out-dir>, after release-bundle-build.sh.
+# cspell:ignore trimpath buildvcs ldflags
 set -eu
 
 tag="${1:?usage: scripts/release-bundle-smoke.sh <tag> <out-dir>}"
 out="$(cd "${2:?usage: scripts/release-bundle-smoke.sh <tag> <out-dir>}" && pwd)"
+cd "$(git rev-parse --show-toplevel)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-mkdir -p "$work/unpacked" "$work/release" "$work/repo"
+mkdir -p "$work/unpacked" "$work/own" "$work/repo"
 tar -xf "$out/$tag-$(go env GOOS)-$(go env GOARCH).tar" -C "$work/unpacked"
 program="$work/unpacked/fitness-bundle"
 [ -x "$program" ] || { echo "release-bundle-smoke: $tag holds no fitness-bundle program" >&2; exit 1; }
@@ -15,28 +17,24 @@ program="$work/unpacked/fitness-bundle"
 git -C "$work/repo" init -q
 git -C "$work/repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m empty
 
-# The describe fields the release index copies are the ones that decide where a check runs.
-pick='{name, files, exclude, needs, requires} | with_entries(select(.value != null and .value != "" and .value != []))'
+jq -r '.checks | keys[]' "$out/$tag.checks.json" > "$work/checks"
+# One go build makes every check's own program, plus the one that judges a describe line as the engine would.
+sed 's|^|./cmd/fitness-check-|' "$work/checks" |
+  xargs go build -trimpath -buildvcs=false -ldflags="-s -w" -o "$work/own/" ./scripts/describe-patterns
+
 failed=0
-jq -r '.checks | to_entries[] | "\(.key) \(.value)"' "$out/$tag.checks.json" > "$work/checks"
-# A loop fed from a file, not a pipe, so a failed download stops the script.
-while read -r check version; do
-  own="fitness-check-$check-v$version"
-  # A release older than its describe line has none to compare, so the check only runs.
-  if gh release download "$own" --pattern "$own.describe.json" --dir "$work/release" --clobber < /dev/null; then
-    want="$(jq -cS "$pick" "$work/release/$own.describe.json")"
-    if line="$("$program" check "$check" --describe < /dev/null)"; then
-      got="$(printf '%s\n' "$line" | jq -cS "$pick")" || got="an unreadable line"
-    else
-      got="no describe line"
-    fi
-    if [ "$got" != "$want" ]; then
-      echo "release-bundle-smoke: $check describes $got in the bundle, but $want in $own" >&2
-      failed=1
-    fi
+while read -r check; do
+  want="$("$work/own/fitness-check-$check" --describe < /dev/null | jq -cS .)"
+  if line="$("$program" check "$check" --describe < /dev/null)"; then
+    got="$(printf '%s\n' "$line" | jq -cS .)" || got="an unreadable line"
   else
-    echo "release-bundle-smoke: $own has no describe line to compare"
+    got="no describe line"
   fi
+  if [ "$got" != "$want" ]; then
+    echo "release-bundle-smoke: $check describes $got in the bundle, but $want on its own" >&2
+    failed=1
+  fi
+  printf '%s\n' "$want" | "$work/own/describe-patterns" "$check" || failed=1
   code=0
   "$program" check "$check" --root "$work/repo" > "$work/result.json" 2> "$work/stderr" < /dev/null || code=$?
   if ! jq -e 'has("ok")' "$work/result.json" > /dev/null 2>&1; then
@@ -44,5 +42,5 @@ while read -r check version; do
     failed=1
   fi
 done < "$work/checks"
-[ "$failed" = 0 ] || { echo "release-bundle-smoke: $tag does not match its checks' releases" >&2; exit 1; }
+[ "$failed" = 0 ] || { echo "release-bundle-smoke: $tag does not match its checks" >&2; exit 1; }
 echo "release-bundle-smoke: $tag runs its $(wc -l < "$work/checks" | tr -d ' ') checks"

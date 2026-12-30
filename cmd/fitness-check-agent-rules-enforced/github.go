@@ -45,8 +45,8 @@ func (g *github) registered(name string) (bool, error) {
 }
 
 // releaseIndex is index.json, which the release fitness-check-index holds and
-// scripts/release-index.sh writes from the published releases. It looks like
-// this.
+// scripts/release-index.sh writes from the bundle tags. It looks like this,
+// with a bundle key fitness installs every check from.
 //
 //	{
 //	  "format": 1,
@@ -85,8 +85,8 @@ type releaseIndex struct {
 type indexCheck struct {
 	// Latest is the check's newest version.
 	Latest string `json:"latest"`
-	// Majors names each major's newest version. The major tag
-	// fitness-check-<name>-vN follows it, moved by scripts/release-major.sh.
+	// Majors names each major's newest version that released on its own. It is
+	// empty for a check only bundles ever held.
 	Majors map[string]string `json:"majors"`
 	// Versions holds only the versions Majors names, so an older exact pin
 	// installs from its own tag.
@@ -99,7 +99,7 @@ type indexVersion struct {
 	// Tag is the release that holds the version's artifacts.
 	Tag string `json:"tag"`
 	// Files, Exclude, Needs and Requires copy fitness-runner's checkkit.Describe
-	// from the <tag>.describe.json release asset. An engine fetches only the
+	// from the version's describe line. An engine fetches only the
 	// checks a run reaches, and every file reaches a version without them.
 	Files    json.RawMessage `json:"files"`
 	Exclude  json.RawMessage `json:"exclude"`

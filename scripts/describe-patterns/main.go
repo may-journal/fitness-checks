@@ -1,6 +1,6 @@
 // Command describe-patterns reads a check's --describe line on stdin, and
 // exits 1 when a pattern does not compile or a requirement is unknown.
-// scripts/release-build.sh runs it with the release tag as its one argument.
+// scripts/release-bundle-smoke.sh runs it with the check name as its one argument.
 package main
 
 import (
@@ -34,7 +34,7 @@ func validate() error {
 	return nil
 }
 
-// label names the release in a failure, or stdin when no tag was given.
+// label names the check in a failure, or stdin when no name was given.
 func label() string {
 	if len(os.Args) > 1 {
 		return os.Args[1]

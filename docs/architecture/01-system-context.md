@@ -45,7 +45,7 @@ Numbers on nodes and letters on arrows match the callout table.
 | --- | --------------------------------------------------------------------------- | ------------------------------------------------------- |
 | 1   | Runs `fitness`, git hooks, or a single check locally.                       | Primary operator; same bar as CI.                       |
 | 2   | Claude Code or another agent runs fitness before or after an edit.         | Agents share the same command and exit codes.           |
-| 3   | One Go program per check, built from this repo, released on its own line.   | A check change ships without an engine release.         |
+| 3   | One Go program per check, built from this repo, with its own version.        | A check change ships without an engine release.         |
 | 4   | The fitness-runner engine, which a repo installs beside the checks it uses. | The engine finds and starts each check program.         |
 | 5   | Any repo; each check passes clean where it does not apply.                  | Checks run in the consumer's working directory.         |
 | 6   | Commodity linters, formatters, test runners, and git.                       | Tool-wrapper checks run these and judge their output.   |

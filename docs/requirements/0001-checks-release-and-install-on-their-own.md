@@ -2,11 +2,11 @@
 
 ## Why
 
-I take one check's fix without the others. Each check builds, tests, releases and installs alone, small and listed in one index.
+I take one check's fix without the others. Each check builds and tests alone, with a version and notes of its own, and one index lists them all.
 
 ## Measurement
 
-Checks that build, test and release alone and appear in the release index
+Checks that build and test alone, carry their own version and appear in the release index
 
 -
 
@@ -40,23 +40,22 @@ Checks
       1. WHEN the release workflow plans releases
          1. THEN each changed check gets its commits' bump
          2. THEN no other check releases
-4. Archives ship per platform
-   1. GIVEN Developer tags one check
-      1. WHEN the release workflow builds that check
-         1. THEN it writes a stripped archive plus checksum per platform
-5. Major tags follow releases
-   1. GIVEN Developer has releases with moved or missing tags
-      1. WHEN the release workflow moves the major tags
-         1. THEN each points at its newest release
-         2. THEN a refused move fails
-6. The index lists new versions
-   1. GIVEN Developer has published or draft releases
+4. Removed in 2026.12.30.1711: bundles ship archives
+5. Removed in 2026.12.30.1711: major tags stopped
+6. The index lists every check
+   1. GIVEN Developer has a published index plus bundle tags
       1. WHEN the release workflow builds the release index
-         1. THEN it lists each published check's newest version per major
-         2. THEN each entry holds artifacts plus checksums plus describe fields
-         3. THEN it fetches only new versions
+         1. THEN it keeps the releases a check made on its own
+         2. THEN it names a check that only a bundle holds
+         3. THEN an index it cannot read stops the run
 7. Removed in 2026.12.07.0200: the binary size limit is gone
 8. READMEs name checks
    1. GIVEN Developer has each check's README
       1. WHEN a test reads it
          1. THEN it holds its name plus summary plus links
+9. Each check keeps its own version
+   1. GIVEN Developer has a commit that changes one check
+      1. WHEN the release workflow tags the changed checks
+         1. THEN its tag lists only its commits
+         2. THEN a first tag says so
+         3. THEN a failed plan tags nothing

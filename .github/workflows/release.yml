@@ -1,5 +1,5 @@
-# Releases the checks a push to main can alter, moves their major tags, publishes the bundle, refreshes the index and attests each archive.
-# Planning is scripts/release-plan.sh, and scripts/release-publish.sh builds and publishes one check per job.
+# Releases every check in one bundle when a push to main can alter one, then refreshes the index and attests the archives.
+# Checks publish no release of their own, so a release makes the same few API requests however many checks changed.
 name: Release
 on:
   push:
@@ -14,99 +14,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  plan:
+  # It plans from the tags, so a rerun finishes what an earlier run missed.
+  release:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 10
-    outputs:
-      tags: ${{ steps.plan.outputs.tags }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
-        with:
-          go-version-file: go.mod
-      - name: Plan the release tags
-        id: plan
-        run: scripts/step-output.sh tags scripts/release-plan.sh
-      - name: Report job outcome
-        if: ${{ always() }}
-        env:
-          TAGS: ${{ steps.plan.outputs.tags }}
-        run: printf '### Job %s (%s)\n\n%s\n' "$GITHUB_JOB" "${{ job.status }}" "$TAGS" >> "$GITHUB_STEP_SUMMARY"
-
-  publish:
-    needs: plan
-    if: ${{ needs.plan.outputs.tags != '[]' }}
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
-      contents: write
-    strategy:
-      fail-fast: false
-      matrix:
-        tag: ${{ fromJSON(needs.plan.outputs.tags) }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
-        with:
-          go-version-file: go.mod
-      - name: Build and publish the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ matrix.tag }}
-        run: scripts/release-publish.sh "$TAG"
-      # The attest job signs the archives this job built, not a copy it downloads.
-      - name: Keep the archives for the attest job
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: attest-${{ matrix.tag }}
-          path: |
-            out/release/${{ matrix.tag }}/*.tar
-            out/release/${{ matrix.tag }}/*.tar.gz
-          if-no-files-found: error
-          retention-days: 14
-      - name: Report job outcome
-        if: ${{ always() }}
-        env:
-          TAG: ${{ matrix.tag }}
-        run: printf '### %s (%s)\n' "$TAG" "${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
-
-  # Each check's major tag follows its newest release, and the index follows
-  # every release. It runs even when the push released nothing, so a rerun
-  # backfills what an earlier run missed.
-  finish:
-    needs: [plan, publish]
-    if: ${{ !cancelled() && needs.plan.result == 'success' }}
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 25
-    permissions:
-      contents: write
+      contents: read
     outputs:
       bundle: ${{ steps.bundle.outputs.tag }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
-        with:
-          go-version-file: go.mod
       - name: Mint the automation App token
         id: app-token
         uses: may-journal/fitness-runner/.github/actions/app-token@29ae9ec0427595bd7cf4c25a612c6818df408f6f # v1.94.1
         with:
           app-id: ${{ secrets.AUTOMATION_APP_ID }}
           private-key: ${{ secrets.AUTOMATION_APP_KEY }}
-      - name: Move the major tags
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: scripts/release-major.sh
-      # The bundle holds a release of every check, so a failed check release holds it back until a rerun.
+      # The App pushes the check tags, since the workflow's own token may not tag a commit that changes a workflow.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token }}
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+      - name: Tag each changed check
+        run: scripts/release-tag.sh
       - name: Plan the bundle
         id: bundle
-        if: ${{ needs.publish.result != 'failure' }}
         run: scripts/step-output.sh tag scripts/release-bundle-plan.sh
       - name: Build and publish the bundle
         if: ${{ steps.bundle.outputs.tag != '' }}
@@ -114,6 +48,7 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           TAG: ${{ steps.bundle.outputs.tag }}
         run: scripts/release-bundle-publish.sh "$TAG"
+      # The attest job signs the archives this job built, not a copy it downloads.
       - name: Keep the bundle archives for the attest job
         if: ${{ steps.bundle.outputs.tag != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -122,14 +57,37 @@ jobs:
           path: out/release/${{ steps.bundle.outputs.tag }}/*.tar
           if-no-files-found: error
           retention-days: 14
+      - name: Report job outcome
+        if: ${{ always() }}
+        env:
+          TAG: ${{ steps.bundle.outputs.tag }}
+        run: printf '### Job %s (%s)\n\n%s\n' "$GITHUB_JOB" "${{ job.status }}" "$TAG" >> "$GITHUB_STEP_SUMMARY"
+
+  # A job of its own, so rerunning it alone still announces the bundle the release job published.
+  finish:
+    needs: release
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Mint the automation App token
+        id: app-token
+        uses: may-journal/fitness-runner/.github/actions/app-token@29ae9ec0427595bd7cf4c25a612c6818df408f6f # v1.94.1
+        with:
+          app-id: ${{ secrets.AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.AUTOMATION_APP_KEY }}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
       - name: Publish the release index
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: scripts/release-index-publish.sh
-      # The org's .github repo reruns the fitness suite on open pull requests, since the new check changes what they must pass.
+      # The org's .github repo reruns the fitness suite on open pull requests, since the new checks change what they must pass.
       # A failed dispatch turns the run red, and a hand start there catches up.
       - name: Mint a token for the .github repo
-        if: ${{ needs.publish.result == 'success' && needs.plan.outputs.tags != '[]' }}
+        if: ${{ needs.release.outputs.bundle != '' }}
         id: dispatch-token
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
         with:
@@ -139,7 +97,7 @@ jobs:
           repositories: .github
           permission-contents: write
       - name: Announce the release
-        if: ${{ needs.publish.result == 'success' && needs.plan.outputs.tags != '[]' }}
+        if: ${{ needs.release.outputs.bundle != '' }}
         env:
           GH_TOKEN: ${{ steps.dispatch-token.outputs.token }}
         run: scripts/release-dispatch.sh
@@ -150,10 +108,9 @@ jobs:
   # Only this job may sign, and it fails the run unless GitHub proves each
   # archive the release built, read back from its release.
   attest:
-    needs: [plan, publish, finish]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.plan.outputs.tags != '[]' || needs.finish.outputs.bundle != '') }}
+    needs: release
+    if: ${{ needs.release.outputs.bundle != '' }}
     runs-on: ubuntu-24.04-arm
-    # For a release of every check, 716 archives, signing took 20 seconds here and verifying took up to 212 seconds on a Mac.
     timeout-minutes: 10
     permissions:
       attestations: write
@@ -166,19 +123,16 @@ jobs:
       - name: Gather the archives the release built
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: attest-*
-          merge-multiple: true
+          name: attest-${{ needs.release.outputs.bundle }}
           path: out/attest
-      - name: Attest each check and bundle archive
+      - name: Attest each bundle archive
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: |
-            out/attest/*.tar
-            out/attest/*.tar.gz
+          subject-path: out/attest/*.tar
       - name: Verify each published archive's attestation
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/release-verify-attested.sh out/attest/*.tar out/attest/*.tar.gz
+        run: scripts/release-verify-attested.sh out/attest/*.tar
       - name: Report job outcome
         if: ${{ always() }}
         run: printf '### Job %s (%s)\n' "$GITHUB_JOB" "${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"

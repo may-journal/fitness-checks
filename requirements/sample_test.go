@@ -55,7 +55,7 @@ func Describe(name string) {
 		sampleWords:             "alpha\nbeta\n",
 		"tests/requirements.sh": "#!/bin/sh\n",
 	}
-	for _, kept := range []string{"go.mod", "go.sum", "scripts/release-build.sh", "scripts/describe-patterns/main.go", "scripts/test-check.sh"} {
+	for _, kept := range []string{"go.mod", "go.sum", "scripts/release-bundle-build.sh", "scripts/describe-patterns/main.go", "scripts/test-check.sh"} {
 		data, err := os.ReadFile(filepath.Join("..", kept))
 		if err != nil {
 			return nil, err

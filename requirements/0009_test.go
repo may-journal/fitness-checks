@@ -49,9 +49,7 @@ func Test0009_1(t *testing.T) {
 func Test0009_2(t *testing.T) {
 	t.Parallel()
 	step := dispatchStep(t)
-	for _, want := range []string{"needs.publish.result == 'success'", "needs.plan.outputs.tags != '[]'"} {
-		if !strings.Contains(step, want) {
-			t.Errorf("the announce step does not wait for %q:\n%s", want, step)
-		}
+	if want := "if: ${{ needs.release.outputs.bundle != '' }}"; !strings.Contains(step, want) {
+		t.Errorf("the announce step does not wait for %q:\n%s", want, step)
 	}
 }

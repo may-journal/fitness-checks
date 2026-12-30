@@ -204,7 +204,7 @@ func Test0001_2(t *testing.T) {
 		}},
 		{"0001.2.2 shared suite changes run every folder and the slow cases", func(t *testing.T) {
 			t.Parallel()
-			for file, want := range map[string]string{"tests/requirements.sh": "true", "scripts/release-build.sh": "true", sampleAlpha: "false"} {
+			for file, want := range map[string]string{"tests/requirements.sh": "true", "scripts/release-bundle-build.sh": "true", sampleAlpha: "false"} {
 				t.Run(file, func(t *testing.T) {
 					t.Parallel()
 					clone, base := changedClone(t, file)
@@ -284,217 +284,79 @@ func Test0001_3(t *testing.T) {
 	})
 }
 
-func Test0001_4(t *testing.T) {
-	t.Parallel()
-	runCases(t, []edgeCase{
-		{"a stripped archive then a checksum per platform", func(t *testing.T) {
-			t.Parallel()
-			out := sampleReleased(t)
-			for _, platform := range []string{"linux-amd64", "linux-arm64", "darwin-amd64", "darwin-arm64"} {
-				for _, suffix := range []string{".tar", ".tar.sha256", ".tar.gz", ".tar.gz.sha256"} {
-					name := "fitness-check-alpha-v1.2.3-" + platform + suffix
-					if _, err := os.Stat(filepath.Join(out, name)); err != nil {
-						t.Errorf("the release lacks %s: %v", name, err)
-					}
-				}
-			}
-		}},
-		{"stripped program is smaller in gzip", func(t *testing.T) {
-			t.Parallel()
-			out := sampleReleased(t)
-			unpacked := t.TempDir()
-			mustDo(t, exec.Command("tar", "-xzf", filepath.Join(out, "fitness-check-alpha-v1.2.3-linux-arm64.tar.gz"), "-C", unpacked).Run())
-			plain := filepath.Join(t.TempDir(), "plain")
-			build := exec.Command("go", "build", "-trimpath", "-buildvcs=false", "-o", plain, "./cmd/fitness-check-alpha")
-			build.Dir = sampleCopy(t)
-			build.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux", "GOARCH=arm64")
-			if b, err := build.CombinedOutput(); err != nil {
-				t.Fatalf("go build: %v\n%s", err, b)
-			}
-			stripped, err := os.Stat(filepath.Join(unpacked, "fitness-check-alpha"))
-			mustDo(t, err)
-			unstripped, err := os.Stat(plain)
-			mustDo(t, err)
-			if stripped.Size() >= unstripped.Size() {
-				t.Errorf("the released program is %d bytes, want fewer than the unstripped %d", stripped.Size(), unstripped.Size())
-			}
-		}},
-	})
-}
-
-// sampleRelease is the sample repo's release-build.sh output for alpha at
-// 1.2.3, built once for both release-build cases.
-var sampleRelease = sync.OnceValues(func() (string, error) {
-	repo, err := sampleBase()
-	if err != nil {
-		return "", err
-	}
-	dir, err := sharedDir("release-")
-	if err != nil {
-		return "", err
-	}
-	out := filepath.Join(dir, "release")
-	build := exec.Command("./scripts/release-build.sh", "fitness-check-alpha-v1.2.3", out)
-	build.Dir = repo
-	if got, err := build.CombinedOutput(); err != nil {
-		return "", fmt.Errorf("release-build.sh: %w\n%s", err, got)
-	}
-	return out, nil
-})
-
-// sampleReleased is sampleRelease's folder, failing t when the build failed.
-func sampleReleased(t *testing.T) string {
-	t.Helper()
-	out, err := sampleRelease()
-	mustDo(t, err)
-	return out
-}
-
-func Test0001_5(t *testing.T) {
-	t.Parallel()
-	runCases(t, []edgeCase{
-		{"major tags move to newest release on every rerun", func(t *testing.T) {
-			t.Parallel()
-			clone := releaseClone(t, "fix(alpha): change alpha", false, sampleAlpha)
-			bare := remoteOf(t, clone)
-			cutRelease(t, clone, "1.0.0")
-			one := cutRelease(t, clone, "1.2.0")
-			two := cutRelease(t, clone, "2.0.0")
-			git(t, clone, "tag", "fitness-check-alpha-v1", "HEAD~2")
-			git(t, clone, "push", "-q", "origin", "HEAD:refs/heads/main")
-			runScriptWith(t, clone, bare, "release-major.sh")
-			got := []string{tagCommit(bare, "fitness-check-alpha-v1"), tagCommit(bare, "fitness-check-alpha-v2")}
-			if calls := remoteCalls(t, bare); !strings.Contains(calls, "-X POST repos/acme/checks/git/refs -f ref=refs/tags/fitness-check-alpha-v2") {
-				t.Errorf("the missing v2 tag was not created with a POST: %s", calls)
-			}
-			if !slices.Equal(got, []string{one, two}) {
-				t.Errorf("remote major tags = %v, want %v", got, []string{one, two})
-			}
-			before := remoteCalls(t, bare)
-			runScriptWith(t, clone, bare, "release-major.sh")
-			if after := remoteCalls(t, bare); after != before {
-				t.Errorf("the second run called gh again: %s", after)
-			}
-		}},
-		{"forbidden create exits with github message", func(t *testing.T) {
-			t.Parallel()
-			clone := releaseClone(t, "fix(alpha): change alpha", false, sampleAlpha)
-			bare := remoteOf(t, clone)
-			cutRelease(t, clone, "1.0.0")
-			git(t, clone, "push", "-q", "origin", "HEAD:refs/heads/main")
-			out, err := forbiddenMajor(t, clone, bare)
-			if err == nil || !strings.Contains(string(out), "HTTP 403") || tagCommit(bare, "fitness-check-alpha-v1") != "" {
-				t.Errorf("run = %v with %q, want an error naming HTTP 403 and no tag created", err, out)
-			}
-		}},
-		{"non-ancestor major tag is forced forward", func(t *testing.T) {
-			t.Parallel()
-			clone := releaseClone(t, "fix(alpha): change alpha", false, sampleAlpha)
-			bare := remoteOf(t, clone)
-			release := cutRelease(t, clone, "1.0.0")
-			git(t, clone, "push", "-q", "origin", "HEAD:refs/heads/main")
-			// An orphan commit in the remote is no ancestor of the release.
-			tree := gitOut(t, bare, "rev-parse", "main^{tree}")
-			other := gitOut(t, bare, "-c", "user.name=t", "-c", "user.email=t@t", "commit-tree", "-m", "other line", tree)
-			git(t, bare, "update-ref", "refs/tags/fitness-check-alpha-v1", other)
-			runScriptWith(t, clone, bare, "release-major.sh")
-			if got := tagCommit(bare, "fitness-check-alpha-v1"); got != release {
-				t.Errorf("remote major tag = %q, want the release %q, moved by force", got, release)
-			}
-		}},
-		{"refused move names tag and never creates", func(t *testing.T) {
-			t.Parallel()
-			clone := releaseClone(t, "fix(alpha): change alpha", false, sampleAlpha)
-			bare := remoteOf(t, clone)
-			first := cutRelease(t, clone, "1.0.0")
-			git(t, clone, "tag", "fitness-check-alpha-v1", "HEAD~1")
-			git(t, clone, "push", "-q", "origin", "HEAD:refs/heads/main")
-			git(t, bare, "update-ref", "refs/tags/fitness-check-alpha-v1", first)
-			git(t, clone, "tag", "-d", "fitness-check-alpha-v1")
-			out, err := forbiddenMajor(t, clone, bare)
-			if err == nil || !strings.Contains(string(out), "could not move fitness-check-alpha-v1") || strings.Contains(remoteCalls(t, bare), "-X POST") {
-				t.Errorf("run = %v with %q, want an error naming the tag and no POST for an existing tag", err, out)
-			}
-		}},
-	})
-}
-
 func Test0001_6(t *testing.T) {
 	t.Parallel()
 	runCases(t, []edgeCase{
-		{"index holds only the newest published version of each major", func(t *testing.T) {
+		{"index keeps each check's own releases", func(t *testing.T) {
 			t.Parallel()
-			file := filepath.Join(t.TempDir(), "releases.json")
-			mustDo(t, os.WriteFile(file, []byte(publishedReleases), 0o644))
-			var got, want any
-			mustDo(t, json.Unmarshal([]byte(runScript(t, "..", "release-index.sh", file)), &got))
-			mustDo(t, json.Unmarshal([]byte(publishedIndex), &want))
-			if !reflect.DeepEqual(got, want) {
-				t.Errorf("index = %v, want %v", got, want)
+			index, _, err := indexRun(t, publishedIndex)
+			mustDo(t, err)
+			var published struct {
+				Checks map[string]any `json:"checks"`
+			}
+			mustDo(t, json.Unmarshal([]byte(publishedIndex), &published))
+			if got, want := index.Checks["gofmt"], published.Checks["gofmt"]; !reflect.DeepEqual(got, want) {
+				t.Errorf("gofmt = %v, want its published entry %v", got, want)
 			}
 		}},
-		{"describe fields appear only on newer version", func(t *testing.T) {
+		{"check only a bundle holds is listed by name", func(t *testing.T) {
 			t.Parallel()
-			dir := t.TempDir()
-			releases, describes := filepath.Join(dir, "releases.json"), filepath.Join(dir, "describes.json")
-			mustDo(t, os.WriteFile(releases, []byte(publishedReleases), 0o644))
-			mustDo(t, os.WriteFile(describes, []byte(`{"fitness-check-gofmt-v1.10.0":
-		{"name":"gofmt","scope":"files","files":"\\.(go)$","exclude":"(^|/)vendor/","needs":"","requires":["repo"]}}`), 0o644))
-			var index struct {
-				Checks map[string]struct {
-					Versions map[string]map[string]any `json:"versions"`
-				} `json:"checks"`
-			}
-			mustDo(t, json.Unmarshal([]byte(runScript(t, "..", "release-index.sh", releases, describes)), &index))
-			versions := index.Checks["gofmt"].Versions
-			got := map[string]any{}
-			for _, key := range []string{"files", "exclude", "needs", "requires", "name", "scope"} {
-				if v, ok := versions["1.10.0"][key]; ok {
-					got[key] = v
-				}
-			}
-			want := map[string]any{"files": `\.(go)$`, "exclude": "(^|/)vendor/", "requires": []any{"repo"}}
-			if !reflect.DeepEqual(got, want) {
-				t.Errorf("1.10.0 copies %v from its describe line, want only %v", got, want)
-			}
-			if _, ok := versions["2.0.0"]["files"]; ok {
-				t.Errorf("2.0.0 has no describe line, so it must hold no files: %v", versions["2.0.0"])
+			index, _, err := indexRun(t, publishedIndex)
+			mustDo(t, err)
+			want := map[string]any{"latest": "1.0.0", "majors": map[string]any{}, "versions": map[string]any{}}
+			if got := index.Checks["vet"]; !reflect.DeepEqual(got, want) || len(index.Checks) != 2 {
+				t.Errorf("checks = %v, want gofmt plus vet as %v", index.Checks, want)
 			}
 		}},
-		{"index downloads only new versions", func(t *testing.T) {
+		{"unreadable published index stops the run", func(t *testing.T) {
 			t.Parallel()
-			dir := t.TempDir()
-			published := filepath.Join(dir, "published.json")
-			mustDo(t, os.WriteFile(published, []byte(`{"checks":{"gofmt":{"versions":{"1.1.0":{"tag":"fitness-check-gofmt-v1.1.0","files":"kept"}}}}}`), 0o644))
-			// The 1.0.0 and 1.1.0 describe files are missing, so a download of either would fail the script.
-			releases := reuseIndex(t, dir, false)
-			got := indexFields(t, runScript(t, "..", "release-index.sh", releases, "", published))
-			if want := map[string]any{"1.1.0": "kept", "2.0.0": `\.(2.0.0)$`}; !reflect.DeepEqual(got, want) {
-				t.Errorf("fields with a published index = %v, want %v", got, want)
-			}
-			releases = reuseIndex(t, dir, true)
-			unreadable := filepath.Join(dir, "unreadable.json")
-			mustDo(t, os.WriteFile(unreadable, []byte("not json"), 0o644))
-			empty := filepath.Join(dir, "empty.json")
-			bare := filepath.Join(dir, "bare.json")
-			mustDo(t, os.WriteFile(empty, nil, 0o644))
-			mustDo(t, os.WriteFile(bare, []byte(`{"checks":{"gofmt":{"versions":{"1.1.0":{"tag":"fitness-check-gofmt-v1.1.0"}}}}}`), 0o644))
-			for name, index := range map[string]string{"unreadable": unreadable, "missing (empty)": empty, "field-less entry": bare} {
-				got = indexFields(t, runScript(t, "..", "release-index.sh", releases, "", index))
-				if want := map[string]any{"1.1.0": `\.(1.1.0)$`, "2.0.0": `\.(2.0.0)$`}; !reflect.DeepEqual(got, want) {
-					t.Errorf("fields with a %s index = %v, want %v", name, got, want)
+			for _, published := range []string{"", "not json", "[]"} {
+				if _, out, err := indexRun(t, published); err == nil || !strings.Contains(out, "cannot read the published index") {
+					t.Errorf("run over %q = %v with %q, want an error naming the published index", published, err, out)
 				}
 			}
 		}},
-		{"tar url stays with optional gz", func(t *testing.T) {
+	})
+}
+
+func Test0001_9(t *testing.T) {
+	t.Parallel()
+	runCases(t, []edgeCase{
+		{"tag lists only its check's commits", func(t *testing.T) {
 			t.Parallel()
-			file := filepath.Join(t.TempDir(), "releases.json")
-			mustDo(t, os.WriteFile(file, []byte(sizedReleases), 0o644))
-			var got, want any
-			mustDo(t, json.Unmarshal([]byte(runScript(t, "..", "release-index.sh", file)), &got))
-			mustDo(t, json.Unmarshal([]byte(sizedIndex), &want))
-			if !reflect.DeepEqual(got, want) {
-				t.Errorf("index = %v, want %v", got, want)
+			clone := releaseClone(t, "fix(alpha): change alpha", true, sampleAlpha)
+			if got := strings.TrimSpace(runScript(t, clone, "release-tag.sh")); got != "fitness-check-alpha-v1.0.1" {
+				t.Errorf("release-tag printed %q, want alpha's tag alone", got)
+			}
+			if got, want := tagCommit(clone, "fitness-check-alpha-v1.0.1"), gitOut(t, clone, "rev-parse", "HEAD"); got != want {
+				t.Errorf("alpha's tag marks %q, want HEAD %q", got, want)
+			}
+			notes := gitOut(t, clone, "tag", "-l", "--format=%(contents)", "fitness-check-alpha-v1.0.1")
+			if want := "- " + gitOut(t, clone, "log", "-1", "--format=%H %s"); notes != want {
+				t.Errorf("alpha's notes = %q, want %q", notes, want)
+			}
+			if got := releasePlan(t, clone); len(got) != 0 {
+				t.Errorf("after tagging, release-plan = %v, want nothing left to tag", got)
+			}
+		}},
+		{"failed plan stops the run", func(t *testing.T) {
+			t.Parallel()
+			clone := releaseClone(t, "fix(alpha): change alpha", true, sampleAlpha)
+			mustDo(t, os.WriteFile(filepath.Join(clone, "go.mod"), []byte("not a module"), 0o644))
+			script, err := filepath.Abs(filepath.Join("..", "scripts", "release-tag.sh"))
+			mustDo(t, err)
+			cmd := exec.Command(script)
+			cmd.Dir = clone
+			if out, err := cmd.CombinedOutput(); err == nil {
+				t.Errorf("release-tag passed with %q, want the failed plan to stop it", out)
+			}
+		}},
+		{"first release says so", func(t *testing.T) {
+			t.Parallel()
+			clone := releaseClone(t, "docs(alpha): change alpha", false, sampleAlpha)
+			runScript(t, clone, "release-tag.sh")
+			if notes := gitOut(t, clone, "tag", "-l", "--format=%(contents)", "fitness-check-gamma-v1.0.0"); !strings.Contains(notes, "First release of fitness-check-gamma") {
+				t.Errorf("gamma's notes = %q, want its first release", notes)
 			}
 		}},
 	})
@@ -962,37 +824,15 @@ func remoteOf(t *testing.T, clone string) string {
 // standard output.
 func runScript(t *testing.T, dir, name string, args ...string) string {
 	t.Helper()
-	return runScriptWith(t, dir, "", name, args...)
-}
-
-// runScriptWith is runScript with gh standing in for GitHub over the bare
-// remote, when there is one.
-func runScriptWith(t *testing.T, dir, remote, name string, args ...string) string {
-	t.Helper()
 	script, err := filepath.Abs(filepath.Join("..", "scripts", name))
 	mustDo(t, err)
 	cmd := exec.Command(script, args...)
 	cmd.Dir = dir
-	if remote != "" {
-		cmd.Env = append(os.Environ(), fakeGh(t, remote)...)
-	}
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("%s: %v\n%s", name, err, out)
 	}
 	return string(out)
-}
-
-// forbiddenMajor runs release-major.sh in clone with GitHub refusing every
-// tag write, and returns what it printed and its error.
-func forbiddenMajor(t *testing.T, clone, bare string) ([]byte, error) {
-	t.Helper()
-	script, err := filepath.Abs(filepath.Join("..", "scripts", "release-major.sh"))
-	mustDo(t, err)
-	cmd := exec.Command(script)
-	cmd.Dir = clone
-	cmd.Env = append(append(os.Environ(), fakeGh(t, bare)...), "FAKE_PATCH_ERROR=gh: Forbidden (HTTP 403)")
-	return cmd.CombinedOutput()
 }
 
 // tagCommit returns the commit a tag names in repo, empty when it is missing.
@@ -1001,97 +841,12 @@ func tagCommit(repo, tag string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// cutRelease tags an empty commit as the check's release of version, and
-// returns its commit.
-func cutRelease(t *testing.T, clone, version string) string {
-	t.Helper()
-	git(t, clone, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "chore: release "+version)
-	git(t, clone, "tag", "fitness-check-alpha-v"+version)
-	return tagCommit(clone, "fitness-check-alpha-v"+version)
-}
-
-// fakeGh puts the stand-in gh first on PATH, applying tag calls to the bare
-// remote given in FAKE_REMOTE.
-func fakeGh(t *testing.T, remote string) []string {
-	t.Helper()
-	bin := t.TempDir()
-	shim, err := filepath.Abs(filepath.Join("..", "tests", "fake-gh-refs.sh"))
-	mustDo(t, err)
-	mustDo(t, os.Symlink(shim, filepath.Join(bin, "gh")))
-	return []string{"PATH=" + bin + string(os.PathListSeparator) + os.Getenv("PATH"), "GITHUB_REPOSITORY=acme/checks", "FAKE_REMOTE=" + remote}
-}
-
-// publishedReleases is what GitHub lists for one check: two published
-// versions of major 1 and one of major 2. A draft, a prerelease and a release
-// that is no check come too.
-const publishedReleases = `[
- {"tag_name":"fitness-check-gofmt-v1.0.0","draft":false,"prerelease":false,"assets":[
-  {"name":"fitness-check-gofmt-v1.0.0-linux-arm64.tar","browser_download_url":"https://example.test/a.tar","digest":"sha256:aaa"},
-  {"name":"fitness-check-gofmt-v1.0.0-linux-arm64.tar.sha256","browser_download_url":"https://example.test/a.sha","digest":"sha256:bbb"}]},
- {"tag_name":"fitness-check-gofmt-v1.10.0","draft":false,"prerelease":false,"assets":[
-  {"name":"fitness-check-gofmt-v1.10.0-linux-arm64.tar","browser_download_url":"https://example.test/b.tar","digest":"sha256:ccc"}]},
- {"tag_name":"fitness-check-gofmt-v2.0.0","draft":false,"prerelease":false,"assets":[
-  {"name":"fitness-check-gofmt-v2.0.0-linux-arm64.tar","browser_download_url":"https://example.test/c.tar","digest":"sha256:ddd"}]},
- {"tag_name":"fitness-check-gofmt-v1.11.0","draft":true,"prerelease":false,"assets":[]},
- {"tag_name":"fitness-check-vet-v2.0.0-rc1","draft":false,"prerelease":true,"assets":[]},
- {"tag_name":"fitness-check-index","draft":false,"prerelease":false,"assets":[]}
-]`
-
-// publishedIndex is the index the releases above make, keeping the newest
-// version of each major by number. It leaves out the draft, the prerelease,
-// the other release and each .sha256 file.
-const publishedIndex = `{"format":1,"repository":"may-journal/fitness-checks","checks":{"gofmt":{
- "latest":"2.0.0","majors":{"1":"1.10.0","2":"2.0.0"},"versions":{
-  "1.10.0":{"tag":"fitness-check-gofmt-v1.10.0","artifacts":{"linux-arm64":{"url":"https://example.test/b.tar","sha256":"ccc"}}},
-  "2.0.0":{"tag":"fitness-check-gofmt-v2.0.0","artifacts":{"linux-arm64":{"url":"https://example.test/c.tar","sha256":"ddd"}}}}}}}`
-
-// remoteCalls returns the gh calls the stand-in logged for the bare remote.
-func remoteCalls(t *testing.T, bare string) string {
-	t.Helper()
-	b, err := os.ReadFile(filepath.Join(bare, "calls.log"))
-	mustDo(t, err)
-	return string(b)
-}
-
 // gitOut runs git in dir and returns its trimmed standard output.
 func gitOut(t *testing.T, dir string, args ...string) string {
 	t.Helper()
 	out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).Output()
 	mustDo(t, err)
 	return strings.TrimSpace(string(out))
-}
-
-// reuseIndex lists gofmt 1.0.0, 1.1.0 and 2.0.0 with describe files in dir,
-// the 1.0.0 one always missing. The 1.1.0 file exists when old is set, and
-// fetching a missing file fails the script.
-func reuseIndex(t *testing.T, dir string, old bool) string {
-	t.Helper()
-	asset := func(version string, exists bool) string {
-		path := filepath.Join(dir, version+".describe.json")
-		if exists {
-			mustDo(t, os.WriteFile(path, []byte(`{"files":"\\.(`+version+`)$"}`), 0o644))
-		}
-		tag := "fitness-check-gofmt-v" + version
-		return `{"tag_name":"` + tag + `","draft":false,"prerelease":false,"assets":[{"name":"` + tag + `.describe.json","browser_download_url":"file://` + path + `"}]}`
-	}
-	file := filepath.Join(dir, "releases.json")
-	mustDo(t, os.WriteFile(file, []byte("["+asset("1.0.0", false)+","+asset("1.1.0", old)+","+asset("2.0.0", true)+"]"), 0o644))
-	return file
-}
-
-func indexFields(t *testing.T, out string) map[string]any {
-	t.Helper()
-	var index struct {
-		Checks map[string]struct {
-			Versions map[string]map[string]any `json:"versions"`
-		} `json:"checks"`
-	}
-	mustDo(t, json.Unmarshal([]byte(out), &index))
-	got := map[string]any{}
-	for version, fields := range index.Checks["gofmt"].Versions {
-		got[version] = fields["files"]
-	}
-	return got
 }
 
 // readFolder reads file in folder, or reports why it could not.
@@ -1106,23 +861,6 @@ func readFolder(t *testing.T, folder, file string) (string, bool) {
 }
 
 // cspell:ignore trimpath buildvcs
-
-// sizedReleases lists a release shipped before archives were compressed, and
-// one of the next major that ships a tar and its gzip.
-const sizedReleases = `[
- {"tag_name":"fitness-check-gofmt-v1.0.0","draft":false,"prerelease":false,"assets":[
-  {"name":"fitness-check-gofmt-v1.0.0-linux-arm64.tar","browser_download_url":"https://example.test/a.tar","digest":"sha256:aaa"}]},
- {"tag_name":"fitness-check-gofmt-v2.0.0","draft":false,"prerelease":false,"assets":[
-  {"name":"fitness-check-gofmt-v2.0.0-linux-arm64.tar","browser_download_url":"https://example.test/b.tar","digest":"sha256:bbb"},
-  {"name":"fitness-check-gofmt-v2.0.0-linux-arm64.tar.gz","browser_download_url":"https://example.test/b.tar.gz","digest":"sha256:ccc"}]}
-]`
-
-// sizedIndex is the index those releases make. Format 1 keeps url and sha256
-// on the tar, with gz only beside the release that has a gzip.
-const sizedIndex = `{"format":1,"repository":"may-journal/fitness-checks","checks":{"gofmt":{
- "latest":"2.0.0","majors":{"1":"1.0.0","2":"2.0.0"},"versions":{
-  "1.0.0":{"tag":"fitness-check-gofmt-v1.0.0","artifacts":{"linux-arm64":{"url":"https://example.test/a.tar","sha256":"aaa"}}},
-  "2.0.0":{"tag":"fitness-check-gofmt-v2.0.0","artifacts":{"linux-arm64":{"url":"https://example.test/b.tar","sha256":"bbb","gz":{"url":"https://example.test/b.tar.gz","sha256":"ccc"}}}}}}}}`
 
 // rootTests lists the top-level tests of the root requirements package.
 func rootTests(t *testing.T) []string {

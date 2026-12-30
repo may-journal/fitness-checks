@@ -16,12 +16,15 @@ import (
 )
 
 // bundleProgram stands in for the program `fitness bundle` builds. Its
-// `check <name>` describes that check like the sample's and passes a run,
-// while FAKE_SILENT names a check that crashes without a result.
+// `check <name>` answers like the sample's own program, while FAKE_SILENT names
+// a check that crashes and FAKE_DRIFT one that describes other files.
 const bundleProgram = `#!/bin/sh
 check="$2"
+files='\\.txt$'
+[ "$check" = gamma ] && files='\\.md$'
+[ "$check" = "${FAKE_DRIFT:-}" ] && files='\\.go$'
 for arg; do
-  [ "$arg" = --describe ] && { printf '{"name":"%s","scope":"files","files":"\\\\.txt$"}\n' "$check"; exit 0; }
+  [ "$arg" = --describe ] && { printf '{"name":"%s","scope":"files","files":"%s"}\n' "$check" "$files"; exit 0; }
 done
 [ "$check" = "${FAKE_SILENT:-}" ] && exit 2
 echo '{"ok":true,"errors":[],"filesChecked":0}'
@@ -53,27 +56,14 @@ esac
 exec "$REAL_GO" "$@"
 `
 
-// bundleGh logs each call, finds no earlier draft, and downloads each check
-// release's describe line like the sample's. FAKE_DRIFT names a check whose
-// release describes other files, and FAKE_OLD one whose release has none.
+// bundleGh logs each call and finds no earlier draft or index. It serves the
+// release of bundle 2.0.0 from FAKE_RELEASE, and refuses any other.
 const bundleGh = `#!/bin/sh
 printf 'gh %s\n' "$*" >> "$CALLS"
 case "$1 $2" in
 "release view") exit 1 ;;
-"release download")
-  tag="$3"
-  prev=""
-  for arg; do
-    [ "$prev" = --dir ] && dir="$arg"
-    prev="$arg"
-  done
-  check="${tag#fitness-check-}"
-  check="${check%-v*}"
-  [ "$check" = "${FAKE_OLD:-}" ] && exit 1
-  files='\\.txt$'
-  [ "$check" = "${FAKE_DRIFT:-}" ] && files='\\.md$'
-  printf '{"name":"%s","scope":"files","files":"%s"}\n' "$check" "$files" > "$dir/$tag.describe.json"
-  ;;
+"api "*/releases/tags/fitness-bundle-v2.0.0) cat "$FAKE_RELEASE" ;;
+"api "*) exit 1 ;;
 esac
 exit 0
 `
@@ -177,6 +167,7 @@ func Test0018_2(t *testing.T) {
 		{"archive and checksum per platform plus check versions", func(t *testing.T) {
 			t.Parallel()
 			clone := sampleCopy(t)
+			remoteOf(t, clone)
 			tag := "fitness-bundle-v1.0.0"
 			out, calls, err := bundleRun(t, clone, "release-bundle-publish.sh", nil, tag)
 			if err != nil {
@@ -193,7 +184,7 @@ func Test0018_2(t *testing.T) {
 				t.Errorf("%s.checks.json = %v, want %v", tag, held, want)
 			}
 			holdsAll(t, "the publish calls", calls, "/go/cmd/fitness@v", "bundle --version v1.0.0 --module . --out",
-				"gh release create "+tag, "--latest=false")
+				"gh release create "+tag)
 		}},
 		{"unreleased check stops the bundle", func(t *testing.T) {
 			t.Parallel()
@@ -236,21 +227,15 @@ func Test0018_3(t *testing.T) {
 	t.Parallel()
 	tag := "fitness-bundle-v1.0.0"
 	runCases(t, []edgeCase{
-		{"every check answers like its release", func(t *testing.T) {
+		{"every check answers like its own program", func(t *testing.T) {
 			t.Parallel()
 			clone, out := builtBundle(t, tag)
 			printed, calls, err := bundleRun(t, clone, "release-bundle-smoke.sh", nil, tag, out)
 			if err != nil || !strings.Contains(printed, "runs its 3 checks") {
 				t.Errorf("smoke = %v with %q, want all 3 checks proved", err, printed)
 			}
-			holdsAll(t, "the smoke calls", calls, "gh release download fitness-check-alpha-v1.0.0 --pattern fitness-check-alpha-v1.0.0.describe.json")
-		}},
-		{"release without a describe line still runs", func(t *testing.T) {
-			t.Parallel()
-			clone, out := builtBundle(t, tag)
-			printed, _, err := bundleRun(t, clone, "release-bundle-smoke.sh", []string{"FAKE_OLD=alpha", "FAKE_SILENT=alpha"}, tag, out)
-			if err == nil || !strings.Contains(printed, "fitness-check-alpha-v1.0.0 has no describe line to compare") || !strings.Contains(printed, "alpha exited 2") {
-				t.Errorf("smoke = %v with %q, want alpha's missing describe line noted and its run still judged", err, printed)
+			if strings.Contains(calls, "gh ") {
+				t.Errorf("the smoke asked GitHub %q, want no call", calls)
 			}
 		}},
 		{"check without a result fails", func(t *testing.T) {
@@ -261,84 +246,169 @@ func Test0018_3(t *testing.T) {
 				t.Errorf("smoke = %v with %q, want beta named for its missing result", err, printed)
 			}
 		}},
-		{"describe unlike its release fails", func(t *testing.T) {
+		{"describe unlike its own program fails", func(t *testing.T) {
 			t.Parallel()
 			clone, out := builtBundle(t, tag)
 			printed, _, err := bundleRun(t, clone, "release-bundle-smoke.sh", []string{"FAKE_DRIFT=gamma"}, tag, out)
-			if err == nil || !strings.Contains(printed, "gamma describes") || !strings.Contains(printed, "in fitness-check-gamma-v1.0.0") {
-				t.Errorf("smoke = %v with %q, want gamma named against its release", err, printed)
+			if err == nil || !strings.Contains(printed, "gamma describes") || strings.Contains(printed, "alpha describes") {
+				t.Errorf("smoke = %v with %q, want gamma alone named", err, printed)
+			}
+		}},
+		{"pattern the engine rejects fails", func(t *testing.T) {
+			t.Parallel()
+			clone, out := builtBundle(t, tag)
+			main := filepath.Join(clone, "cmd", "fitness-check-gamma", "main.go")
+			text, err := os.ReadFile(main)
+			mustDo(t, err)
+			mustDo(t, os.WriteFile(main, []byte(strings.Replace(string(text), "md$", "md($", 1)), 0o644))
+			printed, _, err := bundleRun(t, clone, "release-bundle-smoke.sh", nil, tag, out)
+			if err == nil || !strings.Contains(printed, "describe-patterns: gamma:") {
+				t.Errorf("smoke = %v with %q, want gamma's pattern named", err, printed)
 			}
 		}},
 	})
 }
 
-// bundleReleases lists one check and bundles 1.0.0, 1.1.0 and 2.0.0, with a
-// 2.1.0 draft. Only the kept bundles hold their <tag>.checks.json, at file
-// URLs under dir, so a download of any other fails the script.
-func bundleReleases(t *testing.T, dir string) string {
-	t.Helper()
-	held := func(version, check string) string {
-		file := filepath.Join(dir, version+".checks.json")
-		mustDo(t, os.WriteFile(file, []byte(`{"checks":{"gofmt":"`+check+`"}}`), 0o644))
-		return `{"name":"fitness-bundle-v` + version + `.checks.json","browser_download_url":"file://` + file + `","digest":"sha256:j","size":30}`
-	}
-	archive := func(version, sum string, size int) string {
-		return `{"name":"fitness-bundle-v` + version + `-linux-arm64.tar","browser_download_url":"https://example.test/` + version + `.tar","digest":"sha256:` + sum + `","size":` + strings.Repeat("9", size) + `},
-  {"name":"fitness-bundle-v` + version + `-linux-arm64.tar.sha256","browser_download_url":"https://example.test/` + version + `.sha256","digest":"sha256:s","size":1}`
-	}
-	releases := `[
- {"tag_name":"fitness-check-gofmt-v1.10.0","draft":false,"prerelease":false,"assets":[]},
- {"tag_name":"fitness-bundle-v1.0.0","draft":false,"prerelease":false,"assets":[` + archive("1.0.0", "a", 1) + `]},
- {"tag_name":"fitness-bundle-v1.1.0","draft":false,"prerelease":false,"assets":[` + archive("1.1.0", "b", 2) + `,` + held("1.1.0", "1.9.0") + `]},
- {"tag_name":"fitness-bundle-v2.0.0","draft":false,"prerelease":false,"assets":[` + archive("2.0.0", "c", 3) + `,` + held("2.0.0", "1.10.0") + `]},
- {"tag_name":"fitness-bundle-v2.1.0","draft":true,"prerelease":false,"assets":[]}
-]`
-	file := filepath.Join(dir, "releases.json")
-	mustDo(t, os.WriteFile(file, []byte(releases), 0o644))
-	return file
-}
+// publishedIndex is an index from before checks stopped releasing alone. It
+// lists gofmt's own release and the bundle 1.1.0.
+const publishedIndex = `{"format":1,"repository":"may-journal/fitness-checks","checks":{"gofmt":{
+ "latest":"1.9.0","majors":{"1":"1.9.0"},"versions":{
+  "1.9.0":{"tag":"fitness-check-gofmt-v1.9.0","files":"\\.go$","artifacts":{"linux-arm64":{"url":"https://example.test/a.tar","sha256":"aaa"}}}}}},
+ "bundle":{"latest":"1.1.0","majors":{"1":"1.1.0"},"versions":{
+  "1.1.0":{"tag":"fitness-bundle-v1.1.0","checks":{"gofmt":"1.9.0"},
+   "artifacts":{"linux-arm64":{"url":"https://example.test/1.1.0.tar","sha256":"b","size":99}}}}}}`
 
-// bundleIndex is the bundle entry bundleReleases makes: the newest bundle of
-// each major, its archive's size and the check versions it holds.
+// bundleIndex is the bundle entry indexRun makes over publishedIndex. It holds
+// the newest bundle of each major with its size and check versions.
 const bundleIndex = `{"latest":"2.0.0","majors":{"1":"1.1.0","2":"2.0.0"},"versions":{
  "1.1.0":{"tag":"fitness-bundle-v1.1.0","checks":{"gofmt":"1.9.0"},
   "artifacts":{"linux-arm64":{"url":"https://example.test/1.1.0.tar","sha256":"b","size":99}}},
- "2.0.0":{"tag":"fitness-bundle-v2.0.0","checks":{"gofmt":"1.10.0"},
+ "2.0.0":{"tag":"fitness-bundle-v2.0.0","checks":{"gofmt":"1.10.0","vet":"1.0.0"},
   "artifacts":{"linux-arm64":{"url":"https://example.test/2.0.0.tar","sha256":"c","size":999}}}}}`
+
+// builtIndex is the part of index.json the cases read.
+type builtIndex struct {
+	Checks map[string]any `json:"checks"`
+	Bundle any            `json:"bundle"`
+}
+
+// indexRun runs release-index.sh over the published index in a repo tagged
+// with bundles 1.0.0, 1.1.0 and 2.0.0, where GitHub serves 2.0.0 alone. It
+// returns the index, what the script printed and its error.
+func indexRun(t *testing.T, published string) (builtIndex, string, error) {
+	t.Helper()
+	clone, dir := sampleCopy(t), t.TempDir()
+	for _, version := range []string{"1.0.0", "1.1.0", "2.0.0"} {
+		git(t, clone, "tag", "fitness-bundle-v"+version)
+	}
+	held, release, before := filepath.Join(dir, "checks.json"), filepath.Join(dir, "release.json"), filepath.Join(dir, "published.json")
+	mustDo(t, os.WriteFile(held, []byte(`{"checks":{"gofmt":"1.10.0","vet":"1.0.0"}}`), 0o644))
+	mustDo(t, os.WriteFile(release, []byte(`{"tag_name":"fitness-bundle-v2.0.0","assets":[
+  {"name":"fitness-bundle-v2.0.0-linux-arm64.tar","browser_download_url":"https://example.test/2.0.0.tar","digest":"sha256:c","size":999},
+  {"name":"fitness-bundle-v2.0.0-linux-arm64.tar.sha256","browser_download_url":"https://example.test/2.0.0.sha256","digest":"sha256:s","size":1},
+  {"name":"fitness-bundle-v2.0.0.checks.json","browser_download_url":"file://`+held+`","digest":"sha256:j","size":30}]}`), 0o644))
+	mustDo(t, os.WriteFile(before, []byte(published), 0o644))
+	out, _, err := bundleRun(t, clone, "release-index.sh", []string{"FAKE_RELEASE=" + release}, before)
+	var index builtIndex
+	if err == nil {
+		mustDo(t, json.Unmarshal([]byte(out), &index))
+	}
+	return index, out, err
+}
 
 func Test0018_4(t *testing.T) {
 	t.Parallel()
-	dir := t.TempDir()
-	// No check has a describe line here, so the index reads none.
-	describes := filepath.Join(dir, "describes.json")
-	mustDo(t, os.WriteFile(describes, []byte("{}"), 0o644))
-	var index struct {
-		Checks map[string]any `json:"checks"`
-		Bundle any            `json:"bundle"`
+	before := filepath.Join(t.TempDir(), "published.json")
+	mustDo(t, os.WriteFile(before, []byte(publishedIndex), 0o644))
+	if printed, _, err := bundleRun(t, sampleCopy(t), "release-index.sh", nil, before); err == nil || !strings.Contains(printed, "no bundle tag") {
+		t.Errorf("without tags, run = %v with %q, want an error that keeps the published bundle", err, printed)
 	}
-	mustDo(t, json.Unmarshal([]byte(runScript(t, "..", "release-index.sh", bundleReleases(t, dir), describes)), &index))
+	index, out, err := indexRun(t, publishedIndex)
+	if err != nil {
+		t.Fatalf("release-index.sh: %v\n%s", err, out)
+	}
 	var want any
 	mustDo(t, json.Unmarshal([]byte(bundleIndex), &want))
 	if !reflect.DeepEqual(index.Bundle, want) {
 		t.Errorf("index bundle = %v, want %v", index.Bundle, want)
 	}
-	if _, ok := index.Checks["gofmt"]; !ok || len(index.Checks) != 1 {
-		t.Errorf("index checks = %v, want gofmt alone, with no bundle read as a check", index.Checks)
+}
+
+// wantPushed fails t for each tag that does not mark commit in the remote.
+func wantPushed(t *testing.T, bare, commit string, tags []string) {
+	t.Helper()
+	for _, tag := range tags {
+		if got := tagCommit(bare, tag); got != commit {
+			t.Errorf("GitHub's %s marks %q, want %q", tag, got, commit)
+		}
+	}
+}
+
+// wantFewRequests fails t unless the logged gh calls release the bundle alone
+// in under 50 API requests. Each call is one, and so is each file it uploads.
+func wantFewRequests(t *testing.T, calls string) {
+	t.Helper()
+	if strings.Contains(calls, "gh release create fitness-check-") {
+		t.Errorf("a check published a release of its own: %s", calls)
+	}
+	files := strings.Count(calls, " out/release/fitness-bundle-v1.0.1/")
+	if files != 9 || files+strings.Count(calls, "gh ") >= 50 {
+		t.Errorf("the bundle uploads %d files, want its 9 in under 50 requests: %s", files, calls)
 	}
 }
 
 func Test0018_5(t *testing.T) {
 	t.Parallel()
-	text, err := os.ReadFile(filepath.Join("..", ".github", "workflows", "release.yml"))
-	mustDo(t, err)
-	workflow := string(text)
-	holdsAll(t, "release.yml", workflow, "tag: ${{ fromJSON(needs.plan.outputs.tags) }}", `run: scripts/release-publish.sh "$TAG"`,
-		"if: ${{ needs.publish.result != 'failure' }}\n        run: scripts/step-output.sh tag scripts/release-bundle-plan.sh",
-		`run: scripts/release-bundle-publish.sh "$TAG"`)
-	bundle := strings.Index(workflow, "release-bundle-publish.sh")
-	if index := strings.Index(workflow, "release-index-publish.sh"); bundle < 0 || index < bundle {
-		t.Errorf("the index publishes at %d, before the bundle at %d, so it would miss the new bundle", index, bundle)
+	tag := "fitness-bundle-v1.0.1"
+	// fixed is the sample after a fix to every check, tagged as the workflow tags it.
+	fixed := func(t *testing.T) string {
+		t.Helper()
+		clone := releaseClone(t, "build(deps): change go.mod", true, "go.mod")
+		git(t, clone, "tag", "fitness-bundle-v1.0.0", "HEAD~1")
+		runScript(t, clone, "release-tag.sh")
+		return clone
 	}
+	runCases(t, []edgeCase{
+		{"one push carries every check tag", func(t *testing.T) {
+			t.Parallel()
+			clone := fixed(t)
+			bare := remoteOf(t, clone)
+			if got := bundlePlan(t, clone); got != tag {
+				t.Fatalf("bundle = %q, want %q", got, tag)
+			}
+			out, calls, err := bundleRun(t, clone, "release-bundle-publish.sh", nil, tag)
+			if err != nil {
+				t.Fatalf("release-bundle-publish.sh: %v\n%s", err, out)
+			}
+			wantPushed(t, bare, gitOut(t, clone, "rev-parse", "HEAD"), tagsFor(t, clone, "1.0.1"))
+			wantFewRequests(t, calls)
+		}},
+		{"refused push publishes nothing", func(t *testing.T) {
+			t.Parallel()
+			clone := fixed(t)
+			git(t, clone, "remote", "add", "origin", filepath.Join(t.TempDir(), "missing.git"))
+			out, calls, err := bundleRun(t, clone, "release-bundle-publish.sh", nil, tag)
+			if err == nil || strings.Contains(calls, "gh release") {
+				t.Errorf("run = %v with %q and calls %q, want a failure before any release", err, out, calls)
+			}
+		}},
+		{"workflow tags checks before the bundle", func(t *testing.T) {
+			t.Parallel()
+			text, err := os.ReadFile(filepath.Join("..", ".github", "workflows", "release.yml"))
+			mustDo(t, err)
+			workflow, last := string(text), -1
+			for _, script := range []string{"release-tag.sh", "release-bundle-plan.sh", `release-bundle-publish.sh "$TAG"`, "release-index-publish.sh"} {
+				at := strings.Index(workflow, "scripts/"+script)
+				if at <= last {
+					t.Errorf("release.yml runs %s at %d, want it after %d", script, at, last)
+				}
+				last = at
+			}
+			if strings.Contains(workflow, "matrix:") {
+				t.Error("release.yml runs a job per check, whose requests grow with the checks")
+			}
+		}},
+	})
 }
 
 // attestGh logs each call, writes the attestation it is asked to download, and
@@ -429,10 +499,10 @@ func Test0018_6(t *testing.T) {
 			mustDo(t, err)
 			workflow := string(text)
 			_, attest, _ := strings.Cut(workflow, "\n  attest:\n")
-			holdsAll(t, "the attest job", attest, "needs: [plan, publish, finish]", "      attestations: write\n", "      id-token: write\n",
-				"uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2", "out/attest/*.tar\n", "out/attest/*.tar.gz\n",
-				"run: scripts/release-verify-attested.sh out/attest/*.tar out/attest/*.tar.gz")
-			holdsAll(t, "release.yml", workflow, "name: attest-${{ matrix.tag }}", "name: attest-${{ steps.bundle.outputs.tag }}")
+			holdsAll(t, "the attest job", attest, "needs: release\n", "      attestations: write\n", "      id-token: write\n",
+				"uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2", "subject-path: out/attest/*.tar\n",
+				"run: scripts/release-verify-attested.sh out/attest/*.tar\n")
+			holdsAll(t, "release.yml", workflow, "name: attest-${{ steps.bundle.outputs.tag }}")
 			if strings.Count(workflow, "id-token:") != 1 || strings.Count(workflow, "attestations: write") != 1 {
 				t.Errorf("only the attest job may sign, but release.yml grants id-token %d times and attestations: write %d times", strings.Count(workflow, "id-token:"), strings.Count(workflow, "attestations: write"))
 			}

@@ -98,10 +98,10 @@ Numbers match the callout table. System context: [01-system-context.md](01-syste
 | #   | Description                                        | Type      | Why                                                                    |
 | --- | -------------------------------------------------- | --------- | ---------------------------------------------------------------------- |
 | 1   | Developer or AI agent.                             | Persona   | Agents run the same command as a person.                               |
-| 2   | Each check builds, tests, releases and installs.   | System    | A person takes one check's fix without the others.                     |
+| 2   | Each check builds and tests with its own version.  | System    | A person takes one check's fix without the others.                     |
 | 3   | Each check judges only the files it fits.          | System    | Any repo runs every check with nothing to configure, fast at any size. |
 | 4   | Check docs and their move to Markdown.             | System    | People edit each rule as Markdown that GitHub renders.                 |
-| 5   | A published check wakes the org's fitness rerun.   | System    | No open pull request keeps a green from before the release.            |
+| 5   | A published bundle wakes the org's fitness rerun.  | System    | No open pull request keeps a green from before the release.            |
 | 6   | Requirement docs say each thing once.              | System    | A repeat tells the author to group steps, so each doc reads once.      |
 | 7   | A release's describe answer is compared with the batch's. | System    | A batch of docs and tests moves no check's answer.                    |
 | 8   | The prose checks judge every text file.            | System    | Copy in any format meets the same limits as a doc.                     |

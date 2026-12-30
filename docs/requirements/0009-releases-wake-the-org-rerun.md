@@ -13,10 +13,10 @@ check releases
 ## Requirements
 
 1. Announces a release
-   1. GIVEN Developer has a release that published a check
+   1. GIVEN Developer has a release that published a bundle
       1. WHEN the release workflow finishes
          1. THEN it sends the `fitness-check-released` dispatch to the .github repo
 2. Stays quiet with no release
-   1. GIVEN Developer has a push that released no check
+   1. GIVEN Developer has a push that released no bundle
       1. WHEN the release workflow finishes
          1. THEN it sends no dispatch
