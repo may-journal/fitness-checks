@@ -36,3 +36,14 @@ commit messages in repos that use the trailers
    1. GIVEN Developer has a repo whose git cannot read the history
       1. WHEN `commit-attribution` runs
          1. THEN it reports info instead of failing
+4. A commit is judged by its own message
+   1. GIVEN Developer has a repo whose last commit on `main` lacks a trailer
+   2. GIVEN Developer is on a new branch
+      1. WHEN it has no commits of its own
+         1. THEN it passes with no files
+      2. WHEN the hook before a commit runs
+         1. THEN it judges no earlier message
+      3. WHEN its own last commit lacks a trailer
+         1. THEN it fails with one error per missing trailer
+      4. WHEN a later commit carries both trailers
+         1. THEN it passes counting one file

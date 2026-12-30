@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"regexp"
 	"slices"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"github.com/may-journal/fitness-checks/internal/match"
 	"github.com/may-journal/fitness-checks/internal/program"
 	"github.com/may-journal/fitness-runner/go/pkg/checkkit"
+	"github.com/may-journal/fitness-runner/go/pkg/gitx"
 )
 
 // requiredTrailers are the AI-disclosure trailers, in error-report order.
@@ -32,18 +34,43 @@ func main() {
 	})
 }
 
-// run judges the inline message, or HEAD's, once the repo uses the
-// AI-disclosure convention. An inline message with a trailer reads no history.
+// run judges the inline message, or the branch's last one, once the repo uses
+// the AI-disclosure convention. An inline message with a trailer reads no history.
 func run(root string, _ []string) (checkkit.Result, error) {
 	message, inline := checkkit.CtxMessage()
 	if inline && anyTrailer(message) {
 		return judge(message), nil
 	}
-	message, ok, err := adopted(root, message, inline)
+	message, ok, err := toJudge(root, message, inline)
 	if err != nil || !ok {
 		return checkkit.Pass(0), noHistory(err)
 	}
 	return judge(message), nil
+}
+
+// toJudge returns the message to judge and whether there is one. A repo without
+// the convention has none, nor does a branch without a commit of its own.
+func toJudge(root, message string, inline bool) (string, bool, error) {
+	message, ok, err := adopted(root, message, inline)
+	if ok && !inline {
+		ok, err = headIsOwn(root)
+	}
+	return message, ok, err
+}
+
+// headIsOwn reports whether HEAD is a commit of this branch to judge. Before a
+// commit it is the one before, and a new branch only has those of its base.
+func headIsOwn(root string) (bool, error) {
+	if os.Getenv("FITNESS_INTERNAL_HOOK") == "pre-commit" {
+		return false, nil
+	}
+	base := gitx.DefaultBase(root)
+	unknown, err := git.Exits(root, "rev-parse", "-q", "--verify", base)
+	if err != nil || unknown != 0 {
+		return true, err
+	}
+	ahead, err := git.Exits(root, "merge-base", "--is-ancestor", "HEAD", base)
+	return ahead != 0, err
 }
 
 // noHistory is err, or nil for a folder that is no repo, which has no history

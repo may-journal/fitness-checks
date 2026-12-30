@@ -36,7 +36,7 @@ func Test0001_1(t *testing.T) {
 	})
 	t.Run("0001.1.3 an adopting repo missing trailers fails naming each", func(t *testing.T) {
 		t.Parallel()
-		out, code := commitAttribution(t, []string{trailers, "feat(api): add paging\n\nJust a body.\n"})
+		out, code := commitAttribution(t, []string{trailers, bare})
 		acceptance.Sees(t, out, code, 1, missing("AI-Models"), missing("AI-Tools"))
 	})
 	t.Run("0001.1.4 an empty value or a mid sentence trailer counts as missing", func(t *testing.T) {
@@ -59,7 +59,7 @@ func Test0001_2(t *testing.T) {
 	t.Parallel()
 	t.Run("0001.2.1 a proposed message without trailers fails in place of the last commit", func(t *testing.T) {
 		t.Parallel()
-		out, code := commitAttribution(t, []string{trailers}, "--message=feat(api): add paging\n\nJust a body.\n")
+		out, code := commitAttribution(t, []string{trailers}, "--message="+bare)
 		acceptance.Sees(t, out, code, 1, missing("AI-Models"), missing("AI-Tools"))
 	})
 	t.Run("0001.2.2 an empty proposed message fails asking for both trailers", func(t *testing.T) {
@@ -79,6 +79,9 @@ func Test0001_3(t *testing.T) {
 		acceptance.ShowsInfo(t, out, code, "commit-attribution", "bad object HEAD")
 	})
 }
+
+// bare is a commit message without either trailer.
+const bare = "feat(api): add paging\n\nJust a body.\n"
 
 // trailers is a commit message carrying both AI trailers.
 const trailers = "feat(api): add endpoint\n\nAI-Tools: Claude Code\nAI-Models: Opus 4.8\n"
