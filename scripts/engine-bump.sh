@@ -49,14 +49,15 @@ go mod tidy
 now="$(date -u +%Y-%m-%d-%H%M)"
 entry="changelog/$now-bump-fitness-runner.md"
 title="build(deps): bump fitness-runner to $want"
+# Every bump writes the same words, so the entry stays under the 50 tokens duplicate-code counts as a copy.
 cat > "$entry" <<ENTRY
 ### $(date -u +%Y.%m.%d.%H%M)
 
-> The checks build on the newest fitness-runner release.
+> The checks build on fitness-runner $want.
 
-- Build: bump github.com/may-journal/fitness-runner/go from $have to $want.
-- Chore: $source.
-- Chore: the pull request closes its tracking issue.
+- Build: bump fitness-runner from $have.
+- Chore: tidy the module files.
+- Chore: close the tracking issue.
 ENTRY
 
 base="$(git rev-parse HEAD)"

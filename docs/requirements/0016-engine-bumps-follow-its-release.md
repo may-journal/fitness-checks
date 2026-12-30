@@ -30,3 +30,7 @@ fitness-runner releases
       1. WHEN the Engine bump workflow runs again
          1. THEN it makes the branch again
          2. THEN it opens the pull request
+4. Writes a changelog entry that is no copy
+   1. GIVEN Developer has two bumps to different releases
+      1. WHEN both entries are compared
+         1. THEN it finds no duplicated line

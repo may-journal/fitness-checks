@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/may-journal/fitness-checks/internal/clonedetect"
 )
 
 // bumpGo answers `go list -m` with v1.81.1 and logs `go get`, so the bump needs no network.
@@ -17,9 +19,16 @@ const bumpGh = "#!/bin/sh\nprintf 'gh %s\\n' \"$*\" >> \"$CALLS\"\n" +
 	"case \"$*\" in\n*--search\\ head:*) printf '5 deps/fitness-runner-v1.85.0\\n6 deps/fitness-runner-v1.95.0\\n' ;;\n" +
 	"\"api repos/acme/checks/branches/\"*) [ -n \"$LEFT\" ] || exit 1 ;;\n\"issue create\"*) echo https://github.com/acme/checks/issues/7 ;;\nesac\nexit 0\n"
 
-// bump runs a copy of scripts/engine-bump.sh in a scratch repo with VERSION set, and returns the calls it made.
-// LEFT in env, when set, leaves the branch behind from a failed run.
+// bump returns the calls bumpRepo's run made.
 func bump(t *testing.T, version string, env ...string) string {
+	t.Helper()
+	calls, _ := bumpRepo(t, version, env...)
+	return calls
+}
+
+// bumpRepo runs a copy of scripts/engine-bump.sh in a scratch repo with VERSION set, and returns the calls it made and the repo.
+// LEFT in env, when set, leaves the branch behind from a failed run.
+func bumpRepo(t *testing.T, version string, env ...string) (string, string) {
 	t.Helper()
 	repo, bin := t.TempDir(), t.TempDir()
 	calls := filepath.Join(bin, "calls.log")
@@ -53,7 +62,21 @@ func bump(t *testing.T, version string, env ...string) string {
 	if !os.IsNotExist(err) {
 		mustDo(t, err)
 	}
-	return string(got)
+	return string(got), repo
+}
+
+// bumpEntry is the changelog entry a bump to version writes, as duplicate-code reads it.
+func bumpEntry(t *testing.T, version string) clonedetect.File {
+	t.Helper()
+	_, repo := bumpRepo(t, version)
+	entries, err := filepath.Glob(filepath.Join(repo, "changelog", "*-bump-fitness-runner.md"))
+	mustDo(t, err)
+	if len(entries) != 1 {
+		t.Fatalf("the bump to %s wrote entries %v, want one", version, entries)
+	}
+	text, err := os.ReadFile(entries[0])
+	mustDo(t, err)
+	return clonedetect.File{Path: version, Tokens: clonedetect.Lex(string(text)), Lines: clonedetect.CountLines(string(text))}
 }
 
 func Test0016_1(t *testing.T) {
@@ -96,4 +119,12 @@ func Test0016_3(t *testing.T) {
 	t.Parallel()
 	holdsAll(t, "the bump's calls", bump(t, "1.90.0", "LEFT=1"), "gh api -X DELETE repos/acme/checks/git/refs/heads/deps/fitness-runner-v1.90.0",
 		"gh api repos/acme/checks/git/refs -f ref=refs/heads/deps/fitness-runner-v1.90.0", "gh pr create --repo acme/checks")
+}
+
+func Test0016_4(t *testing.T) {
+	t.Parallel()
+	entries := []clonedetect.File{bumpEntry(t, "1.90.0"), bumpEntry(t, "1.91.0")}
+	if stats := clonedetect.Detect(entries, clonedetect.Options{MinLines: 5, MinTokens: 50}); stats.DuplicatedLines != 0 {
+		t.Errorf("two bumps' entries share %d duplicated lines, want none", stats.DuplicatedLines)
+	}
 }

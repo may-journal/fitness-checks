@@ -1,7 +1,7 @@
 ### 2026.12.30.1756
 
-> The checks build on the newest fitness-runner release.
+> The checks build on fitness-runner v1.102.2.
 
-- Build: bump github.com/may-journal/fitness-runner/go from v1.102.1 to v1.102.2.
-- Chore: fitness-runner sent `fitness-runner-released` for v1.102.2.
-- Chore: the pull request closes its tracking issue.
+- Build: bump fitness-runner from v1.102.1.
+- Fix: each bump writes a shorter entry, so many of them never fail `duplicate-code`.
+- Test: requirement 0016.4 finds no copy between two bumps' entries.
