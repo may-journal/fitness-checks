@@ -9,8 +9,9 @@ import (
 	"github.com/may-journal/fitness-checks/internal/requirement"
 )
 
-// adr0004 states the rule that one user-facing area has one requirement doc.
-const adr0004 = "https://github.com/may-journal/fitness-runner/blob/main/fitness/adr-0004/README.md"
+// oneDocPerArea is the issue deciding that one user-facing area has one
+// requirement doc.
+const oneDocPerArea = "https://github.com/may-journal/fitness-runner/issues/856"
 
 // minOverlap is the share of words two Givens must have in common, under the
 // same When, for their docs to cover one area. It is loose on purpose, so a
@@ -27,7 +28,7 @@ func overlapErrors(docs []requirement.Document) []string {
 	for i, a := range docs {
 		for _, b := range docs[i+1:] {
 			if x, y, when, ok := sharedArea(a, b); ok {
-				errs = append(errs, requirement.At(b.Path, y.Line, fmt.Sprintf("%s and %s both cover %q (%s, %s); extend one doc, see %s", a.Path, b.Path, "When "+when, x.ID, y.ID, adr0004)))
+				errs = append(errs, requirement.At(b.Path, y.Line, fmt.Sprintf("%s and %s both cover %q (%s, %s); extend one doc, see %s", a.Path, b.Path, "When "+when, x.ID, y.ID, oneDocPerArea)))
 			}
 		}
 	}

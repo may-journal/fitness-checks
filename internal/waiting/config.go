@@ -31,9 +31,7 @@ type options struct {
 //go:embed config.go
 var configSource []byte
 
-// Keys lists adrAsIssue and its keys for adr-as-issue's --describe. The
-// engine fails two checks that declare one key, so adr-checks, which reads
-// the list too, declares none.
+// Keys lists adrAsIssue and its keys for adr-as-issue's --describe.
 func Keys() func() ([]checkkit.ConfigKey, error) {
 	return config.Keys(fileConfig{}, configSource)
 }

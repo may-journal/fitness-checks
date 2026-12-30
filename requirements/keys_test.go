@@ -4,7 +4,7 @@ package requirements
 
 // checkKeys maps each check that reads .fitnessrc.json keys to each leaf key
 // it declares and that key's default, nil for none. No other check declares
-// a key; adr-checks reads adrAsIssue, which adr-as-issue declares.
+// a key.
 var checkKeys = map[string]map[string]any{
 	"repeated-string-literals": {"repeatedStringLiterals.allow": nil},
 	"text-readability":         {"textReadability.maxGrade": 18.0, "textReadability.maxLix": 60.0, "textReadability.minWords": 100.0},

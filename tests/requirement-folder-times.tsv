@@ -1,6 +1,5 @@
 # Seconds each check's requirement folder took in CI; scripts/requirement-times.sh writes it.
 adr-as-issue	8
-adr-checks	11
 agent-rules-enforced	38
 architecture-actors	22
 architecture-code	70

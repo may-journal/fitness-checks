@@ -1,7 +1,7 @@
 package acceptance
 
-// The local check fixtures the adr-as-issue and adr-checks requirement tests
-// share with the repo's own.
+// The local check fixtures the adr-as-issue requirement tests share with the
+// repo's own.
 
 // Passing is a local check's verdict that judged one file and found nothing.
 const Passing = `{"ok": true, "errors": [], "filesChecked": 1}`

@@ -52,7 +52,10 @@ mv "$work/bundle.tar.gz" "$FITNESS_CACHE_DIR/$top-$digest/archive.tar.gz"
 go build -ldflags "-X main.version=$version -X main.bundleHashes=$platform=$digest" \
   -o "$work/fitness-install" github.com/may-journal/fitness-runner/go/cmd/fitness-install
 FITNESS_INSTALL="$work/fitness-install"
-export FITNESS_CACHE_DIR FITNESS_INSTALL
+# The suite judges the programs built here. Handing them over keeps the engine
+# from fetching the published bundle, which still holds a check deleted here.
+FITNESS_CHECKS_DIR="$work/$top"
+export FITNESS_CACHE_DIR FITNESS_CHECKS_DIR FITNESS_INSTALL
 
 # cspell:ignore getconf NPROCESSORS ONLN
 # Cases and packages run at most one per core, so a timed case never waits

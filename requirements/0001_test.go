@@ -214,6 +214,14 @@ func Test0001_2(t *testing.T) {
 				})
 			}
 		}},
+		{"0001.2.3 each recorded time names a folder that exists", func(t *testing.T) {
+			t.Parallel()
+			for name := range folderSeconds(t) {
+				if _, err := os.Stat(filepath.Join("..", folderOf(name))); err != nil {
+					t.Errorf("tests/requirement-folder-times.tsv times %s, whose folder is gone; delete its line", name)
+				}
+			}
+		}},
 	})
 }
 

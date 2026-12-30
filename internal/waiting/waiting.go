@@ -1,6 +1,5 @@
 // Package waiting reads adr-as-issue's adrAsIssue key, the ADR files still
-// waiting to move into issues. adr-as-issue owns the key and reports a bad
-// entry; adr-checks reads the same list so a waiting file is not judged twice.
+// waiting to move into issues.
 package waiting
 
 import (

@@ -38,14 +38,15 @@ requirement docs
          2. THEN `fitness requirements --fix` deletes it
 3. Removed in 2026.11.26.1608: 0003.1 states order
 4. Step chains stay numbered
-   1. GIVEN Developer has acceptances that chain WHENs as steps
-      1. WHEN a chain beside a single step holds up to the limit
+   1. GIVEN Developer chains WHENs as steps
+      1. WHEN a chain holds up to the limit
          1. THEN it passes
          2. THEN a longer one fails naming the limit
       2. WHEN a step is misnumbered or unnumbered
          1. THEN it fails naming the line
       3. WHEN two docs share a WHEN
          1. THEN it fails naming both docs
+         2. THEN it links the rule's issue
 5. IDs are never reused
    1. GIVEN Developer has a history that removed an ID
       1. WHEN a removed ID returns in a commit

@@ -15,7 +15,6 @@
   },
   "packages": [
     "cmd/fitness-check-adr-as-issue",
-    "cmd/fitness-check-adr-checks",
     "cmd/fitness-check-agent-rules-enforced",
     "cmd/fitness-check-architecture-actors",
     "cmd/fitness-check-architecture-code",

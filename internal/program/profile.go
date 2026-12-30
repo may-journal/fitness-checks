@@ -6,7 +6,6 @@ const ProfileLocal = "local"
 // LocalChecks names each check in the local profile, sorted. Every other check is universal.
 var LocalChecks = []string{
 	"adr-as-issue",
-	"adr-checks",
 	"agent-rules-enforced",
 	"architecture-actors",
 	"architecture-code",

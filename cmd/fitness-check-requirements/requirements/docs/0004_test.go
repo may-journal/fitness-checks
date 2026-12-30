@@ -178,7 +178,7 @@ func Test0004_4(t *testing.T) {
 			acceptance.PairedDoc: acceptance.DocWith(adds),
 			other:                strings.Replace(acceptance.DocWith(again), "0001 Adds Numbers", "0002 Adds Again", 1),
 		}))
-		acceptance.Sees(t, out, code, 1, acceptance.PairedDoc+" and "+other+` both cover "When I add them"`, "blob/main/fitness/adr-0004")
+		acceptance.Sees(t, out, code, 1, acceptance.PairedDoc+" and "+other+` both cover "When I add them"`, "see https://github.com/may-journal/fitness-runner/issues/856")
 	})
 }
 
