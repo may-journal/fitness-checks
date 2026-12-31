@@ -11,12 +11,30 @@ import (
 )
 
 // failureLine matches the output lines that explain a failed requirement test.
-// It covers a Swift Testing issue, a Go or XCTest failure, a compile error and the build tools' verdicts.
-var failureLine = regexp.MustCompile(`✘ Test .* recorded an issue|^--- FAIL|^FAIL\b|^panic:|\.(swift|go|java):[0-9]+(:[0-9]+)?: error:|\*\* (BUILD|TEST) FAILED|Test Case .* failed`)
+// It covers Swift Testing, XCTest, Xcode's own list, Go, a compile error and the build tools' verdicts.
+var failureLine = regexp.MustCompile(`^Test .* recorded an issue|^-\[\w+ \S+\]$|^--- FAIL|^FAIL\b|^panic:|\.(swift|go|java):[0-9]+(:[0-9]+)?: error:|\*\* (BUILD|TEST)[A-Z ]* FAILED|Test Case .* failed`)
 
-// runTests runs the repo's test command.
+// mark matches the symbol before a Swift Testing result: a cross in a
+// terminal, and a character of Apple's private planes in Xcode.
+var mark = regexp.MustCompile(`^[\s\pC✘]+`)
+
+// runTests runs the tests of the changed files for a commit or --changed, and
+// the repo's whole test command otherwise.
+func runTests(root string, args []string) (errs, notes []string, err error) {
+	asked := slices.Contains(args, changedFlag)
+	folders, errs, err := testFolders(root, asked)
+	switch {
+	case err != nil || len(errs) > 0:
+		return errs, nil, err
+	case len(folders) > 0 && changedOnly(asked):
+		return runChanged(root, folders)
+	}
+	return runSuite(root)
+}
+
+// runSuite runs the repo's test command.
 // A skip notes in info why the command did not run.
-func runTests(root string) (errs, notes []string, err error) {
+func runSuite(root string) (errs, notes []string, err error) {
 	command, err := requirement.TestCommand(root)
 	if err != nil || command == "" {
 		return nil, nil, err
@@ -24,17 +42,17 @@ func runTests(root string) (errs, notes []string, err error) {
 	if why := requirement.TestsSkipped(); why != "" {
 		return nil, []string{fmt.Sprintf("requirement tests did not run (%s): %s", why, command)}, nil
 	}
-	errs, err = execTests(root, command)
+	out, err := requirement.RunTests(root, command)
+	if err != nil {
+		return nil, nil, err
+	}
+	errs, err = failures(command, out)
 	return errs, nil, err
 }
 
-// execTests runs command from root and returns each failure line it prints.
-// A failing command that names no failure is no verdict.
-func execTests(root, command string) ([]string, error) {
-	out, err := requirement.RunTests(root, command)
-	if err != nil {
-		return nil, err
-	}
+// failures returns each failure line that command printed. A failing command
+// that names no failure is no verdict.
+func failures(command string, out checkkit.Outcome) ([]string, error) {
 	if out.Code == 0 {
 		return nil, nil
 	}
@@ -45,11 +63,11 @@ func execTests(root, command string) ([]string, error) {
 	return found, nil
 }
 
-// failedLines returns each distinct line of output that explains a failure, in order, trimmed and capped.
+// failedLines returns each distinct line of output that explains a failure, in order, without its mark and capped.
 func failedLines(output string) []string {
 	var found []string
 	for _, l := range strings.Split(output, "\n") {
-		l = strings.TrimSpace(l)
+		l = strings.TrimSpace(mark.ReplaceAllString(l, ""))
 		if failureLine.MatchString(l) && !slices.Contains(found, l) {
 			found = append(found, l)
 		}

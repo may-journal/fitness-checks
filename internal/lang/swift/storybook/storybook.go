@@ -59,6 +59,8 @@ type page struct {
 	name string
 	// kind says how the page is named.
 	kind nameKind
+	// preview is true for a `#Preview`, false for a `BookPage`.
+	preview bool
 	// body is the page's code after its keyword, white space aside.
 	body string
 }
@@ -97,6 +99,29 @@ func Run(root string, maxPages int) (checkkit.Result, error) {
 	res := verdict(len(files), append(judgePackages(root, roots, docs, files, read, maxPages), stale...))
 	res.Info = append(res.Info, notes...)
 	return res, nil
+}
+
+// Drawing is one `BookPage`: the acceptance it shows and the code that draws it.
+type Drawing struct {
+	Acceptance, Code string
+}
+
+// Drawings lists each `BookPage` that files declare, in file order, leaving
+// out one whose name starts with no ID.
+func Drawings(root string, files []string) ([]Drawing, error) {
+	read, _, err := readPages(root, files)
+	var out []Drawing
+	for _, p := range read.pages {
+		if id := cmp.Or(parentID(p.name), shownID(p.name)); !p.preview && p.kind == literal && id != "" {
+			out = append(out, Drawing{Acceptance: id, Code: p.body})
+		}
+	}
+	return out, err
+}
+
+// HoldsPage reports whether code, a view without comments, declares a page.
+func HoldsPage(code string) bool {
+	return pageStart.MatchString(code)
 }
 
 // judgePackages judges each package root's pages against its own docs. A
@@ -199,6 +224,7 @@ func fileDeclares(file, src string) (declared, bool) {
 	for _, m := range pageStart.FindAllStringIndex(code, -1) {
 		p := page{file: file, line: strings.Count(code[:m[0]], "\n") + 1}
 		if strings.HasPrefix(code[m[0]:], "#Preview") {
+			p.preview = true
 			p.name, p.kind = previewName(src, m[1], starts)
 		} else {
 			p.name, p.kind = titleName(src, code, m[1], starts)

@@ -14,10 +14,10 @@ func main() {
 	program.Main(docSource, checkkit.Check{Describe: d, Run: run})
 }
 
-// run fails on each failed requirement test, and passes when the repo sets no
-// requirements.testCommand.
-func run(root string, _ []string) (checkkit.Result, error) {
-	errs, notes, err := runTests(root)
+// run fails on each failed requirement test, and passes when the repo names no
+// tests to run.
+func run(root string, args []string) (checkkit.Result, error) {
+	errs, notes, err := runTests(root, args)
 	if err != nil {
 		return checkkit.Result{}, err
 	}

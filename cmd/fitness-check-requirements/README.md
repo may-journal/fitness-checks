@@ -19,7 +19,8 @@ fitness requirements --fix
     "maxAcceptances": 8,
     "maxDocs": 0,
     "maxSteps": 7,
-    "testCommand": ""
+    "testCommand": "",
+    "testFolders": []
   }
 }
 ```

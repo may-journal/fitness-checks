@@ -22,6 +22,8 @@ type options struct {
 	MaxSteps int `json:"maxSteps"`
 	// TestCommand is the shell command that runs the repo's requirement tests, such as make requirements. The requirement-tests check runs it in the tests stage, and fails on any failed test.
 	TestCommand string `json:"testCommand"`
+	// TestFolders lets a commit run the changed Swift files' tests. Each entry has folders, a command for the tests in $TESTS, and an optional platform such as iOS.
+	TestFolders []requirement.TestFolders `json:"testFolders"`
 }
 
 // defaults hold the caps when the config sets none.
