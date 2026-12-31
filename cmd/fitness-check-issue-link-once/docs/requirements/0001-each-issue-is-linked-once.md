@@ -20,7 +20,7 @@ branches and pull requests that link issues
       1. WHEN a new message links the same issue by number
          1. THEN it fails naming the issue
          2. THEN it fails naming the earlier commit
-         3. THEN a link by URL fails the same way
+         3. THEN a repeated link by URL or to the same issue of another repo fails the same way
       2. WHEN the issue a new message links belongs to another repo
          1. THEN it passes
       3. WHEN a comment line or a line below the scissors line holds the link

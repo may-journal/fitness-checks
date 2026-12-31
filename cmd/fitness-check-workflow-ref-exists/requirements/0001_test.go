@@ -96,23 +96,23 @@ func Test0001_1(t *testing.T) {
 func Test0001_2(t *testing.T) {
 	t.Run("0001.2.1 a repo the token cannot read is skipped with a note", func(t *testing.T) {
 		t.Parallel()
-		out, code, _ := refCheck(t, refWorkflow("may-journal/hub/.github/workflows/sync.yml@v1"),
-			&fakeGitHub{world: map[string]repo{"may-journal/hub": {hidden: true}}})
-		acceptance.Sees(t, out, code, 0, ".github/workflows/ci.yml:5: may-journal/hub/.github/workflows/sync.yml@v1: skipped, may-journal/hub cannot be read with this token")
+		out, code, _ := refCheck(t, refWorkflow("may-journal/hidden/.github/workflows/sync.yml@v1"),
+			&fakeGitHub{world: map[string]repo{"may-journal/hidden": {hidden: true}}})
+		acceptance.Sees(t, out, code, 0, ".github/workflows/ci.yml:5: may-journal/hidden/.github/workflows/sync.yml@v1: skipped, may-journal/hidden cannot be read with this token")
 	})
 	t.Run("0001.2.2 calls GitHub could not answer are noted and the findings kept", func(t *testing.T) {
 		t.Parallel()
 		out, code, _ := refCheck(t, refWorkflow(
 			"may-journal/fitness-runner/.github/workflows/nope.yml@v1",
-			"may-journal/hub/.github/workflows/sync.yml@v1",
+			"may-journal/hidden/.github/workflows/sync.yml@v1",
 			"may-journal/journey/.github/workflows/build.yml@v1",
 		), &fakeGitHub{world: map[string]repo{
 			"may-journal/fitness-runner": {tags: []string{"v1"}},
-			"may-journal/hub":            {refused: "Resource not accessible by integration"},
+			"may-journal/hidden":         {refused: "Resource not accessible by integration"},
 			"may-journal/journey":        {failed: "Something went wrong while executing your query."},
 		}})
 		acceptance.Sees(t, out, code, 1, ".github/workflows/ci.yml:5: may-journal/fitness-runner/.github/workflows/nope.yml@v1: .github/workflows/nope.yml does not exist at v1",
-			".github/workflows/ci.yml:7: may-journal/hub/.github/workflows/sync.yml@v1: skipped, GitHub answered Resource not accessible by integration",
+			".github/workflows/ci.yml:7: may-journal/hidden/.github/workflows/sync.yml@v1: skipped, GitHub answered Resource not accessible by integration",
 			"workflow refs from .github/workflows/ci.yml:9 on were not verified: ", "Something went wrong while executing your query.")
 	})
 	t.Run("0001.2.3 a service that cannot answer passes with info", func(t *testing.T) {

@@ -88,7 +88,7 @@ var Owners = []Owner{
 	},
 }
 
-// setupPage is the hook setup page may-journal/.github syncs to each repo,
+// setupPage is the hook setup page the org sync writes to each repo,
 // formatted by prettier's shared config.
 const setupPage = ".github/fitness-setup.md"
 

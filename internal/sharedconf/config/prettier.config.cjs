@@ -23,7 +23,7 @@ const config = {
   singleQuote: true,
   tabWidth: 2,
   trailingComma: 'es5',
-  // These files sync from may-journal/.github with Prettier defaults, so the
+  // These files sync from the org's settings repo with Prettier defaults, so the
   // globs start at the repo root, not this cache folder.
   overrides: [
     {

@@ -84,9 +84,9 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: scripts/release-index-publish.sh
-      # The org's .github repo reruns the fitness suite on open pull requests, since the new checks change what they must pass.
+      # The org's settings repo reruns the fitness suite on open pull requests, since the new checks change what they must pass.
       # A failed dispatch turns the run red, and a hand start there catches up.
-      - name: Mint a token for the .github repo
+      - name: Mint a token for the org's settings repo
         if: ${{ needs.release.outputs.bundle != '' }}
         id: dispatch-token
         uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
