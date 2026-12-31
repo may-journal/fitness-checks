@@ -1,6 +1,6 @@
 # tests-stay-on
 
-Fails when a Swift test is skipped, switched off, commented out or excused from failing.
+Fails when a Swift, Go, Java, JavaScript or TypeScript test is skipped, switched off, commented out or excused from failing.
 
 ## Behavior
 
