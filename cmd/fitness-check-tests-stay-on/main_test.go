@@ -39,8 +39,26 @@ func Test0001_1(t *testing.T) {
 }
 
 func Test0001_2(t *testing.T) {
+	passesIn(t, "Sources/Kit.swift", "/// @Test func opens() {}\nstruct Kit {}\n")
 	code := "// Opens the shop.\n@Test(.timeLimit(.minutes(1))) func opens() { button.disabled(true) }\n"
 	if got := judged(t, code); !got.Ok {
 		t.Errorf("a test that runs must pass, got %v", got.Errors)
+	}
+}
+
+// failsIn fails t unless file, holding code, has one finding on line that says why.
+func failsIn(t *testing.T, file, code string, line int, says string) {
+	t.Helper()
+	got := check.Judge(t, Rule, check.Repo(t, map[string]string{file: code})).Findings
+	if len(got) != 1 || got[0].Line != line || got[0].Message != "a test is "+says {
+		t.Errorf("want one finding, %s, on line %d of %q, got %v", says, line, code, got)
+	}
+}
+
+// passesIn fails t unless file, holding code, has no finding.
+func passesIn(t *testing.T, file, code string) {
+	t.Helper()
+	if got := check.Judge(t, Rule, check.Repo(t, map[string]string{file: code})); !got.Ok {
+		t.Errorf("%q must pass, got %v", code, got.Errors)
 	}
 }

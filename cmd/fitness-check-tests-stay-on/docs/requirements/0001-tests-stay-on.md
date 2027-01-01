@@ -20,5 +20,5 @@ Swift tests in the repo
          1. THEN the check fails naming its line
 2. A test that runs passes
    1. GIVEN Developer has a Swift test
-      1. WHEN it holds a trait beside a comment
+      1. WHEN it holds a trait or sits near a sample in a doc comment
          1. THEN the check passes
