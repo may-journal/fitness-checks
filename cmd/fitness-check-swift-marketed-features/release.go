@@ -22,6 +22,8 @@ type keys map[string]keys
 //	}
 var releaseKeys = keys{
 	"release": nil,
+	// website.go judges this one by its shape.
+	"website": nil,
 	"features": {
 		"requirement": nil,
 		"moment":      nil,
@@ -35,6 +37,8 @@ var releaseKeys = keys{
 // node is one JSON value and the line it is on.
 type node struct {
 	line int
+	// token is the value itself, or the bracket that opens it.
+	token json.Token
 	// opens is the bracket of an object or a list, and text the value of a string.
 	opens json.Delim
 	text  string
@@ -59,6 +63,11 @@ func (n node) at(name string) node {
 		}
 	}
 	return node{line: n.line}
+}
+
+// has says whether the object holds key name.
+func (n node) has(name string) bool {
+	return slices.ContainsFunc(n.fields, func(f field) bool { return f.name == name })
 }
 
 // parser reads JSON and keeps the line of each value.
@@ -95,7 +104,7 @@ func (p parser) token() (json.Token, int) {
 // value reads the next value.
 func (p parser) value() node {
 	token, line := p.token()
-	n := node{line: line}
+	n := node{line: line, token: token}
 	n.text, _ = token.(string)
 	if n.opens, _ = token.(json.Delim); n.opens == 0 {
 		return n
