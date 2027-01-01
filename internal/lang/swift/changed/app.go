@@ -22,15 +22,6 @@ var word = regexp.MustCompile(`\w+`)
 // set is a set of words or names.
 type set map[string]bool
 
-// with is s with name in it. A nil set starts a new one.
-func (s set) with(name string) set {
-	if s == nil {
-		return set{name: true}
-	}
-	s[name] = true
-	return s
-}
-
 // add puts all of more in s.
 func (s set) add(more set) { maps.Copy(s, more) }
 
@@ -89,9 +80,10 @@ func inStorybook(file string) bool {
 // readApp reads the app code in files, by path, and the pages drawn from it.
 func readApp(files map[string]text, drawings []storybook.Drawing) app {
 	a := app{sources: map[string]source{}}
-	helpers, namespaces := map[string]set{}, set{}
+	helpers, namespaces, aliases := map[string]set{}, set{}, map[string]map[string]string{}
 	for file, t := range files {
 		view, _ := swift.Literals(t.code)
+		aliases[file] = aliasesOn("", view)
 		if inStorybook(file) {
 			for _, d := range topLevel(view) {
 				addHelper(helpers, d, t.code[d.start:d.end])
@@ -103,9 +95,23 @@ func readApp(files map[string]text, drawings []storybook.Drawing) app {
 	}
 	a.addExtended(namespaces)
 	for _, d := range drawings {
-		a.pages = append(a.pages, page{acceptance: d.Acceptance, words: withHelpers(wordsOf(d.Code), helpers)})
+		words := withAliased(wordsOf(d.Code), aliases[d.File])
+		a.pages = append(a.pages, page{acceptance: d.Acceptance, words: withHelpers(words, helpers)})
 	}
 	return a
+}
+
+// withAliased adds the type behind each alias that words names, since each file
+// of previews can call its own made-up data Sample.
+func withAliased(words set, aliases map[string]string) set {
+	more := set{}
+	for name, whole := range aliases {
+		if words[name] {
+			more.add(wordsOf(whole))
+		}
+	}
+	words.add(more)
+	return words
 }
 
 // topLevel lists the declarations of view with none around them.
@@ -114,17 +120,17 @@ func topLevel(view string) []*declaration {
 }
 
 // readSource reads the types of one app file's view, adding those that are
-// namespaces to namespaces. It leaves out a type that the shipped app does.
+// namespaces to namespaces. Made-up data behind DEBUG counts as a type too,
+// since a preview draws the app through it.
 func readSource(view string, namespaces set) source {
 	s := source{types: set{}, words: set{}, extended: set{}}
 	for _, d := range topLevel(view) {
-		switch {
-		case d.kind == "extension":
+		if d.kind == "extension" {
 			s.extended[d.name] = s.extended[d.name] || d.addsMembers(view)
-		case builds(view, d.start, shipped):
-			s.types[d.name] = true
-			namespaces[d.name] = d.namespace(view)
+			continue
 		}
+		s.types[d.name] = true
+		namespaces[d.name] = d.namespace(view)
 	}
 	return s
 }
@@ -179,13 +185,18 @@ func (s source) onlyGroups(name string) bool {
 	return extends && !members
 }
 
-// shows lists the acceptances whose pages draw file, or else the nearest
-// files that use it.
-func (a app) shows(file string) set {
+// drawing lists the acceptances whose pages draw file.
+func (a app) drawing(file string) near[string] {
+	return a.drawnWith(a.sources[file].types, drawn)
+}
+
+// drawingNear lists the acceptances whose pages draw the nearest files that
+// use file.
+func (a app) drawingNear(file string) near[string] {
 	files := set{file: true}
 	for range steps {
 		types := a.typesIn(files)
-		if shown := a.drawnWith(types); len(shown) > 0 {
+		if shown := a.drawnWith(types, nearby); len(shown) > 0 {
 			return shown
 		}
 		files.add(a.using(types))
@@ -213,12 +224,13 @@ func (a app) using(types set) set {
 	return files
 }
 
-// drawnWith lists the acceptances whose pages use one of types.
-func (a app) drawnWith(types set) set {
-	shown := set{}
+// drawnWith lists the acceptances whose pages use one of types, as k. A page
+// with fewer words says more about each.
+func (a app) drawnWith(types set, k kind) near[string] {
+	shown := near[string]{}
 	for _, p := range a.pages {
 		if types.meets(p.words) {
-			shown[p.acceptance] = true
+			shown.add(p.acceptance, closeness{kind: k, size: len(p.words)})
 		}
 	}
 	return shown
