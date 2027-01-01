@@ -85,6 +85,10 @@ func Test0001_3(t *testing.T) {
 		ran(t, repo, "mac", nameTest)
 		commit(t, repo, "App/Words+Greet.swift")
 		ran(t, repo, "phone", dayTest, nameTest)
+		// Two previews show a mark: one of 0001.2's first WHEN, and one of 0001.3.
+		commit(t, repo, mark)
+		ran(t, repo, "phone", nameTest, phoneTest)
+		ran(t, repo, "mac", nameTest)
 		noSuite(t, repo)
 	})
 	t.Run("0001.3.3 a file no page draws runs the tests of the nearest files that use it", func(t *testing.T) {
@@ -94,6 +98,9 @@ func Test0001_3(t *testing.T) {
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 		ran(t, repo, "phone", dayTest)
 		ran(t, repo, "mac", dayTest, macTest)
+		// A preview gets its pens from made-up data behind DEBUG, by a short name.
+		commit(t, repo, pen)
+		ran(t, repo, "phone", phoneTest)
 	})
 	t.Run("0001.3.4 a test for one platform runs only there", func(t *testing.T) {
 		t.Parallel()

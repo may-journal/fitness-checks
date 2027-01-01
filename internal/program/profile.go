@@ -55,6 +55,7 @@ var LocalChecks = []string{
 	"requirements",
 	"requirements-changed",
 	"semantic-commit",
+	"swift-marketed-features",
 	"swift-storybook-requirements",
 	"text-readability",
 	"toggle-owned-variants",

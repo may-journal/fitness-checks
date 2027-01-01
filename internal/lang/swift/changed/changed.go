@@ -2,11 +2,11 @@
 //
 // A changed test file needs its own tests. A changed app file needs the tests
 // of the acceptances whose Storybook pages draw one of its types. When no page
-// does, the nearest files that use it stand in for it.
+// does, the coverage map names its tests, or else the nearest files that use it
+// stand in for it. A commit runs only the closest of them.
 package changed
 
 import (
-	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -32,6 +32,8 @@ type Choice struct {
 	Files []string
 	// Untested are those of Files that no test covers.
 	Untested []string
+	// Needed counts the tests that cover Files, and Left those not in Runs.
+	Needed, Left int
 }
 
 // Choose picks the tests that the changed paths under root need, among those
@@ -45,13 +47,10 @@ func Choose(root string, folders []requirement.TestFolders, changed []string) (C
 	if err != nil {
 		return c, err
 	}
-	var chosen []set
-	chosen, c.Untested = r.chooseAll(c.Files)
-	for i, names := range chosen {
-		if len(names) > 0 {
-			c.Runs = append(c.Runs, Run{Command: folders[i].Command, Tests: slices.Sorted(maps.Keys(names))})
-		}
-	}
+	picks, untested := r.chooseAll(c.Files)
+	run := closest(picks)
+	c.Needed, c.Left, c.Untested = len(picks), len(picks)-len(run), untested
+	c.Runs = runs(folders, run)
 	return c, nil
 }
 
@@ -72,30 +71,49 @@ func present(root string, changed []string) []string {
 // repo is a repo's app code and its tests.
 type repo struct {
 	app app
+	// covered is the coverage map, empty without one.
+	covered coverage
 	// tests holds the tests that each command can run.
 	tests [][]test
 }
 
-// chooseAll picks the tests that changes to files need, a set for each
-// command, and lists the files that none covers. A Storybook file needs none.
-func (r repo) chooseAll(files []string) (chosen []set, untested []string) {
-	chosen = make([]set, len(r.tests))
+// chooseAll picks the tests that changes to files need, and lists the files
+// that none covers. A Storybook file needs none.
+func (r repo) chooseAll(files []string) (picks near[pick], untested []string) {
+	picks = near[pick]{}
 	for _, file := range files {
-		if !r.choose(file, chosen) && !inStorybook(file) {
+		if !r.choose(file, picks) && !inStorybook(file) {
 			untested = append(untested, file)
 		}
 	}
-	return chosen, untested
+	return picks, untested
 }
 
-// choose adds the tests that a change to file needs to chosen, which holds a
-// set for each command. It reports whether there are any.
-func (r repo) choose(file string, chosen []set) bool {
-	shown, found := r.app.shows(file), false
+// choose adds the tests that a change to file needs to picks, by the first way
+// that finds some. It reports whether there are any.
+func (r repo) choose(file string, picks near[pick]) bool {
+	if r.add(picks, func(t test) (closeness, bool) { return closeness{kind: own}, t.file == file }) {
+		return true
+	}
+	// Pages come first, since the map names nearly every test for a shared file.
+	// It saw each test run, so it beats the files nearby, which only share words.
+	for _, find := range []func(string) near[string]{r.app.drawing, r.covered.running, r.app.drawingNear} {
+		found := find(file)
+		if r.add(picks, func(t test) (closeness, bool) { c, ok := found[t.acceptance]; return c, ok }) {
+			return true
+		}
+	}
+	return false
+}
+
+// add puts each test that covers picks out in picks, and reports whether there
+// are any.
+func (r repo) add(picks near[pick], covers func(test) (closeness, bool)) bool {
+	found := false
 	for i, tests := range r.tests {
 		for _, t := range tests {
-			if t.file == file || shown[t.acceptance] {
-				chosen[i] = chosen[i].with(t.name)
+			if c, ok := covers(t); ok {
+				picks.add(pick{command: i, test: t.name}, c)
 				found = true
 			}
 		}
@@ -124,7 +142,7 @@ func read(root string, folders []requirement.TestFolders, changed []string) (rep
 		}
 	}
 	drawings, err := storybook.Drawings(root, appFiles)
-	r := repo{app: readApp(app, drawings)}
+	r := repo{app: readApp(app, drawings), covered: readCoverage(root)}
 	for _, f := range folders {
 		r.tests = append(r.tests, testsIn(f, views))
 	}

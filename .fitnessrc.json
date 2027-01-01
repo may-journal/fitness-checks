@@ -93,6 +93,7 @@
     "cmd/fitness-check-requirements-changed",
     "cmd/fitness-check-semantic-commit",
     "cmd/fitness-check-spotless",
+    "cmd/fitness-check-swift-marketed-features",
     "cmd/fitness-check-swift-storybook-requirements",
     "cmd/fitness-check-swiftlint",
     "cmd/fitness-check-tests-stay-on",

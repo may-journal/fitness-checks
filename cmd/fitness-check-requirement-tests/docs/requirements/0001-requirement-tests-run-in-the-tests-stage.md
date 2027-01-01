@@ -37,6 +37,7 @@ failed requirement tests
          1. THEN each command for its folder gets that file's tests in `$TESTS`
       2. WHEN Developer commits an app file
          1. THEN the tests of the Storybook pages that draw it run
+         2. THEN a `#Preview` of an acceptance or its WHEN counts as a page
       3. WHEN no page draws the file
          1. THEN the tests of the nearest files that use it run
       4. WHEN a test builds on one platform only

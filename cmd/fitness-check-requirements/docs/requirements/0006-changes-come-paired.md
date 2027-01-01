@@ -47,3 +47,9 @@ changed requirement tests and docs
          1. THEN the shared text needs no doc
       2. WHEN the constant holds another text
          1. THEN the test still needs its doc
+5. Links need no partner
+   1. GIVEN Developer has a linked doc
+      1. WHEN only links change
+         1. THEN it neither needs nor gives a partner
+      2. WHEN words change in text or code
+         1. THEN it needs its partner

@@ -21,8 +21,6 @@ var (
 	directive = regexp.MustCompile(`(?m)^[ \t]*#(if|elseif|else|endif)\b(.*)$`)
 	// osTerm matches a whole os() term, with its negation.
 	osTerm = regexp.MustCompile(`^(!?)\s*os\((\w+)\)$`)
-	// flagTerm matches a whole build flag such as DEBUG, with its negation.
-	flagTerm = regexp.MustCompile(`^(!?)\s*\w+$`)
 )
 
 // branch is the part of an open #if that the reader is in.
@@ -94,16 +92,6 @@ func on(platform string) func(term string) verdict {
 		}
 		return settled((m[2] == platform) != (m[1] == "!"))
 	}
-}
-
-// shipped judges the build flags for the app that people get, which sets none.
-// A type behind DEBUG serves previews or tests.
-func shipped(term string) verdict {
-	m := flagTerm.FindStringSubmatch(term)
-	if m == nil {
-		return unknown
-	}
-	return settled(m[1] == "!")
 }
 
 func settled(holds bool) verdict {
