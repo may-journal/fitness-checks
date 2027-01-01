@@ -57,6 +57,8 @@ func Test0002_1(t *testing.T) {
 	start, rest, _ := strings.Cut(page, `"hero"`)
 	_, rest, _ = strings.Cut(rest, "\n")
 	passes(t, onSite(start+loop+"\n"+rest), "")
+	// The pictures of the release before come from its tag, or are kept.
+	passes(t, onSite(strings.Replace(page, `"kept": "1.2", "pages"`, `"tag": "v1.2.0", "pages"`, 1)), "")
 }
 
 func Test0002_2(t *testing.T) {

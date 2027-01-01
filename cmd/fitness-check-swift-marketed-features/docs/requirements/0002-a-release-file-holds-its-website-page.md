@@ -16,7 +16,7 @@ release files with website words
 
 1. Words in their shape pass
    1. GIVEN Developer has a release file with words for a website
-      1. WHEN each key holds what it should
+      1. WHEN each key they need holds what it should
          1. THEN the check passes
 2. An unknown key fails
    1. GIVEN Developer has website words

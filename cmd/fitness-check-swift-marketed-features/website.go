@@ -64,7 +64,7 @@ var website = object(map[string]shape{
 		"closeUps":  list(object(map[string]shape{"name": text, "line": text, "shape?": number, "before": half, "after": half})),
 	})),
 	"devices?": object(map[string]shape{
-		"headline": text, "place": text, "time": text, "kept": text,
+		"headline": text, "place": text, "time": text, "kept?": text, "tag?": text,
 		"pages": list(object(map[string]shape{"button": text, "name": text, "moment": text})),
 	}),
 	"end": object(map[string]shape{"line": text, "text": text}),
