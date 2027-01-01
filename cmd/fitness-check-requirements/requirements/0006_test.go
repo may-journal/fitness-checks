@@ -286,6 +286,7 @@ func Test0006_1(t *testing.T) {
 		renamedPairs(t)
 		commentedPairs(t)
 		linkedPairs(t)
+		codedPairs(t)
 	})
 }
 

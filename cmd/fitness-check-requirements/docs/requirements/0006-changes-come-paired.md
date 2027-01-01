@@ -32,6 +32,7 @@ changed requirement tests and docs
          1. THEN the comment or format change needs no partner
          2. THEN a reformat or rename of numbered acceptances needs no partner
          3. THEN linking or unlinking the same words needs no partner
+         4. THEN a link written as code still needs its partner
 2. A doc change outside its acceptances pairs with no test
    1. GIVEN Developer has a changed requirement test with its doc
       1. WHEN the doc changes outside its acceptances
