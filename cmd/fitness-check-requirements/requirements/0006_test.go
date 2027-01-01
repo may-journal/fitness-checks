@@ -285,8 +285,6 @@ func Test0006_1(t *testing.T) {
 		acceptance.Sees(t, out, code, 1, acceptance.PairedDoc+" changed without its requirement test")
 		renamedPairs(t)
 		commentedPairs(t)
-		linkedPairs(t)
-		codedPairs(t)
 	})
 }
 

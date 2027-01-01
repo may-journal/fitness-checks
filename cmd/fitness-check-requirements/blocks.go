@@ -12,7 +12,7 @@ var definition = regexp.MustCompile(`^ {0,3}\[([^\]^][^\]]*)\]:[ \t]*(?:<[^<>]*>
 // and a table row each start a block of their own.
 var (
 	fenceLine = regexp.MustCompile("^\\s*(`{3,}|~{3,})(.*)")
-	itemLine  = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s`)
+	itemLine  = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s{1,4}`)
 	ownLine   = regexp.MustCompile(`^\s*(?:#|\|)`)
 )
 
@@ -40,11 +40,12 @@ func blocks(doc string) []block {
 	return out
 }
 
-// place is where a doc's next line sits. It knows the open code fence, whether
-// a list is open, and whether a new block may open.
+// place is where a doc's next line sits. It knows the open code fence, the
+// column each open list item's text starts at, and whether a block may open.
 type place struct {
-	fence      string
-	open, list bool
+	fence string
+	items []int
+	open  bool
 }
 
 // carriesOn reports whether line is more of the paragraph before it.
@@ -66,9 +67,10 @@ func (p *place) read(line string) block {
 
 // prose moves past a line of prose.
 func (p *place) prose(line string) {
-	blank := strings.TrimSpace(line) == ""
-	p.list = itemLine.MatchString(line) || p.list && (blank || strings.HasPrefix(line, " "))
-	p.open = blank || ownLine.MatchString(line)
+	if item := itemLine.FindString(line); item != "" {
+		p.items = append(p.items, width(item))
+	}
+	p.open = strings.TrimSpace(line) == "" || ownLine.MatchString(line)
 }
 
 // code reports whether line is code, which is text as written.
@@ -77,11 +79,41 @@ func (p *place) code(line string) bool {
 		p.close(line)
 		return true
 	}
+	indented := p.indented(line)
 	if m := fenceLine.FindStringSubmatch(line); m != nil {
 		p.fence, p.open = m[1], false
 		return true
 	}
-	return p.open && !p.list && indented(line)
+	return indented
+}
+
+// indented reports whether line is an indented code block: four or more
+// columns past the text of the list item it is in.
+func (p *place) indented(line string) bool {
+	text := strings.TrimLeft(line, " \t")
+	if strings.TrimSpace(text) == "" || p.carriesOn(line) {
+		return false
+	}
+	deep := p.leave(width(line[:len(line)-len(text)]))
+	return p.open && deep
+}
+
+// leave closes each list item whose text starts past column at. It reports
+// whether code may start there in the item left open.
+func (p *place) leave(at int) bool {
+	for len(p.items) > 0 && p.items[len(p.items)-1] > at {
+		p.items = p.items[:len(p.items)-1]
+	}
+	base := 0
+	if len(p.items) > 0 {
+		base = p.items[len(p.items)-1]
+	}
+	return at >= base+4
+}
+
+// width is how many columns text takes, a tab as four.
+func width(text string) int {
+	return len(strings.ReplaceAll(text, "\t", "    "))
 }
 
 // close ends the open fence when line is its mark, at least as long, alone.
@@ -90,9 +122,4 @@ func (p *place) close(line string) {
 	if m != nil && strings.HasPrefix(m[1], p.fence) && strings.TrimSpace(m[2]) == "" {
 		p.fence, p.open = "", true
 	}
-}
-
-// indented reports whether line is indented as a code block is.
-func indented(line string) bool {
-	return strings.TrimSpace(line) != "" && (strings.HasPrefix(line, "    ") || strings.HasPrefix(line, "\t"))
 }

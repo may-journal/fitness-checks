@@ -49,7 +49,7 @@ func newReader(parts []block) reader {
 }
 
 // unused joins parts without the definitions a link used. One no link uses
-// stays, as it may be words.
+// stays as words, so links taken off it still need a test until it goes too.
 func (r reader) unused(parts []block) string {
 	var out strings.Builder
 	for _, b := range parts {
