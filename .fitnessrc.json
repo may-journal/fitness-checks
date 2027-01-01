@@ -36,6 +36,7 @@
     "cmd/fitness-check-cspell",
     "cmd/fitness-check-dependency-currency",
     "cmd/fitness-check-doc-template",
+    "cmd/fitness-check-docs-are-text",
     "cmd/fitness-check-duplicate-code",
     "cmd/fitness-check-epic-structure",
     "cmd/fitness-check-eslint",

@@ -40,6 +40,7 @@ var checkKeys = map[string]map[string]any{
 		"altool --upload-app", "altool --upload-package"}},
 	"duplicate-code":       {"duplicateCode.packageJsonProperties": nil},
 	"agent-rules-enforced": {"agentRulesEnforced.files": nil},
+	"docs-are-text":        {"docsAreText.folders": []any{"docs"}},
 	"issue-kind-label":     {"issueKindLabel.prefixes": map[string]any{"[ADR]": "ADR", "[Epic]": "Epic", "[Plan]": "Plan"}},
 	"readme-dedupe": {"readmeDedupe.sections": []any{
 		map[string]any{"heading": "Behavior", "reason": "readme-behavior reads the one link to the requirements here"},
