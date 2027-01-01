@@ -70,6 +70,8 @@ func sameWording(text map[string]string, f, before, after string, wording func(s
 	if !ok {
 		return false
 	}
+	// Links are read first, as a definition may sit outside Requirements.
+	was, is = unlinked(was), unlinked(is)
 	wasBullets, wasGherkin := asBullets(f, was)
 	isBullets, isGherkin := asBullets(f, is)
 	moved := wasGherkin != isGherkin
