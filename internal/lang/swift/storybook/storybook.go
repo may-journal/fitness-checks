@@ -59,8 +59,6 @@ type page struct {
 	name string
 	// kind says how the page is named.
 	kind nameKind
-	// preview is true for a `#Preview`, false for a `BookPage`.
-	preview bool
 	// body is the page's code after its keyword, white space aside.
 	body string
 }
@@ -101,19 +99,20 @@ func Run(root string, maxPages int) (checkkit.Result, error) {
 	return res, nil
 }
 
-// Drawing is one `BookPage`: the acceptance it shows and the code that draws it.
+// Drawing is one page: its file, the acceptance it shows and the code that
+// draws it.
 type Drawing struct {
-	Acceptance, Code string
+	File, Acceptance, Code string
 }
 
-// Drawings lists each `BookPage` that files declare, in file order, leaving
-// out one whose name starts with no ID.
+// Drawings lists each page that files declare, in file order, leaving out one
+// whose name starts with no ID. A page of a WHEN shows its acceptance.
 func Drawings(root string, files []string) ([]Drawing, error) {
 	read, _, err := readPages(root, files)
 	var out []Drawing
 	for _, p := range read.pages {
-		if id := cmp.Or(parentID(p.name), shownID(p.name)); !p.preview && p.kind == literal && id != "" {
-			out = append(out, Drawing{Acceptance: id, Code: p.body})
+		if id := cmp.Or(parentID(p.name), shownID(p.name)); p.kind == literal && id != "" {
+			out = append(out, Drawing{File: p.file, Acceptance: id, Code: p.body})
 		}
 	}
 	return out, err
@@ -224,7 +223,6 @@ func fileDeclares(file, src string) (declared, bool) {
 	for _, m := range pageStart.FindAllStringIndex(code, -1) {
 		p := page{file: file, line: strings.Count(code[:m[0]], "\n") + 1}
 		if strings.HasPrefix(code[m[0]:], "#Preview") {
-			p.preview = true
 			p.name, p.kind = previewName(src, m[1], starts)
 		} else {
 			p.name, p.kind = titleName(src, code, m[1], starts)

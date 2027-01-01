@@ -96,19 +96,28 @@ func runEach(root string, runs []changed.Run) ([]string, error) {
 	return nil, nil
 }
 
-// leftToPush notes the changed files that no test here covers, or that no
-// Swift file changed. It is nil when every file has a test.
+// leftToPush notes what this run leaves to a push: the tests past its limits
+// and the files that no test here covers. It is nil when it leaves nothing.
 func leftToPush(choice changed.Choice) []string {
-	left := len(choice.Untested)
-	switch {
-	case len(choice.Files) == 0:
+	if len(choice.Files) == 0 {
 		return []string{"no Swift file changed, so no requirement test ran; a push runs them all"}
-	case left == 0:
-		return nil
 	}
-	named := strings.Join(choice.Untested[:min(left, untestedShown)], ", ")
-	if left > untestedShown {
-		named += fmt.Sprintf(" and %d more", left-untestedShown)
+	var notes []string
+	if choice.Left > 0 {
+		notes = append(notes, fmt.Sprintf("left %d of %d tests to a push, since a commit runs the %d closest to its files, and %d for a file that only the coverage map names",
+			choice.Left, choice.Needed, changed.Most, changed.MostMapped))
 	}
-	return []string{"no requirement test found for " + named + "; a push runs them all"}
+	if len(choice.Untested) > 0 {
+		notes = append(notes, "no requirement test found for "+firstOf(choice.Untested)+"; a push runs them all")
+	}
+	return notes
+}
+
+// firstOf names the first of files, and counts the rest.
+func firstOf(files []string) string {
+	named := strings.Join(files[:min(len(files), untestedShown)], ", ")
+	if more := len(files) - untestedShown; more > 0 {
+		named += fmt.Sprintf(" and %d more", more)
+	}
+	return named
 }

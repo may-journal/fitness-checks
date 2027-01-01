@@ -29,3 +29,5 @@ commits that run requirement tests
          2. THEN those in changed test files go first
          3. THEN those of pages go before mapped ones
          4. THEN info says how many are left to a push
+      2. WHEN `fitness requirement-tests --changed` runs before the commit
+         1. THEN the same 60 tests run

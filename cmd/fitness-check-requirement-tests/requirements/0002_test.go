@@ -41,10 +41,23 @@ func Test0002_2(t *testing.T) {
 	// The changed files need the 59 tests of a test file, two that pages show
 	// and one that only the map names. The page of test 0001.2 has fewer words
 	// than the one of 0001.3.
-	repo := mappedRepo(t, 59, `{"0001.1": ["`+loose+`"]}`)
-	out, code := commit(t, repo, manyTests, mark, loose)
-	acceptance.ShowsInfo(t, out, code, "requirement-tests", "left 2 of 62 tests to a push, since a commit runs the 60 closest to its files")
-	ran(t, repo, "all", append(many(59), nameTest)...)
-	commit(t, repo, mark, loose)
-	ran(t, repo, "all", dayTest, nameTest, phoneTest)
+	covered := `{"0001.1": ["` + loose + `"]}`
+	left := "left 2 of 62 tests to a push, since a commit runs the 60 closest to its files"
+	t.Run("0002.2.1 a commit runs the 60 closest tests", func(t *testing.T) {
+		t.Parallel()
+		repo := mappedRepo(t, 59, covered)
+		out, code := commit(t, repo, manyTests, mark, loose)
+		acceptance.ShowsInfo(t, out, code, "requirement-tests", left)
+		ran(t, repo, "all", append(many(59), nameTest)...)
+		commit(t, repo, mark, loose)
+		ran(t, repo, "all", dayTest, nameTest, phoneTest)
+	})
+	t.Run("0002.2.2 --changed runs the same tests", func(t *testing.T) {
+		t.Parallel()
+		repo := mappedRepo(t, 59, covered)
+		change(t, repo, manyTests, mark, loose)
+		out, code := acceptance.Fitness(t, repo, nil, "requirement-tests", "--changed")
+		acceptance.ShowsInfo(t, out, code, "requirement-tests", left)
+		ran(t, repo, "all", append(many(59), nameTest)...)
+	})
 }
