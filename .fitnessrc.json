@@ -92,6 +92,7 @@
     "cmd/fitness-check-requirements",
     "cmd/fitness-check-requirements-changed",
     "cmd/fitness-check-semantic-commit",
+    "cmd/fitness-check-small-folders",
     "cmd/fitness-check-spotless",
     "cmd/fitness-check-swift-marketed-features",
     "cmd/fitness-check-swift-storybook-requirements",

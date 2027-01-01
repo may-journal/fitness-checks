@@ -40,7 +40,7 @@ flowchart TB
     dev((1 Developer or agent)):::persona
 
     subgraph get["Get the checks"]
-        %% journey-nodes:start 0001 0002 0009 0013 0014 0015 0016 0018 0019 0020 0021 0022
+        %% journey-nodes:start 0001 0002 0009 0013 0014 0015 0016 0018 0019 0020 0021 0022 0023
         req0001[(2 Checks Release And Install On Their Own<br/>Req 0001)]:::system
         req0002[(3 Checks Run Only Where They Apply<br/>Req 0002)]:::system
         req0009[(5 Releases Wake The Org Rerun<br/>Req 0009)]:::system
@@ -53,6 +53,7 @@ flowchart TB
         req0020[(15 Findings Sit On Their Line<br/>Req 0020)]:::system
         req0021[(16 Base Comparisons Stay Cheap<br/>Req 0021)]:::system
         req0022[(17 Picking Tests Stays Cheap<br/>Req 0022)]:::system
+        req0023[(18 Checks Find A Repo's Own Source<br/>Req 0023)]:::system
         %% journey-nodes:end
     end
 
@@ -62,11 +63,11 @@ flowchart TB
         req0010[(6 Requirement Docs Say Each Thing Once<br/>Req 0010)]:::system
         req0012[(7 Describe Answers Are Compared<br/>Req 0012)]:::system
         req0017[(12 Monorepo Packages Keep Their Own Architecture<br/>Req 0017)]:::system
-        req0170[(18 One Check's Fix Passes The Others<br/>Req 0170)]:::system
+        req0170[(19 One Check's Fix Passes The Others<br/>Req 0170)]:::system
         %% journey-nodes:end
     end
 
-    red[19 Finding names the file, the line and the fix<br/>Req 0002, 0008, 0020]:::blocked
+    red[20 Finding names the file, the line and the fix<br/>Req 0002, 0008, 0020]:::blocked
 
     dev -->|A| req0001
     req0001 --> req0002
@@ -80,6 +81,7 @@ flowchart TB
     req0019 --> req0020
     req0020 --> req0021
     req0021 --> req0022
+    req0022 --> req0023
     req0009 -->|B| judge
     judge --> red
     red -->|C| req0002
@@ -116,8 +118,9 @@ Numbers match the callout table. System context: [01-system-context.md](01-syste
 | 15  | A finding sits on the line its check knows.        | System    | A person reads the problem inline in the pull request.                 |
 | 16  | A base comparison costs the same for many docs.     | System    | A new doc never slows a check that reads the base branch.              |
 | 17  | Picking a commit's tests costs the same for many files. | System    | A big commit waits on its tests and nothing else.                      |
-| 18  | One check's fix passes the others.                 | System    | An edit one check asks for never fails another.                        |
-| 19  | A red row in the results table.                    | Finding   | Each finding says where it is and what to change.                      |
+| 18  | Checks find a repo's own source in any language.   | System    | A check of source leaves out tests and copied code.                    |
+| 19  | One check's fix passes the others.                 | System    | An edit one check asks for never fails another.                        |
+| 20  | A red row in the results table.                    | Finding   | Each finding says where it is and what to change.                      |
 | A   | Run `fitness`, a hook or one check in any repo.    | Connector | The engine installs the latest release first.                          |
 | B   | Every check that fits the change runs.             | Connector | A check that does not fit passes with zero files.                      |
 | C   | Fix the code, not the check, and rerun.            | Connector | The check measures the real code, so the code changes.                 |

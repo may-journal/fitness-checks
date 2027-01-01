@@ -17,6 +17,7 @@ var checkKeys = map[string]map[string]any{
 	"adr-as-issue":                 {"adrAsIssue.allow": nil},
 	"go-test-coverage":             {"goTestCoverage.entries": nil},
 	"go-complexity":                {"goComplexity.max": 5.0},
+	"small-folders":                {"smallFolders.maxFiles": 20.0, "sourceFolders": nil},
 	"localized-text":               {"localizedText.reference": nil, "localizedText.allow": nil},
 	"toggle-owned-variants":        {"toggleOwnedVariants.modifiers": nil, "toggleOwnedVariants.words": nil, "toggleOwnedVariants.allow": nil},
 	"requirements":                 {"requirements.maxAcceptances": 8.0, "requirements.maxDocs": nil, "requirements.maxSteps": 7.0, "requirements.testCommand": nil, "requirements.testFolders": nil},
