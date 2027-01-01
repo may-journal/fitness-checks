@@ -161,15 +161,27 @@ func (j *judge) release(a app, file, text string) {
 		j.fails(file, top.line, "release-file", fmt.Sprintf("the release file is no JSON: %v", err), "write it as JSON")
 		return
 	}
-	for _, one := range unknown(top, releaseKeys) {
-		j.fails(file, one.line, "unknown-key", fmt.Sprintf("a release file has no key %q here", one.name), "use one of "+one.known)
+	j.strays(file, unknown(top, releaseKeys))
+	if top.has("website") {
+		j.website(file, "website", top.at("website"), website)
 	}
-	features := top.at("features")
+	j.features(a, file, top.at("features"))
+}
+
+// features judges the list of features a release file has.
+func (j *judge) features(a app, file string, features node) {
 	if features.opens != '[' {
 		j.fails(file, features.line, "release-file", "the release file has no list of features", "give it a `features` list")
 	}
 	for _, feature := range features.items {
 		j.feature(a, file, feature)
+	}
+}
+
+// strays adds a finding for each key that nothing defines.
+func (j *judge) strays(file string, found []stray) {
+	for _, one := range found {
+		j.fails(file, one.line, "unknown-key", fmt.Sprintf("a release file has no key %q here", one.name), "use one of "+one.known)
 	}
 }
 
