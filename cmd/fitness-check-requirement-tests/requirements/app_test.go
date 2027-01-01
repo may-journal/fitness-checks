@@ -1,8 +1,10 @@
 package requirements
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -15,6 +17,10 @@ const (
 	dayView   = "App/DayView.swift"
 	clock     = "App/Clock.swift"
 	loose     = "App/Loose.swift"
+	mark      = "App/Mark.swift"
+	pen       = "App/Pen.swift"
+	coverage  = "docs/requirements/coverage.json"
+	manyTests = "Tests/Both/0009ManyTests.swift"
 	dayTests  = "Tests/Both/0001DayTests.swift"
 	macTests  = "Tests/Mac/MacTests.swift"
 	dayTest   = "Requirements/DayTests/test0001_1()"
@@ -35,8 +41,8 @@ func configured(folders string) string {
 	return `{"policy": "external", "checks": ["requirement-tests"], "requirements": {"testCommand": "touch .git/suite", "testFolders": ` + folders + `}}` + "\n"
 }
 
-// swiftApp is a Swift app with two Storybook pages. Both platforms run two of
-// its tests, and each platform runs one more alone.
+// swiftApp is a Swift app with two BookPages and two previews. Both platforms
+// run two of its tests, and each platform runs one more alone.
 func swiftApp() map[string]string {
 	return map[string]string{
 		config:                configured(folders),
@@ -54,6 +60,12 @@ func swiftApp() map[string]string {
 			"    BookPage(title: \"0001.1 A day\") { DayCard() },\n    BookPage(title: \"0001.2 A name\") { NameCard() },\n  ]\n}\n",
 		"App/Storybook/Cards.swift": "struct DayCard: View {\n  let day = DayView()\n  let words = Words.greet()\n}\n\n" +
 			"struct NameCard: View {\n  let name = NameField()\n  let words = Words.greet()\n}\n",
+		mark:                    "struct Mark: View {}\n",
+		pen:                     "struct Pen {}\n",
+		"App/SampleMarks.swift": "#if DEBUG\n  enum SampleMarks {\n    static func many() -> [Pen] { [] }\n  }\n#endif\n",
+		"App/MarkPreviews.swift": "#if DEBUG\n  private typealias Sample = SampleMarks\n\n" +
+			"  #Preview(\"0001.2.1 A mark\") {\n    Mark()\n  }\n\n" +
+			"  #Preview(\"0001.3 A mark beside many\") {\n    Mark(beside: Sample.many())\n  }\n#endif\n",
 		dayTests: "extension Requirements {\n  @Suite struct DayTests {\n    @Test func test0001_1() {}\n\n" +
 			"    // func test0001_9() is a comment.\n" +
 			"    @Test func test0001_2(_ name: Pair<Int, Int>, in day: (Int) -> Int) {}\n  }\n}\n\n" +
@@ -71,6 +83,44 @@ func appRepo(t *testing.T, files map[string]string) string {
 	hook := "#!/bin/sh\nexec '" + acceptance.Installer(t) + "' -- hook pre-commit\n"
 	acceptance.Write(t, repo, map[string]string{".git/hooks/pre-commit": hook})
 	return repo
+}
+
+// mappedRepo is appRepo with one command and a coverage map that git ignores.
+// It has n tests more, in a file of their own.
+func mappedRepo(t *testing.T, n int, covered string) string {
+	t.Helper()
+	tests := "struct ManyTests {\n"
+	for i := range n {
+		tests += fmt.Sprintf("  @Test func test0009_%d() {}\n", i+1)
+	}
+	repo := appRepo(t, map[string]string{
+		config:       configured(`[{"command": "echo $TESTS > .git/all", "folders": ["Tests/Both"]}]`),
+		".gitignore": coverage + "\n",
+		manyTests:    tests + "}\n",
+	})
+	acceptance.Write(t, repo, map[string]string{coverage: covered})
+	return repo
+}
+
+// rows is a coverage map in which the first n tests of mappedRepo's file ran
+// file. Test 1 ran the fewest others.
+func rows(n int, file string) string {
+	var out []string
+	for i := range n {
+		out = append(out, fmt.Sprintf(`"0009.%d": ["%s"%s]`, i+1, file, strings.Repeat(`, "App/Other.swift"`, i)))
+	}
+	return "{" + strings.Join(out, ", ") + "}"
+}
+
+// many names the first n tests of mappedRepo's file, in the order a command
+// gets them.
+func many(n int) []string {
+	var names []string
+	for i := range n {
+		names = append(names, fmt.Sprintf("ManyTests/test0009_%d()", i+1))
+	}
+	slices.Sort(names)
+	return names
 }
 
 // commit changes each file of repo that is named and commits it, returning

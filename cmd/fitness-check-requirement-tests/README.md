@@ -4,7 +4,7 @@ Runs the repo's requirement tests in the tests stage, with the test command the 
 
 ## Behavior
 
-[Requirement 0001](docs/requirements/0001-requirement-tests-run-in-the-tests-stage.md)
+[Requirements](docs/requirements)
 
 ## Example
 
