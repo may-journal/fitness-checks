@@ -1,6 +1,7 @@
 package requirements
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -67,6 +68,28 @@ func Test0019_3(t *testing.T) {
 			t.Errorf("%s is in the local profile and fits the repo, so it must pass with no profiles, got row %q", check, row(out, check))
 		}
 	}
+}
+
+func Test0019_4(t *testing.T) {
+	t.Parallel()
+	files := map[string]string{"App/Shop.swift": "struct Shop {}\n", "marketing/releases/spring.json": "{\"campaign\": \"Spring\"}\n"}
+	runCases(t, []edgeCase{
+		{"0019.4.1 a universal run judges no file of this org's own format", func(t *testing.T) {
+			t.Parallel()
+			universal := map[string]string{".fitnessrc.json": "{\"profiles\": [\"universal\"]}\n"}
+			maps.Copy(universal, files)
+			out, code := fitness(t, example(t, "happyRepo", universal), nil)
+			sees(t, out, code, 0, profileSkip)
+			if !slices.Contains(profiledOut(out), "swift-marketed-features") {
+				t.Errorf("a universal run must skip swift-marketed-features for its profile:\n%s", out)
+			}
+		}},
+		{"0019.4.2 a run of both profiles judges it", func(t *testing.T) {
+			t.Parallel()
+			out, code := fitness(t, example(t, "happyRepo", files), nil, "swift-marketed-features")
+			sees(t, out, code, 1, `marketing/releases/spring.json:1: a release file has no key "campaign" here`)
+		}},
+	})
 }
 
 // profileSkip opens the line naming the checks a run skips because the

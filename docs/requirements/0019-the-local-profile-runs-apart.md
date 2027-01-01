@@ -33,3 +33,9 @@ checks in the local profile
       1. WHEN the suite runs in a repo the checks fit
          1. THEN no check skips for its profile
          2. THEN a check in the local profile that fits the repo passes
+4. A universal run leaves this org's file formats alone
+   1. GIVEN Developer has a Swift app with a JSON file of their own in `marketing/releases`
+      1. WHEN `profiles` names `universal` alone
+         1. THEN no check judges that file
+      2. WHEN no `profiles` are set
+         1. THEN the suite fails naming its first unknown key
