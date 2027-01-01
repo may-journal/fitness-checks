@@ -21,4 +21,4 @@ synced files changed
          1. THEN it passes with no changed test or requirement doc
       2. WHEN the script is edited by hand so its hash differs
          1. THEN it fails naming the file
-         2. THEN it names the source repo to change
+         2. THEN it names the source the record gives

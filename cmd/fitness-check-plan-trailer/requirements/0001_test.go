@@ -50,12 +50,12 @@ func Test0001_1(t *testing.T) {
 	})
 	t.Run("0001.1.6 a plan of another repo passes", func(t *testing.T) {
 		t.Parallel()
-		out, code := planTrailer(t, "feat(app): add a feature\n\nPlan may-journal/.github#144\n")
+		out, code := planTrailer(t, "feat(app): add a feature\n\nPlan acme/.github#144\n")
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 		if strings.Contains(out, "plan trailer") {
 			t.Errorf("a Plan of another repo was flagged:\n%s", out)
 		}
-		out, code = planTrailer(t, "feat(app): add a feature\n\nPlan https://github.com/may-journal/.github/issues/144\n")
+		out, code = planTrailer(t, "feat(app): add a feature\n\nPlan https://github.com/acme/.github/issues/144\n")
 		acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 		if strings.Contains(out, "plan trailer") {
 			t.Errorf("a Plan issue URL of another repo was flagged:\n%s", out)
@@ -63,10 +63,10 @@ func Test0001_1(t *testing.T) {
 	})
 	t.Run("0001.1.7 a misspelled plan line of another repo fails", func(t *testing.T) {
 		t.Parallel()
-		out, code := planTrailer(t, "feat(app): add a feature\n\nPlan may-journal/.github 144\nPlan: may-journal/.github#144\n")
+		out, code := planTrailer(t, "feat(app): add a feature\n\nPlan acme/.github 144\nPlan: acme/.github#144\n")
 		acceptance.Sees(t, out, code, 1,
-			`plan trailer "Plan may-journal/.github 144" `+planTrailerFix,
-			`plan trailer "Plan: may-journal/.github#144" `+planTrailerFix)
+			`plan trailer "Plan acme/.github 144" `+planTrailerFix,
+			`plan trailer "Plan: acme/.github#144" `+planTrailerFix)
 	})
 }
 

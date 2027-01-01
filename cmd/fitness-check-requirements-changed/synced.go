@@ -11,7 +11,7 @@ import (
 // naming each with its blob hash.
 const recordPath = ".github/synced-files.json"
 
-// syncRecord is what the sync wrote: the repo its files come from, and each
+// syncRecord is what the sync wrote: where its files come from, in its words, and each
 // file's blob hash by path.
 type syncRecord struct {
 	Source string            `json:"source"`
@@ -19,7 +19,7 @@ type syncRecord struct {
 }
 
 // syncedSet holds, for each changed file the sync record names, whether its
-// staged copy is the one the sync wrote. Source is the repo to change instead.
+// staged copy is the one the sync wrote. Source is the place to change instead.
 type syncedSet struct {
 	source string
 	intact map[string]bool

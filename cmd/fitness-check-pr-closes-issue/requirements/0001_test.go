@@ -29,7 +29,7 @@ func Test0001_1(t *testing.T) {
 			out, code := acceptance.Fitness(t, repo, nil, "pr-closes-issue", "--body-file", keyword+".md")
 			acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 		}
-		for _, body := range []string{"Closes May-Journal/.github#144\n", "Fixes https://github.com/may-journal/.github/issues/144\n"} {
+		for _, body := range []string{"Closes Acme/.github#144\n", "Fixes https://github.com/acme/.github/issues/144\n"} {
 			out, code := prCloses(t, body)
 			acceptance.Sees(t, out, code, 0, "All 1 checks passed")
 		}

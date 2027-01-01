@@ -31,9 +31,9 @@ func Test0001_1(t *testing.T) {
 		out, code = check(t, repo, "fix(app): more\n\nPlan #12")
 		acceptance.Sees(t, out, code, 1, ghRepo+`#12 is already linked by commit`, `("feat(app): start")`)
 		repo = onGitHub(t, "topic")
-		commitAs(t, repo, "", "feat(app): begin\n\nPlan may-journal/.github#144")
-		out, code = check(t, repo, "fix(app): more\n\nPlan https://github.com/may-journal/.github/issues/144")
-		acceptance.Sees(t, out, code, 1, `may-journal/.github#144 is already linked by commit`, `("feat(app): begin")`)
+		commitAs(t, repo, "", "feat(app): begin\n\nPlan acme/.github#144")
+		out, code = check(t, repo, "fix(app): more\n\nPlan https://github.com/acme/.github/issues/144")
+		acceptance.Sees(t, out, code, 1, `acme/.github#144 is already linked by commit`, `("feat(app): begin")`)
 	})
 	t.Run("0001.1.2 an issue of another repo that a new message links passes", func(t *testing.T) {
 		t.Parallel()

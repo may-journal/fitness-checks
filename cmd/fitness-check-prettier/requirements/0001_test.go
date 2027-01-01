@@ -264,7 +264,7 @@ func prettierCalledWith(t *testing.T, rp acceptance.Replays, want []string, not 
 // file it would reformat.
 const biomeReformat = "::error title=format,file=%s,line=1,endLine=1,col=2,endColumn=2::Formatter would have printed the following content:\n"
 
-// prettierSynced are the files may-journal/.github syncs into every repo,
+// prettierSynced are the files the org sync writes into every repo,
 // formatted with Prettier's defaults: double-quoted front matter.
 var prettierSynced = map[string]string{
 	".github/ISSUE_TEMPLATE/plan.md": "---\nname: Plan\ntitle: \"[Plan] Short name of the work\"\n---\n\n> REPLACE-ME\n",

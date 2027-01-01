@@ -38,7 +38,7 @@ pinned workflow calls read
 2. GitHub cannot always answer
    1. GIVEN Developer has pinned calls that GitHub cannot always answer
       1. WHEN a repo answers 404 for the token
-         1. THEN its calls are skipped with a note
+         1. THEN its calls are skipped with a note naming the repo
       2. WHEN GitHub refuses a call or fails to answer
          1. THEN the findings so far are kept
          2. THEN the calls left unverified are noted
